@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Trash2 } from 'lucide-react'
+import { ChevronRight, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { BarsChart, TrendChart } from '../../components/charts'
@@ -7,7 +7,7 @@ import { Measurements, ProgressPhotos } from './BodyExtras'
 import { MuscleMap } from '../../components/MuscleMap'
 import { RankBadge, RankProgress } from '../../components/RankBadge'
 import { Stagnations } from '../../components/Stagnations'
-import { Button, Card, EmptyState, IconButton, NumberInput, Page, SectionTitle, Stat, Tabs } from '../../components/ui'
+import { Button, Card, EmptyState, IconButton, List, NumberInput, Page, SectionTitle, Stat, Tabs } from '../../components/ui'
 import { db } from '../../lib/db'
 import { MUSCLE_LABELS } from '../../lib/exercises-data'
 import { useDoneWorkouts, useExerciseMap, useExercises, useRankBody, useSettings } from '../../lib/hooks'
@@ -209,9 +209,9 @@ function RanksTab() {
       </div>
 
       <SectionTitle>Par exercice</SectionTitle>
-      <div className="space-y-2">
+      <List inset="4.5rem">
         {ranked.map(({ ex, rank, e1rm, estimated }) => (
-          <Card key={ex.id} className="flex items-center gap-3 p-3" onClick={() => navigate(`/exercises/${ex.id}`)}>
+          <button key={ex.id} className="flex w-full items-center gap-3 px-3 py-3 text-left active:bg-raised/60" onClick={() => navigate(`/exercises/${ex.id}`)}>
             <RankBadge result={rank} />
             <div className="min-w-0 flex-1">
               <div className="truncate font-medium">{ex.name}</div>
@@ -222,9 +222,10 @@ function RanksTab() {
                 <RankProgress result={rank} />
               </div>
             </div>
-          </Card>
+            <ChevronRight size={18} className="shrink-0 text-silver-dim" />
+          </button>
         ))}
-      </div>
+      </List>
       <RanksExplainer heightKnown={!!settings.heightCm} />
     </>
   )

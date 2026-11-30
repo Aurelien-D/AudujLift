@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { EquipmentSelect, ExerciseForm, ExerciseRow, MuscleChips, PAGE } from '../../components/ExercisePicker'
 import { filterExercises } from '../../lib/exercise-search'
-import { Button, Chip, IconButton, inputClass, Page } from '../../components/ui'
+import { Button, Chip, IconButton, inputClass, List, Page } from '../../components/ui'
 import { useDoneWorkouts, useExercises } from '../../lib/hooks'
 import type { Equipment, MuscleGroup } from '../../lib/types'
 import { cn } from '../../lib/utils'
@@ -79,7 +79,7 @@ export default function ExerciseLibrary() {
           <div className="text-xs text-silver">Une machine de ta salle, une variante, un exercice maison…</div>
         </div>
       </button>
-      <div className="mt-1">
+      <List inset="4.25rem" className={cn('mt-1', list.length === 0 && 'hidden')}>
         {list.slice(0, limit).map((e) => (
           <ExerciseRow
             key={e.id}
@@ -88,9 +88,9 @@ export default function ExerciseLibrary() {
             right={usage.get(e.id) ? <span className="rounded-full bg-raised px-2 py-0.5 text-xs text-silver">{usage.get(e.id)}×</span> : null}
           />
         ))}
-      </div>
+      </List>
       {list.length > limit && (
-        <Button variant="ghost" className="w-full" onClick={() => setLimit((l) => l + PAGE)}>
+        <Button variant="ghost" className="mt-2 w-full" onClick={() => setLimit((l) => l + PAGE)}>
           Afficher plus ({list.length - limit} restants)
         </Button>
       )}

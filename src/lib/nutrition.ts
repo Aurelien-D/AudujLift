@@ -7,6 +7,9 @@ export const MEAL_LABELS: Record<Meal, string> = {
   snack: 'Collations',
 }
 
+/** « Ajouter au déjeuner », « aux collations » */
+export const MEAL_TO: Record<Meal, string> = { breakfast: 'au petit-déjeuner', lunch: 'au déjeuner', dinner: 'au dîner', snack: 'aux collations' }
+
 export const MEALS: Meal[] = ['breakfast', 'lunch', 'snack', 'dinner']
 
 export const ACTIVITY_LABELS: Record<Activity, { label: string; factor: number; hint: string }> = {

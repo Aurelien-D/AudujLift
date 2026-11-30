@@ -185,35 +185,41 @@ export default function AddFood() {
         />
       </div>
 
-      <div className="mt-3 grid grid-cols-5 gap-1.5">
-        <button onClick={() => setScan(true)} className="press flex flex-col items-center gap-1.5 rounded-2xl bg-gold py-3 text-[11px] font-semibold text-ink active:bg-gold-pale">
-          <ScanBarcode size={22} /> Scanner
-        </button>
-        <button
-          onClick={() => navigate(`/nutrition/product-photo?${ctx}`)}
-          className="press flex flex-col items-center gap-1.5 rounded-2xl border border-gold/40 bg-surface py-3 text-[11px] font-medium text-ivory active:bg-raised"
-        >
-          <Package size={22} className="text-gold" /> Produit
-        </button>
-        <button
-          onClick={() => navigate(`/nutrition/photo?${ctx}`)}
-          className="press flex flex-col items-center gap-1.5 rounded-2xl border border-gold/40 bg-surface py-3 text-[11px] font-medium text-ivory active:bg-raised"
-        >
-          <Sparkles size={22} className="text-gold" /> Assiette
-        </button>
-        <button
-          onClick={() => navigate(`/nutrition/food/new?${ctx}`)}
-          className="press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 text-[11px] font-medium text-ivory active:bg-raised"
-        >
-          <PenLine size={22} className="text-gold" /> Créer
-        </button>
-        <button
-          onClick={() => setQuick(true)}
-          className="press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 text-[11px] font-medium text-ivory active:bg-raised"
-        >
-          <Zap size={22} className="text-gold" /> Rapide
-        </button>
-      </div>
+      {/* Pendant une recherche, les raccourcis s'effacent : les résultats arrivent juste sous le champ */}
+      {!query.trim() && (
+        <div className="mt-3 grid grid-cols-5 gap-1.5">
+          <button
+            onClick={() => setScan(true)}
+            className="press flex flex-col items-center gap-1.5 rounded-2xl bg-gold py-3 text-[11px] font-semibold text-ink active:bg-gold-pale"
+          >
+            <ScanBarcode size={22} /> Scanner
+          </button>
+          <button
+            onClick={() => navigate(`/nutrition/product-photo?${ctx}`)}
+            className="press flex flex-col items-center gap-1.5 rounded-2xl border border-gold/40 bg-surface py-3 text-[11px] font-medium text-ivory active:bg-raised"
+          >
+            <Package size={22} className="text-gold" /> Produit
+          </button>
+          <button
+            onClick={() => navigate(`/nutrition/photo?${ctx}`)}
+            className="press flex flex-col items-center gap-1.5 rounded-2xl border border-gold/40 bg-surface py-3 text-[11px] font-medium text-ivory active:bg-raised"
+          >
+            <Sparkles size={22} className="text-gold" /> Assiette
+          </button>
+          <button
+            onClick={() => navigate(`/nutrition/food/new?${ctx}`)}
+            className="press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 text-[11px] font-medium text-ivory active:bg-raised"
+          >
+            <PenLine size={22} className="text-gold" /> Créer
+          </button>
+          <button
+            onClick={() => setQuick(true)}
+            className="press flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface py-3 text-[11px] font-medium text-ivory active:bg-raised"
+          >
+            <Zap size={22} className="text-gold" /> Rapide
+          </button>
+        </div>
+      )}
 
       {scanStatus && (
         <p className="mt-3 flex items-center gap-2 text-sm text-ivory-dim">

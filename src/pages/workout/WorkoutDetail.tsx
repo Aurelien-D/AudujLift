@@ -59,6 +59,12 @@ export default function WorkoutDetail() {
   }
 
   const prs = useMemo(() => (workout && all ? detectPRs(workout, all, exMap, workout.bodyweight) : []), [workout, all, exMap])
+  // Une ligne par exercice : 1RM, charge max et volume battus ensemble ne remplissent plus tout l'écran
+  const prsByExercise = useMemo(() => {
+    const m = new Map<string, typeof prs>()
+    for (const p of prs) m.set(p.exerciseId, [...(m.get(p.exerciseId) ?? []), p])
+    return [...m]
+  }, [prs])
   const streak = useMemo(
     () =>
       weeklyStreak(
@@ -192,17 +198,18 @@ export default function WorkoutDetail() {
               {prs.length} record{prs.length > 1 ? 's' : ''} personnel{prs.length > 1 ? 's' : ''}
             </span>
           </div>
-          <ul className="space-y-2.5 text-sm">
-            {prs.map((p, i) => (
-              <li key={i} className="flex items-center justify-between gap-3">
-                <span className="min-w-0">
-                  <span className="block truncate text-ivory">{exMap.get(p.exerciseId)?.name}</span>
-                  <span className="text-xs text-silver">{p.label}</span>
-                </span>
-                <span className="shrink-0 text-right">
-                  {p.previous && <span className="mr-1.5 text-xs text-silver line-through decoration-silver-dim">{p.previous}</span>}
-                  <span className="font-display font-semibold text-gold">{p.value}</span>
-                </span>
+          <ul className="space-y-3 text-sm">
+            {prsByExercise.map(([exerciseId, list]) => (
+              <li key={exerciseId}>
+                <div className="truncate text-ivory">{exMap.get(exerciseId)?.name}</div>
+                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                  {list.map((p) => (
+                    <span key={p.label} className="text-xs text-silver">
+                      {p.label} <span className="font-display text-sm font-semibold text-gold">{p.value}</span>
+                      {p.previous && <span className="ml-1 line-through decoration-silver-dim">{p.previous}</span>}
+                    </span>
+                  ))}
+                </div>
               </li>
             ))}
           </ul>

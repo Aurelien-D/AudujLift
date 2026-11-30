@@ -1,5 +1,5 @@
 import { ChevronLeft, X } from 'lucide-react'
-import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { cn, formatNumber, parseNum } from '../lib/utils'
@@ -134,6 +134,9 @@ export function EmptyState({ icon, title, children }: { icon?: ReactNode; title:
 // ---------- Bottom sheet ----------
 
 export function Sheet({ open, onClose, title, children, full }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; full?: boolean }) {
+  const [dy, setDy] = useState(0)
+  const drag = useRef<{ y: number; t: number } | null>(null)
+  const [dragging, setDragging] = useState(false)
   useEffect(() => {
     if (!open) return
     const prev = document.body.style.overflow
@@ -146,16 +149,46 @@ export function Sheet({ open, onClose, title, children, full }: { open: boolean;
     }
   }, [open, onClose])
   if (!open) return null
+  const release = () => {
+    const d = drag.current
+    drag.current = null
+    setDragging(false)
+    if (!d) return
+    // Tirée assez bas, ou lancée vers le bas d'un geste vif : on ferme ; sinon elle revient en place
+    if (dy > 110 || (dy > 40 && dy / Math.max(1, Date.now() - d.t) > 0.5)) onClose()
+    setDy(0)
+  }
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center">
-      <div className="animate-fade absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className={cn('animate-sheet pb-safe relative flex w-full max-w-xl flex-col rounded-t-[28px] border-t border-line bg-surface', full ? 'h-[94dvh]' : 'max-h-[90dvh]')}>
-        <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-line" aria-hidden />
-        <div className="flex items-center gap-2 px-4 pt-2 pb-2">
-          <div className="min-w-0 flex-1 font-display text-lg font-semibold">{title}</div>
-          <IconButton aria-label="Fermer" onClick={onClose}>
-            <X size={22} strokeWidth={1.75} />
-          </IconButton>
+      <div className="animate-fade absolute inset-0 bg-black/70 backdrop-blur-sm" style={dy ? { opacity: Math.max(0.3, 1 - dy / 500) } : undefined} onClick={onClose} />
+      <div
+        style={dy ? { transform: `translateY(${dy}px)` } : undefined}
+        className={cn(
+          'animate-sheet pb-safe relative flex w-full max-w-xl flex-col rounded-t-[28px] border-t border-line bg-surface',
+          !dragging && 'transition-transform duration-200',
+          full ? 'h-[94dvh]' : 'max-h-[90dvh]',
+        )}
+      >
+        {/* Comme une feuille iOS : on la ferme en la tirant vers le bas par son en-tête */}
+        <div
+          className="touch-none"
+          onPointerDown={(e) => {
+            if ((e.target as HTMLElement).closest('button')) return
+            drag.current = { y: e.clientY, t: Date.now() }
+            setDragging(true)
+            e.currentTarget.setPointerCapture(e.pointerId)
+          }}
+          onPointerMove={(e) => drag.current && setDy(Math.max(0, e.clientY - drag.current.y))}
+          onPointerUp={release}
+          onPointerCancel={release}
+        >
+          <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-line" aria-hidden />
+          <div className="flex items-center gap-2 px-4 pt-2 pb-2">
+            <div className="min-w-0 flex-1 font-display text-lg font-semibold">{title}</div>
+            <IconButton aria-label="Fermer" onClick={onClose}>
+              <X size={22} strokeWidth={1.75} />
+            </IconButton>
+          </div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">{children}</div>
       </div>

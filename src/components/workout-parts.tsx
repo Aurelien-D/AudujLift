@@ -1,7 +1,7 @@
 import { Minus, Plus, Timer, Trash2 } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import type { Exercise, SetType } from '../lib/types'
-import { cn, formatClock } from '../lib/utils'
+import { cn, formatClock, formatNumber } from '../lib/utils'
 import { SET_TYPE_LABELS } from '../lib/workout'
 import { ActionList, Sheet } from './ui'
 
@@ -105,13 +105,13 @@ export function writeCol(v: number | undefined, col: Column): number | undefined
 export function formatSet(s: Partial<Record<Column['key'], number>>, kind: Exercise['kind']): string {
   switch (kind) {
     case 'bodyweight':
-      return `${s.weight ? `+${s.weight} kg × ` : ''}${s.reps ?? 0} reps`
+      return `${s.weight ? `+${formatNumber(s.weight)} kg × ` : ''}${s.reps ?? 0} reps`
     case 'duration':
-      return `${s.weight ? `+${s.weight} kg · ` : ''}${s.duration ?? 0} s`
+      return `${s.weight ? `+${formatNumber(s.weight)} kg · ` : ''}${s.duration ?? 0} s`
     case 'cardio':
-      return [s.distance ? `${s.distance} km` : '', s.duration ? `${Math.round(s.duration / 60)} min` : ''].filter(Boolean).join(' · ') || '—'
+      return [s.distance ? `${formatNumber(s.distance, 2)} km` : '', s.duration ? `${Math.round(s.duration / 60)} min` : ''].filter(Boolean).join(' · ') || '—'
     default:
-      return `${s.weight ?? 0} kg × ${s.reps ?? 0}`
+      return `${formatNumber(s.weight ?? 0)} kg × ${s.reps ?? 0}`
   }
 }
 

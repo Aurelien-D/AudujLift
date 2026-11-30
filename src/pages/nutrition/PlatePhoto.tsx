@@ -7,7 +7,7 @@ import { searchCiqual } from '../../lib/ciqual'
 import { db } from '../../lib/db'
 import { ensureFood, logFood } from '../../lib/foods'
 import { compressImage } from '../../lib/image'
-import { MEAL_LABELS, MEALS, scaleNutrients, sumNutrients } from '../../lib/nutrition'
+import { MEAL_LABELS, MEAL_TO, MEALS, scaleNutrients, sumNutrients } from '../../lib/nutrition'
 import { aiKey, analyzePlate, pickCandidate, saveAiKey, type PlateItem } from '../../lib/plate-ai'
 import type { Food, Meal } from '../../lib/types'
 import { cn, toISODate, uid } from '../../lib/utils'
@@ -325,7 +325,7 @@ export default function PlatePhoto() {
               </div>
 
               <Button variant="primary" size="lg" className="mt-4 w-full" disabled={!kept.length} onClick={save}>
-                Ajouter au {MEAL_LABELS[meal].toLowerCase()} · {Math.round(total.kcal)} kcal
+                Ajouter {MEAL_TO[meal]} · {Math.round(total.kcal)} kcal
               </Button>
             </>
           )}

@@ -8,7 +8,7 @@ import { logFood } from '../../lib/foods'
 import { formatQuantity } from '../../lib/kitchen'
 import { addToShopping } from '../../lib/shopping'
 import { useSettings } from '../../lib/hooks'
-import { defaultQuantity, MEAL_LABELS, MEALS, scaleNutrients } from '../../lib/nutrition'
+import { defaultQuantity, MEAL_LABELS, MEALS, scaleNutrients, MEAL_TO } from '../../lib/nutrition'
 import type { Food, Meal, Nutrients } from '../../lib/types'
 import { cn, formatNumber, toISODate } from '../../lib/utils'
 import { defaultMeal, NutriScore } from './AddFood'
@@ -89,7 +89,7 @@ export default function FoodDetail() {
     >
       {img && (
         <div className="mb-4 flex justify-center">
-          <img src={img} alt={food.name} className="max-h-44 rounded-2xl object-contain" />
+          <img src={img} alt="" onError={(e) => (e.currentTarget.parentElement!.hidden = true)} className="max-h-44 rounded-2xl object-contain" />
         </div>
       )}
 
@@ -183,7 +183,7 @@ export default function FoodDetail() {
           ))}
         </div>
         <Button variant="primary" size="lg" className="mt-4 w-full" disabled={!quantity} onClick={save}>
-          {entry ? 'Mettre à jour' : `Ajouter au ${MEAL_LABELS[meal].toLowerCase()}`}
+          {entry ? 'Mettre à jour' : `Ajouter ${MEAL_TO[meal]}`}
         </Button>
         {entry && (
           <Button variant="danger" className="mt-2 w-full" onClick={removeEntry}>

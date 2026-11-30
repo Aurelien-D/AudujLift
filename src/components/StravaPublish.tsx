@@ -90,7 +90,7 @@ export function StravaPublish({ workout, exMap, prs, summary }: { workout: Worko
           {copied ? <Check size={18} /> : <Copy size={18} />} {copied ? 'Copié !' : 'Copier pour Strava'}
         </Button>
         {copied && (
-          <p className="mt-1.5 text-xs text-silver">
+          <p className="mt-1.5 text-xs text-muted">
             Dans Strava, ajoute une activité manuelle « Musculation » et colle le texte dans la description.{' '}
             <button onClick={() => navigate('/profile')} className="underline">
               Publication directe

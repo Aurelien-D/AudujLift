@@ -94,9 +94,9 @@ export default function Workouts() {
           <button
             key={to}
             onClick={() => navigate(to)}
-            className="press flex flex-col items-center gap-1.5 rounded-2xl border border-line/70 bg-surface py-3 text-xs font-medium text-ivory-dim active:bg-raised"
+            className="press flex flex-col items-center gap-1.5 rounded-2xl bg-surface py-3 text-xs font-medium text-fg-soft active:bg-raised"
           >
-            <Icon size={20} strokeWidth={1.75} className="text-gold" />
+            <Icon size={20} strokeWidth={1.75} className="text-accent" />
             {label}
           </button>
         ))}
@@ -121,7 +121,7 @@ export default function Workouts() {
       {[...folders.entries()].map(([folder, list]) => (
         <div key={folder}>
           <SectionTitle>
-            {folder} <span className="text-silver-dim">({list.length})</span>
+            {folder} <span className="text-faint">({list.length})</span>
           </SectionTitle>
           <SortableList
             className="space-y-3"
@@ -136,10 +136,12 @@ export default function Workouts() {
                   <div className="min-w-0 flex-1" onClick={() => navigate(`/workouts/routine/${r.id}`)}>
                     <h3 className="line-clamp-2 text-base leading-snug font-semibold">
                       {r.name}
-                      {r.sharedBy && <span className="ml-2 rounded-full border border-gold/40 px-2 py-0.5 align-middle text-[11px] font-normal text-gold">de {r.sharedBy}</span>}
+                      {r.sharedBy && (
+                        <span className="ml-2 rounded-full border border-accent/40 px-2 py-0.5 align-middle text-[11px] font-normal text-accent">de {r.sharedBy}</span>
+                      )}
                     </h3>
-                    <p className="mt-0.5 line-clamp-2 text-sm text-silver">{r.exercises.map((e) => exMap.get(e.exerciseId)?.name ?? '?').join(', ') || 'Aucun exercice'}</p>
-                    <p className="mt-1 text-xs text-silver">
+                    <p className="mt-0.5 line-clamp-2 text-sm text-muted">{r.exercises.map((e) => exMap.get(e.exerciseId)?.name ?? '?').join(', ') || 'Aucun exercice'}</p>
+                    <p className="mt-1 text-xs text-muted">
                       {r.exercises.length} exercices · {r.exercises.reduce((n, e) => n + e.sets.length, 0)} séries · ~{estimateDurationMin(r.exercises)} min
                       {r.lastUsedAt && ` · dernière fois le ${formatShortDate(r.lastUsedAt)}`}
                     </p>
@@ -149,7 +151,7 @@ export default function Workouts() {
                   </IconButton>
                 </div>
                 <Button variant="secondary" className="mt-3 w-full" onClick={() => start(r)}>
-                  <Play size={18} className="text-gold" /> Démarrer
+                  <Play size={18} className="text-accent" /> Démarrer
                 </Button>
               </Card>
             )}

@@ -11,9 +11,10 @@ export interface RecapData {
   records: (PRHit & { exercise: string })[]
 }
 
-const C = { ink: '#0B0D12', surface: '#161920', line: '#2D313A', ivory: '#EEEAE2', silver: '#9398A5', gold: '#D6B56E', amethyst: '#A58AD0' }
-const DISPLAY = '"Space Grotesk Variable", "Inter Variable", system-ui, sans-serif'
-const TEXT = '"Inter Variable", system-ui, sans-serif'
+// Image de partage : toujours en sombre (palette du thème sombre)
+const C = { ink: '#000000', surface: '#1C1C1E', line: '#3A3A3C', ivory: '#FFFFFF', silver: '#98989F', gold: '#0A84FF', amethyst: '#BF5AF2' }
+const DISPLAY = '-apple-system, BlinkMacSystemFont, "Inter Variable", system-ui, sans-serif'
+const TEXT = DISPLAY
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -43,12 +44,12 @@ export async function renderRecap(d: RecapData): Promise<Blob> {
   const ctx = canvas.getContext('2d')!
   await Promise.allSettled([document.fonts?.load(`600 64px ${DISPLAY}`), document.fonts?.load(`400 32px ${TEXT}`)])
 
-  // Fond : obsidienne avec un halo solaire très discret
+  // Fond noir avec un halo bleu très discret
   ctx.fillStyle = C.ink
   ctx.fillRect(0, 0, W, H)
   const halo = ctx.createRadialGradient(W - 140, 140, 0, W - 140, 140, 700)
-  halo.addColorStop(0, 'rgba(214,181,110,0.10)')
-  halo.addColorStop(1, 'rgba(214,181,110,0)')
+  halo.addColorStop(0, 'rgba(10,132,255,0.12)')
+  halo.addColorStop(1, 'rgba(10,132,255,0)')
   ctx.fillStyle = halo
   ctx.fillRect(0, 0, W, H)
 
@@ -155,7 +156,7 @@ export async function renderRecap(d: RecapData): Promise<Blob> {
   ctx.fillRect(P, H - P - 2, 64, 2)
   ctx.fillStyle = C.silver
   ctx.font = `400 24px ${TEXT}`
-  ctx.fillText('Dark Solar Performance', P + 84, H - P + 6)
+  ctx.fillText('Musculation & nutrition', P + 84, H - P + 6)
 
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Image impossible à créer'))), 'image/png'))
 }
@@ -199,8 +200,8 @@ export async function renderWeekRecap(d: {
   ctx.fillStyle = C.ink
   ctx.fillRect(0, 0, W, H)
   const halo = ctx.createRadialGradient(W - 140, 140, 0, W - 140, 140, 700)
-  halo.addColorStop(0, 'rgba(214,181,110,0.10)')
-  halo.addColorStop(1, 'rgba(214,181,110,0)')
+  halo.addColorStop(0, 'rgba(10,132,255,0.12)')
+  halo.addColorStop(1, 'rgba(10,132,255,0)')
   ctx.fillStyle = halo
   ctx.fillRect(0, 0, W, H)
   const sigil = await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sigilSvg(C.gold, 256))}`).catch(() => null)
@@ -303,6 +304,6 @@ export async function renderWeekRecap(d: {
   ctx.fillRect(P, H - P - 2, 64, 2)
   ctx.fillStyle = C.silver
   ctx.font = `400 24px ${TEXT}`
-  ctx.fillText('AudujLift · Dark Solar Performance', P + 84, H - P + 6)
+  ctx.fillText('AudujLift', P + 84, H - P + 6)
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Image impossible à créer'))), 'image/png'))
 }

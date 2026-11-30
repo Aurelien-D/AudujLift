@@ -46,16 +46,16 @@ export function SmartCalories() {
   }
   const trend = est.kgPerWeek
   return (
-    <Card className="animate-rise mt-3 border-gold/25">
+    <Card className="animate-rise mt-3 border-accent/25">
       <div className="flex items-start gap-3">
-        <Sparkles size={20} className="mt-0.5 shrink-0 text-gold" />
+        <Sparkles size={20} className="mt-0.5 shrink-0 text-accent" />
         <div className="min-w-0 flex-1 text-sm">
-          <div className="font-display font-semibold text-ivory">Ajustement intelligent</div>
-          <p className="mt-1 text-silver">
-            Sur {est.loggedDays} jours suivis : apport moyen <b className="text-ivory">{est.avgIntake} kcal</b>, poids {trend >= 0 ? '+' : '−'}
-            {formatNumber(Math.abs(trend), 2)} kg/sem. Ta dépense réelle est estimée à <b className="text-ivory">{est.tdee} kcal/j</b>.
+          <div className="font-display font-semibold text-fg">Ajustement intelligent</div>
+          <p className="mt-1 text-muted">
+            Sur {est.loggedDays} jours suivis : apport moyen <b className="text-fg">{est.avgIntake} kcal</b>, poids {trend >= 0 ? '+' : '−'}
+            {formatNumber(Math.abs(trend), 2)} kg/sem. Ta dépense réelle est estimée à <b className="text-fg">{est.tdee} kcal/j</b>.
           </p>
-          <p className="mt-1.5 text-gold-pale">
+          <p className="mt-1.5 text-accent-soft">
             Objectif « {GOAL_LABELS[settings.goal].label} » : vise {target} kcal ({delta > 0 ? '+' : '−'}
             {Math.abs(delta)} kcal), protéines et lipides inchangés.
           </p>

@@ -39,7 +39,7 @@ export function EntryEditor({ entry, onClose }: { entry: FoodEntry; onClose: () 
 
         {byWeight ? (
           <div>
-            <span className="mb-1.5 block text-xs font-medium tracking-wide text-silver">Quantité ({entry.unit})</span>
+            <span className="mb-1.5 block text-xs font-medium tracking-wide text-muted">Quantité ({entry.unit})</span>
             <div className="flex items-center gap-2">
               <button aria-label="Moins 10" onClick={() => setGrams((g) => Math.max(0, g - 10))} className="press flex size-11 items-center justify-center rounded-xl bg-raised">
                 <Minus size={18} />
@@ -49,7 +49,7 @@ export function EntryEditor({ entry, onClose }: { entry: FoodEntry; onClose: () 
                 inputMode="numeric"
                 value={grams || ''}
                 onChange={(e) => setGrams(Number(e.target.value.replace(/\D/g, '')) || 0)}
-                className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-ink text-center text-lg font-semibold text-ivory"
+                className="h-11 min-w-0 flex-1 rounded-xl bg-raised text-center text-lg font-semibold text-fg"
               />
               <button aria-label="Plus 10" onClick={() => setGrams((g) => g + 10)} className="press flex size-11 items-center justify-center rounded-xl bg-raised">
                 <Plus size={18} />
@@ -77,14 +77,14 @@ export function EntryEditor({ entry, onClose }: { entry: FoodEntry; onClose: () 
 
         <div className="flex items-baseline justify-between rounded-xl bg-raised/60 px-3 py-2.5">
           <span className="font-display text-2xl font-semibold">
-            {Math.round(nutrients.kcal)} <span className="text-sm font-normal text-silver">kcal</span>
+            {Math.round(nutrients.kcal)} <span className="text-sm font-normal text-muted">kcal</span>
           </span>
           <MacroLine kcal={nutrients.kcal} protein={nutrients.protein} carbs={nutrients.carbs} fat={nutrients.fat} />
         </div>
 
         {/* Pas de <Field> (label) autour de boutons : un clic sur l'intitulé déclencherait le premier */}
         <div role="group" aria-label="Repas">
-          <span className="mb-1.5 block text-xs font-medium tracking-wide text-silver">Repas</span>
+          <span className="mb-1.5 block text-xs font-medium tracking-wide text-muted">Repas</span>
           <div className="flex flex-wrap gap-2">
             {MEALS.map((m) => (
               <Chip key={m} active={m === meal} onClick={() => setMeal(m)}>

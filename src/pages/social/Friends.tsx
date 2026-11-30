@@ -51,7 +51,7 @@ export default function Friends() {
     <Page back="/workouts" title="Amis">
       <Card>
         <h2 className="font-semibold">Importer une routine reçue</h2>
-        <p className="mt-1 text-sm text-silver">Copie le lien reçu (SMS, WhatsApp…), puis colle-le ici.</p>
+        <p className="mt-1 text-sm text-muted">Copie le lien reçu (SMS, WhatsApp…), puis colle-le ici.</p>
         <Button variant="primary" className="mt-3 w-full" onClick={paste}>
           <ClipboardPaste size={18} /> Coller le lien
         </Button>
@@ -90,19 +90,19 @@ export default function Friends() {
             return (
               <Card key={f.id} className="p-3">
                 <button onClick={() => setOpen(open === f.id ? null : f.id)} className="flex w-full items-center gap-3 text-left">
-                  <span className="font-display flex size-11 shrink-0 items-center justify-center rounded-full bg-gold/15 text-lg font-semibold text-gold">
+                  <span className="font-display flex size-11 shrink-0 items-center justify-center rounded-full bg-accent/15 text-lg font-semibold text-accent">
                     {f.name.charAt(0).toUpperCase()}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{f.name}</span>
-                    <span className="text-xs text-silver">
+                    <span className="text-xs text-muted">
                       {f.received} reçue{f.received > 1 ? 's' : ''} · {f.sent} envoyée{f.sent > 1 ? 's' : ''} · {formatShortDate(f.lastAt)}
                     </span>
                   </span>
                 </button>
                 {open === f.id && (
                   <div className="animate-fade mt-3 space-y-1.5 border-t border-line/60 pt-3">
-                    {list.length === 0 && <p className="text-sm text-silver">Aucune routine reçue de {f.name} dans ce profil.</p>}
+                    {list.length === 0 && <p className="text-sm text-muted">Aucune routine reçue de {f.name} dans ce profil.</p>}
                     {list.map((r) => (
                       <button
                         key={r.id}
@@ -110,13 +110,13 @@ export default function Friends() {
                         className="press flex w-full items-center justify-between rounded-lg bg-raised/50 px-3 py-2 text-left text-sm"
                       >
                         <span className="truncate">{r.name}</span>
-                        <span className="text-xs text-silver">{r.exercises.length} exos</span>
+                        <span className="text-xs text-muted">{r.exercises.length} exos</span>
                       </button>
                     ))}
                     <div className="flex justify-end">
                       <IconButton
                         aria-label={`Retirer ${f.name}`}
-                        className={cn('text-silver')}
+                        className={cn('text-muted')}
                         onClick={() => confirm(`Retirer ${f.name} de tes amis ? Ses routines restent dans tes routines.`) && void db.friends.delete(f.id)}
                       >
                         <Trash2 size={16} />
@@ -131,13 +131,13 @@ export default function Friends() {
       )}
 
       <SectionTitle>Partager une de mes routines</SectionTitle>
-      {routines && routines.length === 0 && <p className="text-sm text-silver">Crée d'abord une routine dans Séances.</p>}
+      {routines && routines.length === 0 && <p className="text-sm text-muted">Crée d'abord une routine dans Séances.</p>}
       <div className="space-y-2">
         {(routines ?? []).map((r) => (
           <Card key={r.id} className="flex items-center gap-3 p-3">
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{r.name}</span>
-              <span className="text-xs text-silver">{r.exercises.length} exercices</span>
+              <span className="text-xs text-muted">{r.exercises.length} exercices</span>
             </span>
             <Button variant="secondary" size="sm" onClick={() => setSharing(r)}>
               <Share2 size={16} /> Partager

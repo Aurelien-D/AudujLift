@@ -36,12 +36,12 @@ export function Stagnations({ limit = 3 }: { limit?: number }) {
             <div className="flex items-start gap-3">
               <TrendingDown size={20} className="mt-0.5 shrink-0 text-warn" />
               <div className="min-w-0 flex-1 text-sm">
-                <button onClick={() => navigate(`/exercises/${s.exerciseId}`)} className="text-left font-medium text-ivory">
+                <button onClick={() => navigate(`/exercises/${s.exerciseId}`)} className="text-left font-medium text-fg">
                   {name} stagne
                 </button>
-                <p className="mt-0.5 text-silver">
+                <p className="mt-0.5 text-muted">
                   {s.sessions} séances sans dépasser ton record (1RM estimé {formatNumber(s.best)} kg). Une semaine allégée à{' '}
-                  <b className="text-ivory">{formatNumber(s.deloadWeight)} kg</b> (−10 %) aide souvent à repartir, ou change de variante.
+                  <b className="text-fg">{formatNumber(s.deloadWeight)} kg</b> (−10 %) aide souvent à repartir, ou change de variante.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button size="sm" variant="secondary" onClick={() => deload(s.exerciseId, s.deloadWeight)}>

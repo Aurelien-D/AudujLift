@@ -79,7 +79,7 @@ export default function FoodDetail() {
       actions={
         <>
           <IconButton aria-label="Favori" onClick={() => db.foods.update(food.id, { favorite: !food.favorite })}>
-            <Star size={22} className={food.favorite ? 'fill-gold text-gold' : ''} />
+            <Star size={22} className={food.favorite ? 'fill-accent text-accent' : ''} />
           </IconButton>
           <IconButton aria-label="Modifier l'aliment" onClick={() => navigate(food.recipe ? `/nutrition/recipe/${food.id}` : `/nutrition/food/${food.id}/edit`)}>
             <Pencil size={20} />
@@ -97,7 +97,7 @@ export default function FoodDetail() {
         <div className="flex items-center gap-4">
           <Ring value={n.kcal} max={g.kcal} size={96} stroke={8}>
             <span className="font-display text-xl font-semibold">{Math.round(n.kcal)}</span>
-            <span className="text-[10px] text-silver">kcal</span>
+            <span className="text-[10px] text-muted">kcal</span>
           </Ring>
           <div className="grid flex-1 grid-cols-3 gap-2 text-center">
             {[
@@ -107,8 +107,8 @@ export default function FoodDetail() {
             ].map((m) => (
               <div key={m.label}>
                 <div className={cn('font-display text-lg font-semibold', m.color)}>{formatNumber(m.v)}</div>
-                <div className="text-[11px] text-silver">{m.label}</div>
-                <div className="text-[10px] text-silver">{m.goal ? Math.round((m.v / m.goal) * 100) : 0} % obj.</div>
+                <div className="text-[11px] text-muted">{m.label}</div>
+                <div className="text-[10px] text-muted">{m.goal ? Math.round((m.v / m.goal) * 100) : 0} % obj.</div>
               </div>
             ))}
           </div>
@@ -121,12 +121,12 @@ export default function FoodDetail() {
             <AlertTriangle size={18} className="mt-0.5 shrink-0 text-warn" />
             <div className="min-w-0 flex-1 text-sm">
               <div className="font-semibold text-warn">Valeurs à vérifier</div>
-              <ul className="mt-1 list-disc pl-4 text-xs text-silver">
+              <ul className="mt-1 list-disc pl-4 text-xs text-muted">
                 {issues.map((t) => (
                   <li key={t}>{t}</li>
                 ))}
               </ul>
-              <p className="mt-1.5 text-xs text-silver">
+              <p className="mt-1.5 text-xs text-muted">
                 {food.source === 'off' ? 'Fiche Open Food Facts saisie par des bénévoles : compare avec l’emballage.' : 'Compare avec l’emballage.'}
               </p>
               <Button variant="secondary" size="sm" className="mt-2" onClick={() => navigate(`/nutrition/food/${food.id}/edit`)}>
@@ -140,11 +140,11 @@ export default function FoodDetail() {
       <Card className="mt-3">
         <div className="flex items-end gap-2">
           <div className="flex-1">
-            <div className="mb-1 text-xs text-silver">Quantité</div>
+            <div className="mb-1 text-xs text-muted">Quantité</div>
             <NumberInput value={qty} onChange={setQty} className="font-display text-xl font-semibold" aria-label="Quantité" />
           </div>
           {food.servingSize ? (
-            <div className="flex rounded-xl bg-ink p-1">
+            <div className="flex rounded-xl bg-canvas p-1">
               {(['unit', 'serving'] as const).map((m) => (
                 <button
                   key={m}
@@ -153,14 +153,14 @@ export default function FoodDetail() {
                     setMode(m)
                     setQty(m === 'serving' ? Math.round(((qty ?? 0) / food.servingSize!) * 10) / 10 || 1 : Math.round((qty ?? 1) * food.servingSize!))
                   }}
-                  className={cn('rounded-lg px-3 py-2 text-sm', mode === m ? 'bg-line font-semibold' : 'text-silver')}
+                  className={cn('rounded-lg px-3 py-2 text-sm', mode === m ? 'bg-line font-semibold' : 'text-muted')}
                 >
                   {m === 'unit' ? food.unit : 'portion'}
                 </button>
               ))}
             </div>
           ) : (
-            <span className="pb-3 text-silver">{food.unit}</span>
+            <span className="pb-3 text-muted">{food.unit}</span>
           )}
         </div>
         {mode === 'unit' && (
@@ -172,9 +172,9 @@ export default function FoodDetail() {
             ))}
           </div>
         )}
-        {mode === 'serving' && food.servingLabel && <p className="mt-2 text-xs text-silver">1 portion = {food.servingLabel}</p>}
+        {mode === 'serving' && food.servingLabel && <p className="mt-2 text-xs text-muted">1 portion = {food.servingLabel}</p>}
 
-        <div className="mt-4 mb-1 text-xs text-silver">Repas</div>
+        <div className="mt-4 mb-1 text-xs text-muted">Repas</div>
         <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
           {MEALS.map((m) => (
             <Chip key={m} active={meal === m} onClick={() => setMeal(m)}>
@@ -194,7 +194,7 @@ export default function FoodDetail() {
 
       <h2 className="label mt-6 mb-2">Valeurs nutritionnelles</h2>
       <Card className="p-0">
-        <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 border-b border-line/70 px-4 py-2 text-xs text-silver">
+        <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 border-b border-line/70 px-4 py-2 text-xs text-muted">
           <span />
           <span className="text-right">100 {food.unit}</span>
           <span className="w-16 text-right">
@@ -203,8 +203,8 @@ export default function FoodDetail() {
         </div>
         {ROWS.filter((r) => food.per100[r.key] != null).map((r) => (
           <div key={r.key} className="grid grid-cols-[1fr_auto_auto] gap-x-4 border-b border-line/50 px-4 py-2 text-sm last:border-0">
-            <span className={cn(r.indent ? 'pl-3 text-silver' : 'font-medium')}>{r.label}</span>
-            <span className="text-right text-silver">
+            <span className={cn(r.indent ? 'pl-3 text-muted' : 'font-medium')}>{r.label}</span>
+            <span className="text-right text-muted">
               {formatNumber(food.per100[r.key]!, r.key === 'kcal' ? 0 : 1)} {r.unit}
             </span>
             <span className="w-16 text-right font-semibold">
@@ -213,7 +213,7 @@ export default function FoodDetail() {
           </div>
         ))}
       </Card>
-      <div className="mt-3 flex items-center justify-between text-xs text-silver">
+      <div className="mt-3 flex items-center justify-between text-xs text-muted">
         <span>{food.source === 'off' ? 'Source : Open Food Facts' : food.source === 'ciqual' ? 'Source : table Ciqual 2025 (ANSES)' : 'Aliment créé par toi'}</span>
         <span className="flex items-center gap-2">
           {food.barcode && <span>EAN {food.barcode}</span>}
@@ -241,9 +241,9 @@ function RecipeCard({ food }: { food: Food }) {
   return (
     <Card className="mt-4">
       <div className="mb-2 flex items-center gap-2">
-        <ChefHat size={18} className="text-gold" />
+        <ChefHat size={18} className="text-accent" />
         <h2 className="font-semibold">Ingrédients</h2>
-        <span className="ml-auto flex items-center gap-1 text-sm text-silver">
+        <span className="ml-auto flex items-center gap-1 text-sm text-muted">
           <button
             aria-label="Moins de portions"
             onClick={() => setPortions((p) => Math.max(1, p - 1))}
@@ -262,8 +262,8 @@ function RecipeCard({ food }: { food: Food }) {
       <ul className="divide-y divide-line/50 text-sm">
         {recipe.ingredients.map((i, k) => (
           <li key={k} className="flex justify-between gap-3 py-2">
-            <span className="truncate text-ivory-dim">{i.name}</span>
-            <span className="shrink-0 text-ivory">{formatQuantity(i.quantity * factor, i.unit)}</span>
+            <span className="truncate text-fg-soft">{i.name}</span>
+            <span className="shrink-0 text-fg">{formatQuantity(i.quantity * factor, i.unit)}</span>
           </li>
         ))}
       </ul>

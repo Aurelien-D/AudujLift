@@ -13,6 +13,7 @@ import { AiKeySetup } from './nutrition/PlatePhoto'
 import { StravaSettings } from '../components/StravaSettings'
 import { stravaConfig } from '../lib/strava'
 import { activeProfile, listProfiles, renameProfile } from '../lib/profiles'
+import { setThemePref, themePref, type ThemePref } from '../lib/theme'
 import type { Activity, Goal, Settings } from '../lib/types'
 import { formatClock, formatShortDate, toISODate, uid } from '../lib/utils'
 
@@ -25,6 +26,7 @@ export default function Profile() {
   const [suggestion, setSuggestion] = useState<ReturnType<typeof suggestGoals> | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const [switcher, setSwitcher] = useState(false)
+  const [theme, setTheme] = useState<ThemePref>(themePref)
   const [offUser, setOffUser] = useState(() => offAccount()?.userId)
   // Strava reste déplié s'il est déjà connecté, en cours de réglage, ou au retour de l'autorisation
   const [stravaOpen] = useState(() => !!stravaConfig()?.clientSecret || /strava_(code|error)=/.test(location.hash))
@@ -80,10 +82,10 @@ export default function Profile() {
       <Card className="flex items-center gap-3" onClick={() => setSwitcher(true)}>
         <ProfileAvatar profile={profile} />
         <div className="min-w-0 flex-1">
-          <div className="text-xs text-silver">Profil actif</div>
+          <div className="text-xs text-muted">Profil actif</div>
           <div className="truncate font-bold">{s.name || profile.name}</div>
         </div>
-        <span className="flex items-center gap-1.5 text-sm font-medium text-gold">
+        <span className="flex items-center gap-1.5 text-sm font-medium text-accent">
           <Users size={18} /> {listProfiles().length > 1 ? 'Changer' : 'Ajouter un profil'}
         </span>
       </Card>
@@ -115,7 +117,7 @@ export default function Profile() {
             <NumberInput value={weight} onChange={setWeight} />
           </Field>
         </div>
-        <p className="-mt-1 text-xs text-silver">Sexe, âge, taille et poids servent aussi à calculer tes rangs (Progrès → Rangs).</p>
+        <p className="-mt-1 text-xs text-muted">Sexe, âge, taille et poids servent aussi à calculer tes rangs (Progrès → Rangs).</p>
         <Field label="Niveau d'activité" hint={ACTIVITY_LABELS[s.activity].hint}>
           <Select
             value={s.activity}
@@ -127,14 +129,14 @@ export default function Profile() {
           <Select value={s.goal} onChange={(goal) => patch({ goal })} options={Object.entries(GOAL_LABELS).map(([value, g]) => ({ value: value as Goal, label: g.label }))} />
         </Field>
         <Button variant="outline" className="w-full" onClick={compute}>
-          <Calculator size={18} className="text-gold" /> Calculer mes besoins
+          <Calculator size={18} className="text-accent" /> Calculer mes besoins
         </Button>
         {suggestion && (
-          <div className="animate-pop rounded-xl bg-gold/10 p-3 text-sm">
-            <p className="text-ivory-dim">
+          <div className="animate-pop rounded-xl bg-accent/10 p-3 text-sm">
+            <p className="text-fg-soft">
               Métabolisme de base : <b>{suggestion.bmr} kcal</b> · Dépense journalière : <b>{suggestion.tdee} kcal</b>
             </p>
-            <p className="mt-1 font-semibold text-gold-pale">
+            <p className="mt-1 font-semibold text-accent-soft">
               Proposition : {suggestion.kcal} kcal · P {suggestion.protein} g · G {suggestion.carbs} g · L {suggestion.fat} g
             </p>
             <Button
@@ -150,6 +152,23 @@ export default function Profile() {
             </Button>
           </div>
         )}
+      </Card>
+
+      <SectionTitle>Apparence</SectionTitle>
+      <Card>
+        <Tabs
+          value={theme}
+          onChange={(t) => {
+            setTheme(t)
+            setThemePref(t)
+          }}
+          tabs={[
+            { value: 'auto', label: 'Automatique' },
+            { value: 'light', label: 'Clair' },
+            { value: 'dark', label: 'Sombre' },
+          ]}
+        />
+        <p className="mt-2 text-xs text-muted">Automatique suit le réglage clair ou sombre de ton téléphone.</p>
       </Card>
 
       <SectionTitle>Objectifs nutrition (par jour)</SectionTitle>
@@ -249,8 +268,8 @@ export default function Profile() {
         {aiKeyValue ? (
           <div className="space-y-2 text-sm">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-silver">
-                Clé Anthropic : <span className="text-ivory-dim">{maskKey(aiKeyValue)}</span>
+              <span className="text-muted">
+                Clé Anthropic : <span className="text-fg-soft">{maskKey(aiKeyValue)}</span>
               </span>
               <Button
                 variant="tertiary"
@@ -264,7 +283,7 @@ export default function Profile() {
                 Effacer
               </Button>
             </div>
-            <p className="text-xs text-silver">
+            <p className="text-xs text-muted">
               Ce mois-ci : {usage.photos} photo{usage.photos > 1 ? 's' : ''} analysée{usage.photos > 1 ? 's' : ''} · environ {usage.costUsd.toFixed(2).replace('.', ',')} $
               (estimation ; le montant exact est dans la console Anthropic).
             </p>
@@ -289,13 +308,13 @@ export default function Profile() {
 
       <SectionTitle>Mes données</SectionTitle>
       <Card className="space-y-2">
-        <p className="text-sm text-silver">
+        <p className="text-sm text-muted">
           Tes données restent sur cet appareil (aucun compte, aucun serveur). Pense à faire une sauvegarde de temps en temps, ou pour passer sur un autre téléphone.
         </p>
         {offUser && (
-          <div className="flex items-center justify-between gap-2 border-t border-line/60 pt-2 text-xs text-silver">
+          <div className="flex items-center justify-between gap-2 border-t border-line/60 pt-2 text-xs text-muted">
             <span>
-              Compte Open Food Facts : <span className="text-ivory-dim">{offUser}</span>
+              Compte Open Food Facts : <span className="text-fg-soft">{offUser}</span>
             </span>
             <Button
               variant="tertiary"
@@ -309,7 +328,7 @@ export default function Profile() {
             </Button>
           </div>
         )}
-        <p className="text-xs text-silver-dim">{stored.lastBackupAt ? `Dernière sauvegarde : ${formatShortDate(stored.lastBackupAt)}` : 'Aucune sauvegarde pour le moment.'}</p>
+        <p className="text-xs text-faint">{stored.lastBackupAt ? `Dernière sauvegarde : ${formatShortDate(stored.lastBackupAt)}` : 'Aucune sauvegarde pour le moment.'}</p>
         <div className="grid grid-cols-2 gap-2">
           <Button
             variant="secondary"
@@ -344,27 +363,27 @@ export default function Profile() {
       </Card>
 
       <SectionTitle>À propos</SectionTitle>
-      <Card className="space-y-3 text-sm text-silver">
+      <Card className="space-y-3 text-sm text-muted">
         <p className="flex gap-2">
-          <Smartphone size={18} className="shrink-0 text-gold" />
+          <Smartphone size={18} className="shrink-0 text-accent" />
           <span>
             Installe AudujLift sur ton écran d'accueil : sur iPhone, <b>Partager → Sur l'écran d'accueil</b> ; sur Android, menu <b>⋮ → Installer l'application</b>. Elle fonctionne
             aussi hors connexion.
           </span>
         </p>
         <p className="flex gap-2">
-          <Info size={18} className="shrink-0 text-gold" />
+          <Info size={18} className="shrink-0 text-accent" />
           <span>
             Données alimentaires fournies par{' '}
-            <a href="https://fr.openfoodfacts.org" target="_blank" rel="noreferrer" className="text-gold underline">
+            <a href="https://fr.openfoodfacts.org" target="_blank" rel="noreferrer" className="text-accent underline">
               Open Food Facts
             </a>{' '}
             (licence ODbL), la base collaborative et libre des produits alimentaires. Aliments génériques issus de la{' '}
-            <a href="https://ciqual.anses.fr" target="_blank" rel="noreferrer" className="text-gold underline">
+            <a href="https://ciqual.anses.fr" target="_blank" rel="noreferrer" className="text-accent underline">
               table Ciqual 2025
             </a>{' '}
             de l'ANSES (licence CC-BY 4.0). Exercices, photos et consignes :{' '}
-            <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noreferrer" className="text-gold underline">
+            <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noreferrer" className="text-accent underline">
               Free Exercise DB
             </a>{' '}
             (domaine public).
@@ -380,8 +399,8 @@ function Collapsed({ summary, action, children }: { summary: string; action: str
   return (
     <details className="group">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm">
-        <span className="text-silver">{summary}</span>
-        <span className="shrink-0 rounded-xl border border-line bg-raised px-3 py-2 font-medium text-ivory group-open:hidden">{action}</span>
+        <span className="text-muted">{summary}</span>
+        <span className="shrink-0 rounded-xl bg-raised px-3 py-2 font-medium text-fg group-open:hidden">{action}</span>
       </summary>
       <div className="mt-3">{children}</div>
     </details>

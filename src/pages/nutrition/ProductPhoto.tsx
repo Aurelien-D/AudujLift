@@ -158,12 +158,12 @@ export default function ProductPhoto() {
       {pickers}
 
       {photo && (
-        <div className="relative overflow-hidden rounded-[18px] border border-line/70">
+        <div className="relative overflow-hidden rounded-2xl border border-line/70">
           <img src={photo} alt="Ton produit" className={cn('max-h-64 w-full object-contain transition', step && 'opacity-50 blur-[1px]')} />
           {step && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-ink/40 px-4 text-center">
-              <SolarSigil size={40} className="animate-spin text-gold [animation-duration:2.4s]" />
-              <span className="rounded-full bg-ink/80 px-3 py-1.5 text-sm text-ivory">{step}</span>
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-canvas/40 px-4 text-center">
+              <SolarSigil size={40} className="animate-spin text-accent [animation-duration:2.4s]" />
+              <span className="rounded-full bg-canvas/80 px-3 py-1.5 text-sm text-fg">{step}</span>
             </div>
           )}
         </div>
@@ -171,10 +171,10 @@ export default function ProductPhoto() {
 
       {!photo && (
         <Card glow className="flex flex-col items-center gap-4 py-8 text-center">
-          <SolarSigil size={40} className="text-gold/80" />
+          <SolarSigil size={40} className="text-accent/80" />
           <div>
             <h2 className="text-lg font-semibold">Prends le produit en photo</h2>
-            <p className="mt-1 text-sm text-silver">
+            <p className="mt-1 text-sm text-muted">
               La face avant du paquet, bien cadrée et nette. Si le code-barres est visible, il est lu directement ; sinon l'IA lit la marque et le nom pour retrouver le produit
               dans la base.
             </p>
@@ -198,11 +198,11 @@ export default function ProductPhoto() {
 
       {needKey && (
         <Card className="mt-3">
-          <p className="mb-3 text-sm text-ivory">Aucun code-barres lisible sur cette photo.</p>
-          <p className="mb-4 text-sm text-silver">
+          <p className="mb-3 text-sm text-fg">Aucun code-barres lisible sur cette photo.</p>
+          <p className="mb-4 text-sm text-muted">
             Pour reconnaître le produit sans code-barres, l'appli utilise l'IA (environ 1 centime la photo). Sinon, scanne le code-barres ou cherche le produit par son nom.
           </p>
-          <div className="mb-4 flex items-center gap-2 text-gold">
+          <div className="mb-4 flex items-center gap-2 text-accent">
             <Sparkles size={18} />
             <span className="font-semibold">Activer la reconnaissance par IA</span>
           </div>
@@ -227,37 +227,37 @@ export default function ProductPhoto() {
       {id && result && (
         <>
           <Card className="mt-3">
-            <div className="label text-gold">Produit lu sur la photo</div>
-            <div className="mt-1 font-semibold text-ivory">{[id.name, id.variant].filter(Boolean).join(' · ') || '—'}</div>
-            <div className="text-sm text-silver">{[id.brand, id.quantity].filter(Boolean).join(' · ')}</div>
+            <div className="label text-accent">Produit lu sur la photo</div>
+            <div className="mt-1 font-semibold text-fg">{[id.name, id.variant].filter(Boolean).join(' · ') || '—'}</div>
+            <div className="text-sm text-muted">{[id.brand, id.quantity].filter(Boolean).join(' · ')}</div>
             {id.labelRead && (
-              <div className="mt-1 text-xs text-silver">
+              <div className="mt-1 text-xs text-muted">
                 Étiquette : {Math.round(id.per100.kcal)} kcal · P {id.per100.protein} · G {id.per100.carbs} · L {id.per100.fat} /100 g
               </div>
             )}
-            {id.note && <p className="mt-2 text-xs text-silver-dim">{id.note}</p>}
+            {id.note && <p className="mt-2 text-xs text-faint">{id.note}</p>}
           </Card>
 
           <SectionTitle>{result.matches.length ? 'Choisis le bon produit' : result.searching ? 'Recherche dans Open Food Facts…' : 'Pas trouvé dans la base'}</SectionTitle>
           {result.matches.length > 0 ? (
             <Card className="p-1">
               {result.matches.map((f, i) => (
-                <div key={f.barcode ?? f.id} className={cn(i === 0 && 'rounded-xl bg-gold/8')}>
+                <div key={f.barcode ?? f.id} className={cn(i === 0 && 'rounded-xl bg-accent/8')}>
                   <FoodRow food={f} onClick={() => openFood(f)} />
                 </div>
               ))}
             </Card>
           ) : result.searching ? null : (
-            <p className="text-sm text-silver">
+            <p className="text-sm text-muted">
               Ce produit n'est ni dans la base hors ligne ni dans Open Food Facts{result.offline ? ' (pas de connexion pour chercher en ligne)' : ''}.
             </p>
           )}
           {result.searching && result.matches.length > 0 && (
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-silver">
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
               <Loader2 size={12} className="animate-spin" /> Recherche en cours dans Open Food Facts…
             </p>
           )}
-          {result.offline && result.matches.length > 0 && <p className="mt-2 text-xs text-silver-dim">Sans connexion : seuls les produits de la base hors ligne sont proposés.</p>}
+          {result.offline && result.matches.length > 0 && <p className="mt-2 text-xs text-faint">Sans connexion : seuls les produits de la base hors ligne sont proposés.</p>}
 
           <Button variant={result.matches.length ? 'tertiary' : 'primary'} className="mt-3 w-full" onClick={() => createFromIdentity(id)}>
             <Plus size={18} /> {result.matches.length ? 'Aucun ne correspond : créer ce produit' : 'Créer ce produit'}

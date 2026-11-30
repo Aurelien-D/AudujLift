@@ -291,14 +291,14 @@ export default function ActiveWorkout() {
 
   return (
     <div className="min-h-dvh">
-      <header className="pt-safe sticky top-0 z-30 border-b border-line/60 bg-ink/92 backdrop-blur-xl">
+      <header className="pt-safe sticky top-0 z-30 border-b border-line/60 bg-canvas/92 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-xl items-center gap-2 px-3">
           <IconButton aria-label="Réduire" onClick={() => navigate(-1)}>
             <ChevronDown size={24} />
           </IconButton>
           <div className="min-w-0 flex-1 text-center leading-tight">
-            <div className="font-display text-xl font-semibold text-ivory">{formatClock((now - w.startedAt) / 1000)}</div>
-            <div className="text-[11px] text-silver">
+            <div className="font-display text-xl font-semibold text-fg">{formatClock((now - w.startedAt) / 1000)}</div>
+            <div className="text-[11px] text-muted">
               {doneSets}/{allSets} séries
             </div>
           </div>
@@ -307,7 +307,7 @@ export default function ActiveWorkout() {
           </Button>
         </div>
         <div className="h-0.5 bg-raised">
-          <div className="h-full bg-gold transition-[width] duration-300" style={{ width: `${allSets ? (doneSets / allSets) * 100 : 0}%` }} />
+          <div className="h-full bg-accent transition-[width] duration-300" style={{ width: `${allSets ? (doneSets / allSets) * 100 : 0}%` }} />
         </div>
       </header>
 
@@ -326,16 +326,16 @@ export default function ActiveWorkout() {
           </h1>
         )}
         <div className="mt-2 flex gap-4 px-1 text-sm">
-          <span className="text-silver">
-            Volume <span className="font-semibold text-ivory">{formatNumber(totals.volume, 0)} kg</span>
+          <span className="text-muted">
+            Volume <span className="font-semibold text-fg">{formatNumber(totals.volume, 0)} kg</span>
           </span>
-          <span className="text-silver">
-            Reps <span className="font-semibold text-ivory">{totals.reps}</span>
+          <span className="text-muted">
+            Reps <span className="font-semibold text-fg">{totals.reps}</span>
           </span>
           {w.exercises.length > 1 && (
             <button
               onClick={() => setReordering(true)}
-              className="press ml-auto -my-2.5 flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-medium text-gold active:bg-raised"
+              className="press ml-auto -my-2.5 flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-medium text-accent active:bg-raised"
             >
               <ArrowUpDown size={14} /> Réorganiser
             </button>
@@ -354,11 +354,7 @@ export default function ActiveWorkout() {
             const allDone = we.sets.length > 0 && doneCount === we.sets.length
             const activeIdx = we.sets.findIndex((s) => !s.done)
             return (
-              <section
-                key={we.uid}
-                id={`ex-${we.uid}`}
-                className={cn('scroll-mt-20 rounded-[18px] border bg-surface p-3 transition-colors', allDone ? 'border-gold/25' : 'border-line/70')}
-              >
+              <section key={we.uid} id={`ex-${we.uid}`} className={cn('scroll-mt-20 rounded-2xl bg-surface p-3 transition-shadow', allDone && 'ring-1 ring-accent/35')}>
                 <div className="border-l-2 pl-2" style={{ borderColor: color ?? 'transparent' }}>
                   {color && (
                     <div className="label" style={{ color }}>
@@ -372,11 +368,11 @@ export default function ActiveWorkout() {
                       </button>
                     )}
                     <button onClick={() => navigate(`/exercises/${we.exerciseId}`)} className="min-w-0 flex-1 text-left">
-                      <div className={cn('font-display line-clamp-2 text-base leading-snug font-semibold', allDone ? 'text-gold' : 'text-ivory')}>
+                      <div className={cn('font-display line-clamp-2 text-base leading-snug font-semibold', allDone ? 'text-accent' : 'text-fg')}>
                         {ex?.name ?? 'Exercice'}
                         {allDone && <Check size={16} className="ml-1 inline" />}
                       </div>
-                      <div className="truncate text-xs text-silver">
+                      <div className="truncate text-xs text-muted">
                         {ex ? MUSCLE_LABELS[ex.muscle] : ''} · {doneCount}/{we.sets.length} séries
                       </div>
                     </button>
@@ -394,8 +390,8 @@ export default function ActiveWorkout() {
                     </div>
                   )}
                   {we.progression && (
-                    <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-gold/10 px-2 py-1.5 text-xs text-gold-pale">
-                      <TrendingUp size={14} className="shrink-0 text-gold" />
+                    <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-accent/10 px-2 py-1.5 text-xs text-accent-soft">
+                      <TrendingUp size={14} className="shrink-0 text-accent" />
                       <span>
                         +{formatNumber(we.progression.to - we.progression.from)} kg : toutes tes reps réussies à {formatNumber(we.progression.from)} kg la dernière fois
                       </span>
@@ -407,7 +403,7 @@ export default function ActiveWorkout() {
                       onChange={(e) => updateEx(we.uid, (x) => ({ ...x, notes: e.target.value || undefined }))}
                       placeholder="Note pour cet exercice…"
                       rows={1}
-                      className="mt-2 w-full resize-none rounded-lg bg-ink/60 px-2 py-1.5 text-sm text-gold-pale/90 outline-none placeholder:text-silver-dim"
+                      className="mt-2 w-full resize-none rounded-lg bg-canvas/60 px-2 py-1.5 text-sm text-accent-soft/90 outline-none placeholder:text-faint"
                     />
                   )}
                   <div className="mt-2">
@@ -415,7 +411,7 @@ export default function ActiveWorkout() {
                   </div>
                 </div>
 
-                <div className="mt-3 grid grid-cols-[2.5rem_1fr_4.5rem_4.5rem_3rem] items-center gap-1.5 px-1 text-[10.5px] font-semibold tracking-wider text-silver uppercase">
+                <div className="mt-3 grid grid-cols-[2.5rem_1fr_4.5rem_4.5rem_3rem] items-center gap-1.5 px-1 text-[10.5px] font-semibold tracking-wider text-muted uppercase">
                   <span className="text-center">Série</span>
                   <span className="text-center">Précédent</span>
                   <span className="text-center">{cols[0].label}</span>
@@ -431,7 +427,7 @@ export default function ActiveWorkout() {
                         <div
                           className={cn(
                             'grid grid-cols-[2.5rem_1fr_4.5rem_4.5rem_3rem] items-center gap-1.5 rounded-xl px-1 py-1 transition-colors',
-                            s.done ? 'bg-gold/8' : isActive ? 'bg-raised/60 ring-1 ring-gold/25' : '',
+                            s.done ? 'bg-accent/8' : isActive ? 'bg-raised/60 ring-1 ring-accent/25' : '',
                           )}
                         >
                           <button
@@ -440,11 +436,11 @@ export default function ActiveWorkout() {
                             className={cn('flex h-10 flex-col items-center justify-center rounded-lg bg-raised text-sm leading-none font-semibold', SET_TYPE_LABELS[s.type].color)}
                           >
                             {labels[i]}
-                            {s.rpe != null && <span className="mt-0.5 text-[9px] font-medium text-gold">@{s.rpe}</span>}
+                            {s.rpe != null && <span className="mt-0.5 text-[9px] font-medium text-accent">@{s.rpe}</span>}
                           </button>
                           <button
                             aria-label={p ? `Reprendre ${formatSet(p, kind)}` : undefined}
-                            className="h-10 min-w-0 truncate rounded-lg text-center text-xs text-silver active:bg-raised"
+                            className="h-10 min-w-0 truncate rounded-lg text-center text-xs text-muted active:bg-raised"
                             disabled={!p}
                             onClick={() => p && updateSet(we.uid, i, { weight: p.weight, reps: p.reps, duration: p.duration, distance: p.distance })}
                           >
@@ -466,7 +462,7 @@ export default function ActiveWorkout() {
                             onClick={() => toggleDone(we, i)}
                             className={cn(
                               'press flex h-10 items-center justify-center rounded-lg',
-                              s.done ? 'animate-pop bg-gold text-ink' : isActive ? 'border border-gold/50 bg-raised text-gold' : 'bg-raised text-silver active:bg-line',
+                              s.done ? 'animate-pop bg-accent text-on-accent' : isActive ? 'border border-accent/50 bg-raised text-accent' : 'bg-raised text-muted active:bg-line',
                             )}
                           >
                             <Check size={20} strokeWidth={2.6} />
@@ -474,15 +470,15 @@ export default function ActiveWorkout() {
                         </div>
                       </SwipeRow>
                       {isActive && rpeHint?.ex === we.uid && rpeHint.idx === i && (
-                        <div className="animate-fade mt-1.5 flex items-center gap-2 rounded-xl border border-gold/30 bg-gold/8 px-3 py-2 text-xs">
-                          <Gauge size={16} className="shrink-0 text-gold" />
-                          <span className="min-w-0 flex-1 text-ivory-dim">
-                            Effort {rpeHint.rpe}/10 : vise <b className="text-gold">{formatNumber(rpeHint.weight)} kg</b> (prévu {formatNumber(rpeHint.planned)} kg)
+                        <div className="animate-fade mt-1.5 flex items-center gap-2 rounded-xl border border-accent/30 bg-accent/8 px-3 py-2 text-xs">
+                          <Gauge size={16} className="shrink-0 text-accent" />
+                          <span className="min-w-0 flex-1 text-fg-soft">
+                            Effort {rpeHint.rpe}/10 : vise <b className="text-accent">{formatNumber(rpeHint.weight)} kg</b> (prévu {formatNumber(rpeHint.planned)} kg)
                           </span>
-                          <button onClick={() => applyRpeHint(we.uid)} className="press rounded-lg bg-gold px-2.5 py-1.5 font-semibold text-ink">
+                          <button onClick={() => applyRpeHint(we.uid)} className="press rounded-lg bg-accent px-2.5 py-1.5 font-semibold text-on-accent">
                             Appliquer
                           </button>
-                          <button aria-label="Ignorer" onClick={() => setRpeHint(null)} className="press px-1 text-silver">
+                          <button aria-label="Ignorer" onClick={() => setRpeHint(null)} className="press px-1 text-muted">
                             ✕
                           </button>
                         </div>
@@ -535,8 +531,8 @@ export default function ActiveWorkout() {
 
         {w.exercises.length === 0 && (
           <div className="flex flex-col items-center py-10 text-center">
-            <SolarSigil size={40} className="text-gold/70" />
-            <p className="mt-3 text-sm text-silver">Ajoute ton premier exercice pour commencer.</p>
+            <SolarSigil size={40} className="text-accent/70" />
+            <p className="mt-3 text-sm text-muted">Ajoute ton premier exercice pour commencer.</p>
           </div>
         )}
 
@@ -546,18 +542,18 @@ export default function ActiveWorkout() {
         <Button variant="danger" className="mt-3 w-full" onClick={() => discard()}>
           <X size={18} /> Annuler la séance
         </Button>
-        <p className="mt-3 text-center text-xs text-silver-dim">Astuce : glisse une série vers la gauche pour la supprimer.</p>
+        <p className="mt-3 text-center text-xs text-faint">Astuce : glisse une série vers la gauche pour la supprimer.</p>
       </main>
       {reordering && <ReorderExercises exercises={w.exercises} exMap={exMap} onReorder={(exercises) => update({ exercises })} onClose={() => setReordering(false)} />}
 
       {record && (
         <Toast tone="record">
-          <SolarSigil size={26} className="animate-sun text-gold" />
+          <SolarSigil size={26} className="animate-sun text-accent" />
           <div>
-            <div className="label text-amethyst-light">Nouveau record</div>
-            <div className="text-ivory">{record.name}</div>
-            <div className="text-xs text-silver">
-              1RM estimé {formatNumber(record.from)} → <span className="font-semibold text-gold">{formatNumber(record.to)} kg</span>
+            <div className="label text-record-soft">Nouveau record</div>
+            <div className="text-fg">{record.name}</div>
+            <div className="text-xs text-muted">
+              1RM estimé {formatNumber(record.from)} → <span className="font-semibold text-accent">{formatNumber(record.to)} kg</span>
             </div>
           </div>
         </Toast>
@@ -565,7 +561,7 @@ export default function ActiveWorkout() {
       {undo && !record && (
         <Toast>
           Série supprimée
-          <button onClick={restoreSet} className="press ml-2 rounded-lg px-2 py-1 font-semibold text-gold active:bg-raised">
+          <button onClick={restoreSet} className="press ml-2 rounded-lg px-2 py-1 font-semibold text-accent active:bg-raised">
             Annuler
           </button>
         </Toast>

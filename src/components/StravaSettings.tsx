@@ -17,7 +17,7 @@ function CopyValue({ value }: { value: string }) {
           setTimeout(() => setDone(false), 1500)
         })
       }}
-      className="press inline-flex max-w-full items-center gap-1.5 rounded-lg bg-ink px-2 py-1 font-mono text-xs text-ivory-dim"
+      className="press inline-flex max-w-full items-center gap-1.5 rounded-lg bg-canvas px-2 py-1 font-mono text-xs text-fg-soft"
     >
       <span className="truncate">{value}</span>
       {done ? <Check size={13} className="shrink-0 text-success" /> : <Copy size={13} className="shrink-0" />}
@@ -79,13 +79,13 @@ export function StravaSettings() {
   if (orphanCode)
     return (
       <div className="space-y-3 text-sm">
-        <p className="text-ivory">Strava a bien autorisé l'appli. Dernière étape :</p>
-        <p className="text-silver">
+        <p className="text-fg">Strava a bien autorisé l'appli. Dernière étape :</p>
+        <p className="text-muted">
           Tu es dans le navigateur, pas dans l'appli installée (sur iPhone, ils ne partagent pas leurs données). Copie ce code, ouvre l'appli AudujLift depuis l'écran d'accueil,
           puis colle-le dans Profil → Strava → « J'ai un code ».
         </p>
         <CopyValue value={orphanCode} />
-        <p className="text-xs text-silver-dim">Le code n'est valable que quelques minutes.</p>
+        <p className="text-xs text-faint">Le code n'est valable que quelques minutes.</p>
       </div>
     )
 
@@ -93,9 +93,9 @@ export function StravaSettings() {
     return (
       <div className="space-y-2 text-sm">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-silver">
+          <span className="text-muted">
             Connecté{cfg.athlete ? ' : ' : ''}
-            <span className="text-ivory-dim">{cfg.athlete}</span>
+            <span className="text-fg-soft">{cfg.athlete}</span>
           </span>
           <Button
             variant="tertiary"
@@ -126,15 +126,15 @@ export function StravaSettings() {
 
   return (
     <div className="space-y-3 text-sm">
-      <p className="text-silver">Publie tes séances sur ton feed Strava (activité « Musculation » avec le détail des exercices). Réglage unique, environ 5 minutes :</p>
-      <p className="rounded-xl border border-line/70 px-3 py-2 text-xs text-silver">
+      <p className="text-muted">Publie tes séances sur ton feed Strava (activité « Musculation » avec le détail des exercices). Réglage unique, environ 5 minutes :</p>
+      <p className="rounded-xl border border-line/70 px-3 py-2 text-xs text-muted">
         Depuis juin 2026, Strava réserve son API aux abonnés Strava. Sans abonnement, utilise « Copier pour Strava » sur le récapitulatif d'une séance et colle le texte dans une
         activité manuelle.
       </p>
-      <ol className="list-decimal space-y-2 pl-5 text-silver">
+      <ol className="list-decimal space-y-2 pl-5 text-muted">
         <li>
           Ouvre{' '}
-          <a href="https://www.strava.com/settings/api" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-gold underline">
+          <a href="https://www.strava.com/settings/api" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-accent underline">
             strava.com/settings/api <ExternalLink size={11} />
           </a>{' '}
           (connecté à ton compte) et crée une application :
@@ -167,12 +167,12 @@ export function StravaSettings() {
           />
         </Field>
       </div>
-      <p className="text-xs text-silver-dim">Ces codes restent uniquement sur ce téléphone (jamais dans les sauvegardes). Chaque personne crée sa propre application Strava.</p>
+      <p className="text-xs text-faint">Ces codes restent uniquement sur ce téléphone (jamais dans les sauvegardes). Chaque personne crée sa propre application Strava.</p>
       <Button className="w-full text-white" style={{ background: STRAVA_ORANGE }} disabled={!idValid || !secretValid || busy} onClick={connect}>
         <Link2 size={18} /> Connecter Strava
       </Button>
       {cfg?.clientSecret && (
-        <details className="text-xs text-silver">
+        <details className="text-xs text-muted">
           <summary className="cursor-pointer">J'ai un code (autorisation faite dans le navigateur)</summary>
           <div className="mt-2 flex gap-2">
             <input value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="none" placeholder="Code Strava" className={inputClass} />
@@ -182,7 +182,7 @@ export function StravaSettings() {
           </div>
         </details>
       )}
-      {busy && <p className="text-xs text-silver">Connexion à Strava…</p>}
+      {busy && <p className="text-xs text-muted">Connexion à Strava…</p>}
       {error && <p className="text-xs text-danger">{error}</p>}
     </div>
   )

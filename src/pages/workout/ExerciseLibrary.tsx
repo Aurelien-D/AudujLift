@@ -49,7 +49,7 @@ export default function ExerciseLibrary() {
     >
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
-          <Search size={18} className="absolute top-1/2 left-3 -translate-y-1/2 text-silver" />
+          <Search size={18} className="absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
           <input
             value={query}
             onChange={(e) => {
@@ -70,13 +70,13 @@ export default function ExerciseLibrary() {
           </span>
         </Chip>
       </div>
-      <button onClick={() => setCreating(true)} className="press mb-1 flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left text-gold active:bg-raised">
-        <div className="flex size-11 items-center justify-center rounded-xl bg-gold/12">
+      <button onClick={() => setCreating(true)} className="press mb-1 flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left text-accent active:bg-raised">
+        <div className="flex size-11 items-center justify-center rounded-xl bg-accent/12">
           <Plus size={20} />
         </div>
         <div>
           <div className="font-medium">Créer un exercice</div>
-          <div className="text-xs text-silver">Une machine de ta salle, une variante, un exercice maison…</div>
+          <div className="text-xs text-muted">Une machine de ta salle, une variante, un exercice maison…</div>
         </div>
       </button>
       <List inset="4.25rem" className={cn('mt-1', list.length === 0 && 'hidden')}>
@@ -85,7 +85,7 @@ export default function ExerciseLibrary() {
             key={e.id}
             exercise={e}
             onClick={() => navigate(`/exercises/${e.id}`)}
-            right={usage.get(e.id) ? <span className="rounded-full bg-raised px-2 py-0.5 text-xs text-silver">{usage.get(e.id)}×</span> : null}
+            right={usage.get(e.id) ? <span className="rounded-full bg-raised px-2 py-0.5 text-xs text-muted">{usage.get(e.id)}×</span> : null}
           />
         ))}
       </List>
@@ -95,9 +95,9 @@ export default function ExerciseLibrary() {
         </Button>
       )}
       {list.length === 0 && (
-        <p className="py-8 text-center text-sm text-silver">
+        <p className="py-8 text-center text-sm text-muted">
           {mine && !customCount ? 'Tu n’as pas encore créé d’exercice.' : 'Aucun exercice trouvé.'}{' '}
-          <button onClick={() => setCreating(true)} className="text-gold underline">
+          <button onClick={() => setCreating(true)} className="text-accent underline">
             {query.trim() ? `Créer « ${query.trim()} »` : 'En créer un'}
           </button>
         </p>

@@ -15,18 +15,18 @@ export function ActiveWorkoutBar() {
   return (
     <button
       onClick={() => navigate('/workout/active')}
-      className="press animate-rise fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+66px)] z-40 mx-auto flex max-w-[calc(36rem-1.5rem)] items-center gap-3 overflow-hidden rounded-2xl border border-gold/30 bg-raised px-4 py-3 text-left shadow-xl shadow-black/50"
+      className="press animate-rise fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+66px)] z-40 mx-auto flex max-w-[calc(36rem-1.5rem)] items-center gap-3 overflow-hidden rounded-2xl border border-accent/30 bg-raised px-4 py-3 text-left shadow-[0_8px_30px_rgba(0,0,0,0.22)]"
     >
-      <SolarSigil size={22} className="text-gold" />
+      <SolarSigil size={22} className="text-accent" />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-semibold text-ivory">{workout.name}</div>
-        <div className="text-xs text-silver">
-          <span className="text-gold">{formatClock((now - workout.startedAt) / 1000)}</span> · {done}/{total} série{total > 1 ? 's' : ''}
+        <div className="truncate text-sm font-semibold text-fg">{workout.name}</div>
+        <div className="text-xs text-muted">
+          <span className="text-accent">{formatClock((now - workout.startedAt) / 1000)}</span> · {done}/{total} série{total > 1 ? 's' : ''}
         </div>
       </div>
-      <span className="text-xs font-medium text-gold">Reprendre</span>
-      <ChevronUp size={18} className="text-gold" />
-      {total > 0 && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-gold/80 transition-[width]" style={{ width: `${(done / total) * 100}%` }} />}
+      <span className="text-xs font-medium text-accent">Reprendre</span>
+      <ChevronUp size={18} className="text-accent" />
+      {total > 0 && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-accent/80 transition-[width]" style={{ width: `${(done / total) * 100}%` }} />}
     </button>
   )
 }

@@ -16,13 +16,16 @@ function Row({ item }: { item: ShoppingItem }) {
         aria-checked={item.checked}
         aria-label={item.name}
         onClick={() => db.shopping.update(item.id, { checked: !item.checked })}
-        className={cn('press flex size-7 shrink-0 items-center justify-center rounded-lg border', item.checked ? 'border-gold bg-gold text-ink' : 'border-line bg-ink')}
+        className={cn(
+          'press flex size-7 shrink-0 items-center justify-center rounded-lg border',
+          item.checked ? 'border-accent bg-accent text-on-accent' : 'border-line bg-canvas',
+        )}
       >
         {item.checked && <Check size={16} strokeWidth={3} />}
       </button>
-      <span className={cn('min-w-0 flex-1 truncate text-sm', item.checked ? 'text-silver-dim line-through' : 'text-ivory')}>{item.name}</span>
-      <span className={cn('shrink-0 text-sm', item.checked ? 'text-silver-dim' : 'text-gold')}>{formatQuantity(item.quantity, item.unit)}</span>
-      <IconButton aria-label={`Retirer ${item.name}`} className="text-silver" onClick={() => db.shopping.delete(item.id)}>
+      <span className={cn('min-w-0 flex-1 truncate text-sm', item.checked ? 'text-faint line-through' : 'text-fg')}>{item.name}</span>
+      <span className={cn('shrink-0 text-sm', item.checked ? 'text-faint' : 'text-accent')}>{formatQuantity(item.quantity, item.unit)}</span>
+      <IconButton aria-label={`Retirer ${item.name}`} className="text-muted" onClick={() => db.shopping.delete(item.id)}>
         <Trash2 size={15} />
       </IconButton>
     </li>
@@ -59,7 +62,7 @@ export default function ShoppingList() {
 
       {items && items.length === 0 && (
         <div className="mt-6">
-          <EmptyState icon={<ShoppingCart size={36} className="text-gold/70" />} title="Liste vide">
+          <EmptyState icon={<ShoppingCart size={36} className="text-accent/70" />} title="Liste vide">
             Ajoute les ingrédients d'une recette ou d'un repas favori en un geste, ou note un article ci-dessus.
           </EmptyState>
         </div>

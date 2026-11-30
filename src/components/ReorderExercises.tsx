@@ -24,7 +24,7 @@ export function ReorderExercises<T extends Item>({
   const all = exercises.map((e) => e.supersetId)
   return (
     <Sheet open onClose={onClose} title="Réorganiser les exercices">
-      <p className="mb-3 text-xs text-silver">Fais glisser la poignée ⠿ pour changer l'ordre. Un exercice déplacé hors de son superset en sort.</p>
+      <p className="mb-3 text-xs text-muted">Fais glisser la poignée ⠿ pour changer l'ordre. Un exercice déplacé hors de son superset en sort.</p>
       <SortableList
         className="space-y-2"
         items={exercises}
@@ -35,15 +35,12 @@ export function ReorderExercises<T extends Item>({
           const ex = exMap.get(e.exerciseId)
           const color = supersetColor(e.supersetId, all)
           return (
-            <div
-              className="flex items-center gap-2 rounded-2xl border border-line/70 bg-raised/60 py-1.5 pr-3 pl-1"
-              style={color ? { boxShadow: `inset 3px 0 0 ${color}` } : undefined}
-            >
+            <div className="flex items-center gap-2 rounded-2xl bg-raised/60 py-1.5 pr-3 pl-1" style={color ? { boxShadow: `inset 3px 0 0 ${color}` } : undefined}>
               {handle}
               {ex && <ExerciseThumb exercise={ex} />}
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium text-ivory">{ex?.name ?? 'Exercice supprimé'}</div>
-                <div className="text-xs text-silver">
+                <div className="truncate text-sm font-medium text-fg">{ex?.name ?? 'Exercice supprimé'}</div>
+                <div className="text-xs text-muted">
                   {e.sets.length} série{e.sets.length > 1 ? 's' : ''}
                   {color && (
                     <span className="ml-1.5 font-semibold" style={{ color }}>

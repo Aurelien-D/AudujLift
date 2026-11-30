@@ -94,11 +94,11 @@ export default function Home() {
           <p className="label">{formatDate(Date.now())}</p>
           <h1 className="mt-1 text-2xl leading-tight font-semibold">
             {hello}
-            {name ? <span className="text-gold">{` ${name}`}</span> : ''}
+            {name ? <span className="text-accent">{` ${name}`}</span> : ''}
           </h1>
         </div>
-        <SolarSigil size={22} className="text-gold/70" title="AudujLift" />
-        <IconButton aria-label="Réglages" onClick={() => navigate('/profile')} className="text-silver">
+        <SolarSigil size={22} className="text-accent/70" title="AudujLift" />
+        <IconButton aria-label="Réglages" onClick={() => navigate('/profile')} className="text-muted">
           <SettingsIcon size={20} />
         </IconButton>
         <button aria-label="Changer de profil" onClick={() => setSwitcher(true)} className="press rounded-full ring-1 ring-line">
@@ -108,14 +108,14 @@ export default function Home() {
       <ProfileSwitcher open={switcher} onClose={() => setSwitcher(false)} />
 
       {!settings.onboarded && (
-        <Card className="mb-3 border-gold/30" onClick={() => navigate('/profile')}>
+        <Card className="mb-3 border-accent/30" onClick={() => navigate('/profile')}>
           <div className="flex items-center gap-3">
-            <Sparkles className="shrink-0 text-gold" />
+            <Sparkles className="shrink-0 text-accent" />
             <div className="flex-1">
               <div className="font-semibold">Configure ton profil</div>
-              <div className="text-sm text-silver">Calcule tes besoins caloriques et tes objectifs de macros en 30 secondes.</div>
+              <div className="text-sm text-muted">Calcule tes besoins caloriques et tes objectifs de macros en 30 secondes.</div>
             </div>
-            <ChevronRight className="text-silver" />
+            <ChevronRight className="text-muted" />
           </div>
         </Card>
       )}
@@ -125,8 +125,8 @@ export default function Home() {
           <div className="flex items-center gap-3">
             <Download size={20} className="shrink-0 text-warn" />
             <div className="min-w-0 flex-1 text-sm">
-              <div className="font-semibold text-ivory">Pense à sauvegarder</div>
-              <div className="text-silver">
+              <div className="font-semibold text-fg">Pense à sauvegarder</div>
+              <div className="text-muted">
                 {settings.lastBackupAt ? `Dernière sauvegarde le ${formatShortDate(settings.lastBackupAt)}.` : 'Aucune sauvegarde pour le moment.'} Tes données ne vivent que sur ce
                 téléphone.
               </div>
@@ -148,10 +148,9 @@ export default function Home() {
       {/* Séance du jour : la prochaine action est toujours visible */}
       {active ? (
         <Card glow className="relative overflow-hidden p-5">
-          <SolarSigil size={140} className="pointer-events-none absolute -top-8 -right-8 text-gold/[0.06]" />
-          <div className="label text-gold">Séance en cours</div>
+          <div className="label text-accent">Séance en cours</div>
           <h2 className="mt-1.5 text-2xl font-semibold">{active.name}</h2>
-          <p className="mt-1 text-sm text-silver">
+          <p className="mt-1 text-sm text-muted">
             Démarrée il y a {formatClock((now - active.startedAt) / 1000)} ·{' '}
             {plural(
               active.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0),
@@ -165,25 +164,24 @@ export default function Home() {
         </Card>
       ) : next ? (
         <Card glow className="relative overflow-hidden p-5">
-          <SolarSigil size={140} className="pointer-events-none absolute -top-8 -right-8 text-gold/[0.06]" />
-          <div className="label text-gold">Séance du jour</div>
+          <div className="label text-accent">Séance du jour</div>
           <h2 className="mt-1.5 text-2xl font-semibold">{next.name}</h2>
           {nextMuscles.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {nextMuscles.slice(0, 4).map((m) => (
-                <span key={m} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-ivory-dim">
+                <span key={m} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-fg-soft">
                   {MUSCLE_LABELS[m]}
                 </span>
               ))}
-              {nextMuscles.length > 4 && <span className="px-1 py-0.5 text-xs text-silver">+{nextMuscles.length - 4}</span>}
+              {nextMuscles.length > 4 && <span className="px-1 py-0.5 text-xs text-muted">+{nextMuscles.length - 4}</span>}
             </div>
           )}
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-silver">
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
             <span className="flex items-center gap-1.5">
-              <Dumbbell size={14} className="text-gold" /> {next.exercises.length} exercice{next.exercises.length > 1 ? 's' : ''}
+              <Dumbbell size={14} className="text-accent" /> {next.exercises.length} exercice{next.exercises.length > 1 ? 's' : ''}
             </span>
             <span className="flex items-center gap-1.5">
-              <Clock size={14} className="text-gold" /> ~{estimateDurationMin(next.exercises)} min
+              <Clock size={14} className="text-accent" /> ~{estimateDurationMin(next.exercises)} min
             </span>
             {next.lastUsedAt && <span>Dernière fois {daysAgo(next.lastUsedAt)}</span>}
           </div>
@@ -196,9 +194,9 @@ export default function Home() {
         </Card>
       ) : (
         <Card glow className="p-5">
-          <div className="label text-gold">Première séance</div>
+          <div className="label text-accent">Première séance</div>
           <h2 className="mt-1.5 text-xl font-semibold">Prêt à commencer ?</h2>
-          <p className="mt-1 text-sm text-silver">Choisis un programme tout prêt, crée ta routine ou lance une séance libre.</p>
+          <p className="mt-1 text-sm text-muted">Choisis un programme tout prêt, crée ta routine ou lance une séance libre.</p>
           <div className="mt-4 grid grid-cols-2 gap-2">
             <Button variant="primary" onClick={() => navigate('/workouts/programs')}>
               Programmes
@@ -211,14 +209,14 @@ export default function Home() {
       )}
 
       {recapReady != null && (
-        <Card className="mt-3 border-gold/30" onClick={() => navigate(recapReady ? '/recap?w=1' : '/recap')}>
+        <Card className="mt-3 border-accent/30" onClick={() => navigate(recapReady ? '/recap?w=1' : '/recap')}>
           <div className="flex items-center gap-3">
-            <SolarSigil size={22} className="shrink-0 text-gold" />
+            <SolarSigil size={22} className="shrink-0 text-accent" />
             <div className="min-w-0 flex-1">
-              <div className="font-medium text-ivory">Ton bilan de la semaine est prêt</div>
-              <div className="text-xs text-silver">Séances, records, muscles, nutrition et un conseil pour la suivante.</div>
+              <div className="font-medium text-fg">Ton bilan de la semaine est prêt</div>
+              <div className="text-xs text-muted">Séances, records, muscles, nutrition et un conseil pour la suivante.</div>
             </div>
-            <ChevronRight size={18} className="text-silver" />
+            <ChevronRight size={18} className="text-muted" />
           </div>
         </Card>
       )}
@@ -226,7 +224,7 @@ export default function Home() {
       {/* Progression */}
       <SectionTitle
         action={
-          <button onClick={() => navigate('/recap')} className="-mx-2 -my-3 min-h-11 px-2 text-sm font-medium text-gold">
+          <button onClick={() => navigate('/recap')} className="-mx-2 -my-3 min-h-11 px-2 text-sm font-medium text-accent">
             Bilan
           </button>
         }
@@ -239,17 +237,17 @@ export default function Home() {
             <div className="label">Séances</div>
             <div className="font-display mt-1 text-2xl font-semibold">
               {thisWeek}
-              <span className="text-base text-silver">/{settings.weeklyWorkoutGoal}</span>
+              <span className="text-base text-muted">/{settings.weeklyWorkoutGoal}</span>
             </div>
           </div>
           <div>
             <div className="label">Volume</div>
             <div className="font-display mt-1 text-2xl font-semibold">
               {volume.now >= 10000 ? formatNumber(volume.now / 1000, 1) : formatNumber(volume.now, 0)}
-              <span className="ml-0.5 text-sm text-silver">{volume.now >= 10000 ? 't' : 'kg'}</span>
+              <span className="ml-0.5 text-sm text-muted">{volume.now >= 10000 ? 't' : 'kg'}</span>
             </div>
             {volDelta != null && thisWeek > 0 && (
-              <div className={cn('text-xs', volDelta >= 0 ? 'text-gold' : 'text-silver')}>
+              <div className={cn('text-xs', volDelta >= 0 ? 'text-accent' : 'text-muted')}>
                 {volDelta >= 0 ? '+' : ''}
                 {volDelta} % vs sem. dern.
               </div>
@@ -258,20 +256,20 @@ export default function Home() {
           <div>
             <div className="label">Régularité</div>
             <div className="font-display mt-1 flex items-center gap-1 text-2xl font-semibold">
-              <Flame size={18} className={streak > 0 ? 'text-gold' : 'text-silver-dim'} />
+              <Flame size={18} className={streak > 0 ? 'text-accent' : 'text-faint'} />
               {streak}
-              <span className="text-sm text-silver">sem.</span>
+              <span className="text-sm text-muted">sem.</span>
             </div>
           </div>
         </div>
         <div className="mt-4 grid grid-cols-7 gap-1.5">
           {week.map((d, i) => (
             <div key={d.iso} className="flex flex-col items-center gap-1.5">
-              <span className={cn('text-[11px]', d.iso === today ? 'font-semibold text-gold' : 'text-silver')}>{DAY_LETTERS[i]}</span>
+              <span className={cn('text-[11px]', d.iso === today ? 'font-semibold text-accent' : 'text-muted')}>{DAY_LETTERS[i]}</span>
               <div
                 className={cn(
                   'flex size-8 items-center justify-center rounded-full transition-colors',
-                  d.trained ? 'bg-gold text-ink' : d.iso === today ? 'border border-gold/50' : 'bg-raised/70',
+                  d.trained ? 'bg-accent text-on-accent' : d.iso === today ? 'border border-accent/50' : 'bg-raised/70',
                 )}
               >
                 {d.trained && <SolarSigil size={16} />}
@@ -282,22 +280,22 @@ export default function Home() {
       </Card>
 
       {records.length > 0 && (
-        <Card className="mt-3 border-amethyst/40">
+        <Card className="mt-3 border-record/40">
           <div className="mb-2 flex items-center gap-2">
-            <Trophy size={16} className="text-amethyst-light" />
-            <span className="label text-amethyst-light">Records récents</span>
+            <Trophy size={16} className="text-record-soft" />
+            <span className="label text-record-soft">Records récents</span>
           </div>
           <ul className="space-y-2">
             {records.slice(0, 3).map(({ hit, date, workoutId }, i) => (
               <li key={i}>
                 <button onClick={() => navigate(`/workouts/history/${workoutId}`)} className="flex w-full items-center gap-3 text-left text-sm">
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-ivory-dim">{exMap.get(hit.exerciseId)?.name}</span>
-                    <span className="text-xs text-silver">
+                    <span className="block truncate text-fg-soft">{exMap.get(hit.exerciseId)?.name}</span>
+                    <span className="text-xs text-muted">
                       {hit.label} · {formatShortDate(date)}
                     </span>
                   </span>
-                  <span className="font-display shrink-0 font-semibold text-gold">{hit.value}</span>
+                  <span className="font-display shrink-0 font-semibold text-accent">{hit.value}</span>
                 </button>
               </li>
             ))}
@@ -312,7 +310,7 @@ export default function Home() {
       {/* Nutrition */}
       <SectionTitle
         action={
-          <button onClick={() => navigate('/nutrition/add')} className="-mx-2 -my-3 min-h-11 px-2 text-sm font-medium text-gold">
+          <button onClick={() => navigate('/nutrition/add')} className="-mx-2 -my-3 min-h-11 px-2 text-sm font-medium text-accent">
             + Ajouter
           </button>
         }
@@ -330,12 +328,12 @@ export default function Home() {
           {last ? (
             <>
               <div className="mt-1 truncate font-medium">{last.name}</div>
-              <div className="text-xs text-silver">
+              <div className="text-xs text-muted">
                 {daysAgo(last.startedAt)} · {formatDuration(workoutTotals(last, exMap).durationMs)}
               </div>
             </>
           ) : (
-            <div className="mt-1 text-sm text-silver">Aucune pour l'instant</div>
+            <div className="mt-1 text-sm text-muted">Aucune pour l'instant</div>
           )}
         </Card>
         <Card onClick={() => navigate('/progress')} className="p-3.5">
@@ -343,7 +341,7 @@ export default function Home() {
             <Scale size={11} /> Poids
           </div>
           <div className="font-display mt-1 text-xl font-semibold">{bw ? `${formatNumber(bw)} kg` : '—'}</div>
-          <div className="flex items-center gap-1 text-xs text-gold">
+          <div className="flex items-center gap-1 text-xs text-accent">
             {bw ? (
               <>
                 <TrendingUp size={12} /> Voir la courbe

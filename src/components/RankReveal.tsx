@@ -1,3 +1,4 @@
+import { rankInk } from '../lib/stats'
 import { ChevronsUp, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -19,7 +20,7 @@ function ChangeRow({ c, body }: { c: RankChange; body: BodyProfile }) {
     <div
       className={cn(
         'animate-rise flex items-center gap-3 rounded-2xl border bg-raised/60 p-3',
-        change === 'up' ? 'border-gold/50 shadow-[0_0_28px_-8px] shadow-gold/40' : 'border-line/70',
+        change === 'up' ? 'border-accent/50 shadow-[0_0_28px_-8px] shadow-accent/40' : 'border-line/70',
       )}
     >
       <div className="animate-rank">
@@ -27,32 +28,32 @@ function ChangeRow({ c, body }: { c: RankChange; body: BodyProfile }) {
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1 truncate text-sm font-medium text-ivory">{now.ex.name}</div>
+          <div className="min-w-0 flex-1 truncate text-sm font-medium text-fg">{now.ex.name}</div>
           {change === 'up' && (
-            <span className="flex shrink-0 items-center gap-1 rounded-full bg-gold/15 px-2 py-0.5 text-[11px] font-semibold text-gold">
+            <span className="flex shrink-0 items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">
               <ChevronsUp size={13} /> {tierUp ? 'Nouveau rang' : 'Promotion'}
             </span>
           )}
-          {change === 'new' && <span className="shrink-0 rounded-full bg-raised px-2 py-0.5 text-[11px] text-ivory-dim">1er classement</span>}
+          {change === 'new' && <span className="shrink-0 rounded-full bg-raised px-2 py-0.5 text-[11px] text-fg-soft">1er classement</span>}
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm">
           {change === 'up' && before && (
             <>
-              <span style={{ color: before.rank.color }} className="opacity-70">
+              <span style={{ color: rankInk(before.rank.color) }} className="opacity-70">
                 {before.label}
               </span>
-              <span className="text-silver">→</span>
+              <span className="text-muted">→</span>
             </>
           )}
-          <span className="font-semibold" style={{ color: now.rank.rank.color }}>
+          <span className="font-semibold" style={{ color: rankInk(now.rank.rank.color) }}>
             {now.rank.label}
           </span>
         </div>
-        <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-ink">
+        <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-canvas">
           <div className="h-full rounded-full" style={{ width: `${now.rank.stepProgress * 100}%`, background: now.rank.rank.color }} />
         </div>
         {now.rank.nextLabel && missing > 0 && (
-          <p className="mt-1 text-[11px] text-silver">
+          <p className="mt-1 text-[11px] text-muted">
             Encore ~{formatNumber(Math.max(0.5, missing), missing < 10 ? 1 : 0)} kg de 1RM estimé pour {now.rank.nextLabel}
             {now.estimated && ' · barème estimé'}
           </p>
@@ -129,9 +130,9 @@ export function RankReveal({ workout, onClose }: { workout: Workout; onClose: ()
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center" role="dialog" aria-label="Tes rangs">
       <div className="animate-fade absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={() => (done ? onClose() : setShown(total))} />
-      <div className="animate-sheet pb-safe relative flex max-h-[92dvh] w-full max-w-xl flex-col rounded-t-[28px] border-t border-gold/30 bg-surface sm:rounded-[28px] sm:border">
+      <div className="animate-sheet pb-safe relative flex max-h-[92dvh] w-full max-w-xl flex-col rounded-t-[28px] border-t border-accent/30 bg-surface sm:rounded-[28px] sm:border">
         <div className="px-5 pt-5">
-          <div className="flex items-center gap-2 text-gold">
+          <div className="flex items-center gap-2 text-accent">
             <Sparkles size={18} />
             <span className="text-xs font-semibold tracking-[0.18em] uppercase">Tes rangs</span>
           </div>
@@ -140,7 +141,7 @@ export function RankReveal({ workout, onClose }: { workout: Workout; onClose: ()
 
         <div ref={list} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-5 py-4" onClick={() => !done && setShown(total)}>
           {!body ? (
-            <p className="text-sm text-silver">
+            <p className="text-sm text-muted">
               Ta séance compte {rankable} exercice{rankable > 1 ? 's' : ''} classable{rankable > 1 ? 's' : ''}, mais il faut ton poids de corps pour calculer tes rangs. Ajoute une
               pesée dans Progrès → Corps.
             </p>
@@ -153,24 +154,24 @@ export function RankReveal({ workout, onClose }: { workout: Workout; onClose: ()
                 <div
                   className={cn(
                     'animate-record mt-3 flex items-center gap-4 rounded-2xl border p-4',
-                    overallUp(data.overallBefore, data.overallAfter) ? 'border-gold/50' : 'border-line/70',
+                    overallUp(data.overallBefore, data.overallAfter) ? 'border-accent/50' : 'border-line/70',
                   )}
                 >
                   <div className="animate-rank">
                     <RankBadge result={data.overallAfter} size="lg" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-xs text-silver">Rang global</div>
+                    <div className="text-xs text-muted">Rang global</div>
                     <div className="font-display text-lg font-semibold">
                       {overallUp(data.overallBefore, data.overallAfter) && (
                         <>
-                          <span style={{ color: data.overallBefore!.rank.color }} className="opacity-70">
+                          <span style={{ color: rankInk(data.overallBefore!.rank.color) }} className="opacity-70">
                             {data.overallBefore!.label}
                           </span>{' '}
-                          <span className="text-silver">→</span>{' '}
+                          <span className="text-muted">→</span>{' '}
                         </>
                       )}
-                      <span style={{ color: data.overallAfter.rank.color }}>{data.overallAfter.label}</span>
+                      <span style={{ color: rankInk(data.overallAfter.rank.color) }}>{data.overallAfter.label}</span>
                     </div>
                     <div className="mt-1">
                       <RankProgress result={data.overallAfter} />
@@ -178,7 +179,7 @@ export function RankReveal({ workout, onClose }: { workout: Workout; onClose: ()
                   </div>
                 </div>
               )}
-              {!done && <p className="pt-1 text-center text-xs text-silver-dim">Touche pour tout afficher</p>}
+              {!done && <p className="pt-1 text-center text-xs text-faint">Touche pour tout afficher</p>}
             </>
           )}
         </div>

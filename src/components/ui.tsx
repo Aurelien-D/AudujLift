@@ -31,7 +31,7 @@ export function Page({
   useEffect(() => {
     const el = bigTitle.current
     if (!large || !el) return
-    const io = new IntersectionObserver(([e]) => setCollapsed(!e.isIntersecting), { rootMargin: `-${header.current?.offsetHeight ?? 56}px 0px 0px 0px` })
+    const io = new IntersectionObserver(([e]) => setCollapsed(!e.isIntersecting), { rootMargin: `-${header.current?.offsetHeight ?? 44}px 0px 0px 0px` })
     io.observe(el)
     return () => io.disconnect()
   }, [large])
@@ -41,38 +41,38 @@ export function Page({
       {(title || back || actions) && (
         <header
           ref={header}
-          className={cn('pt-safe sticky top-0 z-30 border-b transition-colors duration-200', solid ? 'border-line/60 bg-ink/85 backdrop-blur-xl' : 'border-transparent bg-ink')}
+          className={cn(
+            'pt-safe sticky top-0 z-30 border-b transition-colors duration-200',
+            solid ? 'border-line/70 bg-canvas/85 backdrop-blur-xl backdrop-saturate-150' : 'border-transparent bg-canvas',
+          )}
         >
-          <div className="mx-auto flex h-14 max-w-xl items-center gap-2 px-4">
+          <div className="mx-auto flex h-11 max-w-xl items-center gap-1 px-4">
             {back && (
               <button
                 aria-label="Retour"
                 onClick={() => (typeof back === 'string' ? navigate(back) : navigate(-1))}
-                className="press -ml-2 rounded-full p-2 text-ivory-dim active:bg-raised"
+                className="press -ml-2.5 flex min-h-11 min-w-9 items-center justify-center rounded-full text-accent active:opacity-50"
               >
-                <ChevronLeft size={24} strokeWidth={1.75} />
+                <ChevronLeft size={28} strokeWidth={2} />
               </button>
             )}
             {large ? (
-              <div
-                aria-hidden
-                className={cn('font-display min-w-0 flex-1 truncate text-[17px] font-semibold transition-opacity duration-200', collapsed ? 'opacity-100' : 'opacity-0')}
-              >
+              <div aria-hidden className={cn('min-w-0 flex-1 truncate text-[17px] font-semibold transition-opacity duration-200', collapsed ? 'opacity-100' : 'opacity-0')}>
                 {title}
               </div>
             ) : (
               <div className="min-w-0 flex-1">
-                <h1 className="truncate text-[19px] font-semibold">{title}</h1>
-                {subtitle && <p className="-mt-0.5 truncate text-xs text-silver">{subtitle}</p>}
+                <h1 className="truncate text-[17px] leading-tight font-semibold">{title}</h1>
+                {subtitle && <p className="truncate text-xs text-muted">{subtitle}</p>}
               </div>
             )}
             {actions && <div className="flex items-center gap-1">{actions}</div>}
           </div>
         </header>
       )}
-      <main className={cn('animate-page mx-auto max-w-xl px-4 pb-36', large ? 'pt-0' : 'pt-4', className)}>
+      <main className={cn('animate-page mx-auto max-w-xl px-4 pb-36', large ? 'pt-0' : 'pt-3', className)}>
         {large && (
-          <h1 ref={bigTitle} className="mb-4 text-[32px] leading-tight font-bold tracking-tight">
+          <h1 ref={bigTitle} className="mb-3 text-[34px] leading-[1.2] font-bold tracking-tight">
             {title}
           </h1>
         )}
@@ -86,15 +86,15 @@ export function Page({
 
 type Variant = 'primary' | 'secondary' | 'tertiary' | 'ghost' | 'danger' | 'outline'
 const VARIANTS: Record<Variant, string> = {
-  // Principal : fond Solar Gold, texte sombre, contraste élevé
-  primary: 'bg-gold text-ink font-semibold shadow-[0_8px_24px_-12px_rgba(214,181,110,0.6)] active:bg-gold-pale',
-  // Secondaire : fond graphite, bordure légère, texte ivoire
-  secondary: 'border border-line bg-raised text-ivory active:bg-line',
-  // Tertiaire : transparent, accent doré sur l'action
-  tertiary: 'text-gold active:bg-gold/10',
-  ghost: 'text-ivory-dim active:bg-raised',
-  danger: 'border border-danger/25 bg-danger/10 text-danger active:bg-danger/20',
-  outline: 'border border-line text-ivory active:bg-raised',
+  // Principal : bouton plein, couleur d'accent
+  primary: 'bg-accent text-on-accent font-semibold active:bg-accent-soft',
+  // Secondaire : bouton gris
+  secondary: 'bg-raised text-fg active:bg-line',
+  // Tertiaire : texte seul, couleur d'accent
+  tertiary: 'text-accent active:bg-accent/10',
+  ghost: 'text-muted active:bg-raised',
+  danger: 'bg-danger/12 text-danger active:bg-danger/20',
+  outline: 'border border-line text-fg active:bg-raised',
 }
 
 export function Button({ variant = 'secondary', size = 'md', className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg' }) {
@@ -102,10 +102,10 @@ export function Button({ variant = 'secondary', size = 'md', className, ...props
     <button
       {...props}
       className={cn(
-        'press inline-flex items-center justify-center gap-2 rounded-2xl select-none disabled:opacity-40',
-        size === 'sm' && 'h-9 rounded-xl px-3 text-sm font-medium',
+        'press inline-flex items-center justify-center gap-2 rounded-[14px] select-none disabled:opacity-40',
+        size === 'sm' && 'h-9 rounded-[10px] px-3 text-sm font-medium',
         size === 'md' && 'h-12 px-4 text-[15px] font-medium',
-        size === 'lg' && 'h-14 px-5 text-base font-semibold',
+        size === 'lg' && 'h-[52px] px-5 text-[17px] font-semibold',
         VARIANTS[variant],
         className,
       )}
@@ -118,7 +118,7 @@ export function IconButton({ className, ...props }: ButtonHTMLAttributes<HTMLBut
   return (
     <button
       {...props}
-      className={cn('press inline-flex min-h-11 min-w-11 items-center justify-center rounded-full p-2 text-ivory-dim active:bg-raised disabled:opacity-40', className)}
+      className={cn('press inline-flex min-h-11 min-w-11 items-center justify-center rounded-full p-2 text-accent active:opacity-50 disabled:opacity-40', className)}
     />
   )
 }
@@ -134,17 +134,10 @@ export function List({ children, inset = '1rem', className }: { children: ReactN
   )
 }
 
-export function Card({ children, className, onClick, glow }: { children: ReactNode; className?: string; onClick?: () => void; glow?: boolean }) {
+/** Carte : bloc blanc (ou gris foncé) arrondi, sans bordure. `glow` est conservé pour compatibilité, sans effet. */
+export function Card({ children, className, onClick }: { children: ReactNode; className?: string; onClick?: () => void; glow?: boolean }) {
   return (
-    <div
-      onClick={onClick}
-      className={cn(
-        'rounded-[18px] border border-line/70 bg-surface p-4 shadow-[0_1px_0_rgba(255,255,255,0.03)_inset]',
-        glow && 'solar-glow border-gold/30',
-        onClick && 'press cursor-pointer active:bg-raised/60',
-        className,
-      )}
-    >
+    <div onClick={onClick} className={cn('rounded-2xl bg-surface p-4', onClick && 'press cursor-pointer active:bg-raised/60', className)}>
       {children}
     </div>
   )
@@ -152,11 +145,8 @@ export function Card({ children, className, onClick, glow }: { children: ReactNo
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mt-7 mb-2.5 flex items-center justify-between gap-2">
-      <h2 className="label flex items-center gap-2 font-sans">
-        <span className="h-px w-3 bg-gold/70" aria-hidden />
-        {children}
-      </h2>
+    <div className="mt-7 mb-2 flex items-baseline justify-between gap-2 px-1">
+      <h2 className="text-[20px] leading-tight font-bold">{children}</h2>
       {action}
     </div>
   )
@@ -164,10 +154,10 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
 
 export function EmptyState({ icon, title, children }: { icon?: ReactNode; title: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-[18px] border border-dashed border-line px-6 py-10 text-center">
-      <div className="mb-1 text-gold/70">{icon ?? <SolarSigil size={40} />}</div>
-      <p className="font-display text-lg font-semibold text-ivory">{title}</p>
-      {children && <div className="text-sm text-silver">{children}</div>}
+    <div className="flex flex-col items-center gap-1.5 px-6 py-12 text-center">
+      <div className="mb-2 text-faint">{icon ?? <SolarSigil size={44} />}</div>
+      <p className="text-[20px] font-semibold text-fg">{title}</p>
+      {children && <div className="text-[15px] text-muted">{children}</div>}
     </div>
   )
 }
@@ -201,11 +191,11 @@ export function Sheet({ open, onClose, title, children, full }: { open: boolean;
   }
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center">
-      <div className="animate-fade absolute inset-0 bg-black/70 backdrop-blur-sm" style={dy ? { opacity: Math.max(0.3, 1 - dy / 500) } : undefined} onClick={onClose} />
+      <div className="animate-fade absolute inset-0 bg-black/40" style={dy ? { opacity: Math.max(0.3, 1 - dy / 500) } : undefined} onClick={onClose} />
       <div
         style={dy ? { transform: `translateY(${dy}px)` } : undefined}
         className={cn(
-          'animate-sheet pb-safe relative flex w-full max-w-xl flex-col rounded-t-[28px] border-t border-line bg-surface',
+          'elevated animate-sheet pb-safe relative flex w-full max-w-xl flex-col rounded-t-[20px] bg-canvas text-fg shadow-[0_-8px_40px_rgba(0,0,0,0.18)]',
           !dragging && 'transition-transform duration-200',
           full ? 'h-[94dvh]' : 'max-h-[90dvh]',
         )}
@@ -223,12 +213,14 @@ export function Sheet({ open, onClose, title, children, full }: { open: boolean;
           onPointerUp={release}
           onPointerCancel={release}
         >
-          <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-line" aria-hidden />
-          <div className="flex items-center gap-2 px-4 pt-2 pb-2">
-            <div className="min-w-0 flex-1 font-display text-lg font-semibold">{title}</div>
-            <IconButton aria-label="Fermer" onClick={onClose}>
-              <X size={22} strokeWidth={1.75} />
-            </IconButton>
+          <div className="mx-auto mt-1.5 h-[5px] w-9 rounded-full bg-faint/60" aria-hidden />
+          <div className="flex items-center gap-2 px-4 pt-3 pb-3">
+            <div className="min-w-0 flex-1 text-[20px] leading-tight font-bold">{title}</div>
+            <button aria-label="Fermer" onClick={onClose} className="press -m-2 flex size-11 items-center justify-center">
+              <span className="flex size-[30px] items-center justify-center rounded-full bg-raised text-muted">
+                <X size={17} strokeWidth={2.75} />
+              </span>
+            </button>
           </div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">{children}</div>
@@ -241,20 +233,20 @@ export function Sheet({ open, onClose, title, children, full }: { open: boolean;
 /** Liste d'actions dans une feuille (menus contextuels). */
 export function ActionList({ items }: { items: { icon?: ReactNode; label: string; onClick: () => void; danger?: boolean; hidden?: boolean }[] }) {
   return (
-    <div className="flex flex-col">
+    <List inset="3.25rem">
       {items
         .filter((i) => !i.hidden)
         .map((i) => (
           <button
             key={i.label}
             onClick={i.onClick}
-            className={cn('press flex items-center gap-3 rounded-xl px-3 py-3.5 text-left active:bg-raised', i.danger ? 'text-danger' : 'text-ivory')}
+            className={cn('flex w-full items-center gap-3 px-4 py-3.5 text-left text-[17px] active:bg-raised', i.danger ? 'text-danger' : 'text-fg')}
           >
-            <span className={i.danger ? 'text-danger' : 'text-gold'}>{i.icon}</span>
+            <span className={cn('flex w-6 justify-center', i.danger ? 'text-danger' : 'text-accent')}>{i.icon}</span>
             {i.label}
           </button>
         ))}
-    </div>
+    </List>
   )
 }
 
@@ -263,15 +255,14 @@ export function ActionList({ items }: { items: { icon?: ReactNode; label: string
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-medium tracking-wide text-silver">{label}</span>
+      <span className="mb-1.5 block text-[13px] text-muted">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-xs text-silver">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
     </label>
   )
 }
 
-export const inputClass =
-  'w-full rounded-xl border border-line bg-ink px-3 py-3 text-base text-ivory placeholder:text-silver-dim outline-none transition-colors focus:border-gold/70'
+export const inputClass = 'w-full rounded-xl bg-raised px-3 py-3 text-base text-fg placeholder:text-muted/70 outline-none transition-shadow focus:ring-2 focus:ring-accent/50'
 
 /** Champ numérique tolérant la virgule, qui conserve la saisie intermédiaire ("72,"). */
 export function NumberInput({
@@ -342,8 +333,8 @@ export function Chip({ active, children, onClick }: { active?: boolean; children
     <button
       onClick={onClick}
       className={cn(
-        'press shrink-0 rounded-full border px-3.5 py-2 text-sm whitespace-nowrap transition-colors',
-        active ? 'border-gold/60 bg-gold/12 text-gold' : 'border-line bg-surface text-ivory-dim active:bg-raised',
+        'press shrink-0 rounded-full px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors',
+        active ? 'bg-accent text-on-accent' : 'bg-raised text-fg active:bg-line',
       )}
     >
       {children}
@@ -353,12 +344,15 @@ export function Chip({ active, children, onClick }: { active?: boolean; children
 
 export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: { value: T; label: ReactNode }[] }) {
   return (
-    <div className="flex rounded-2xl border border-line/60 bg-surface p-1">
+    <div className="flex rounded-[10px] bg-raised p-0.5">
       {tabs.map((t) => (
         <button
           key={t.value}
           onClick={() => onChange(t.value)}
-          className={cn('press flex-1 rounded-xl py-2 text-sm font-medium transition-colors', value === t.value ? 'bg-raised text-gold shadow-sm' : 'text-silver')}
+          className={cn(
+            'flex-1 rounded-lg py-1.5 text-[13px] transition-colors',
+            value === t.value ? 'bg-segment font-semibold text-fg shadow-[0_1px_4px_rgba(0,0,0,0.14)]' : 'font-medium text-fg',
+          )}
         >
           {t.label}
         </button>
@@ -374,7 +368,7 @@ export function Ring({
   max,
   size = 120,
   stroke = 10,
-  color = 'url(#ring-gold)',
+  color = 'var(--color-accent)',
   children,
 }: {
   value: number
@@ -391,18 +385,12 @@ export function Ring({
   return (
     <div className="relative" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
-        <defs>
-          <linearGradient id="ring-gold" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#E8D3A1" />
-            <stop offset="1" stopColor="#D6B56E" />
-          </linearGradient>
-        </defs>
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="#22252D" strokeWidth={stroke} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--color-raised)" strokeWidth={stroke} fill="none" />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke={over ? '#E06B62' : color}
+          stroke={over ? 'var(--color-danger)' : color}
           strokeWidth={stroke}
           fill="none"
           strokeLinecap="round"
@@ -421,9 +409,9 @@ export function MacroBar({ label, value, goal, color, unit = 'g' }: { label: str
   return (
     <div className="min-w-0 flex-1">
       <div className="mb-1.5 flex items-baseline justify-between gap-1 text-xs">
-        <span className="font-medium text-ivory-dim">{label}</span>
-        <span className="truncate text-silver">
-          <span className="font-semibold text-ivory">{Math.round(value)}</span>/{goal}
+        <span className="font-medium text-fg-soft">{label}</span>
+        <span className="truncate text-muted">
+          <span className="font-semibold text-fg">{Math.round(value)}</span>/{goal}
           {unit}
         </span>
       </div>
@@ -437,10 +425,10 @@ export function MacroBar({ label, value, goal, color, unit = 'g' }: { label: str
 export function Stat({ label, value, unit, accent }: { label: string; value: ReactNode; unit?: string; accent?: boolean }) {
   return (
     <div className="min-w-0">
-      <div className="text-[11px] font-medium tracking-wide text-silver uppercase">{label}</div>
-      <div className={cn('mt-0.5 truncate font-display text-xl font-semibold', accent && 'text-gold')}>
+      <div className="text-[13px] text-muted">{label}</div>
+      <div className={cn('mt-0.5 truncate font-display text-[22px] font-semibold', accent && 'text-accent')}>
         {value}
-        {unit && <span className="ml-1 font-sans text-xs font-medium text-silver">{unit}</span>}
+        {unit && <span className="ml-1 text-[13px] font-medium tracking-normal text-muted">{unit}</span>}
       </div>
     </div>
   )
@@ -448,7 +436,7 @@ export function Stat({ label, value, unit, accent }: { label: string; value: Rea
 
 export function MacroLine({ kcal, protein, carbs, fat }: { kcal: number; protein: number; carbs: number; fat: number }) {
   return (
-    <span className="text-xs text-silver">
+    <span className="text-xs text-muted">
       {Math.round(kcal)} kcal · <span className="text-protein">P {formatNumber(protein, 0)}</span> · <span className="text-carbs">G {formatNumber(carbs, 0)}</span> ·{' '}
       <span className="text-fat">L {formatNumber(fat, 0)}</span>
     </span>
@@ -461,8 +449,8 @@ export function Toast({ children, tone = 'gold' }: { children: ReactNode; tone?:
     <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+12px)] z-[60] flex justify-center px-4">
       <div
         className={cn(
-          'animate-pop pointer-events-auto flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium shadow-2xl backdrop-blur-xl',
-          tone === 'record' ? 'animate-record border-amethyst-light/40 bg-[#1b1626]/95 text-ivory' : 'border-gold/30 bg-surface/95 text-ivory',
+          'elevated animate-pop pointer-events-auto flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium shadow-[0_10px_30px_rgba(0,0,0,0.22)] backdrop-blur-xl',
+          tone === 'record' ? 'animate-record border-record/40 bg-surface/95 text-fg' : 'border-line/60 bg-surface/95 text-fg',
         )}
       >
         {children}
@@ -475,20 +463,25 @@ export function Toast({ children, tone = 'gold' }: { children: ReactNode; tone?:
 /** Interrupteur on/off avec libellé et explication. */
 export function Toggle({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; hint?: ReactNode }) {
   return (
-    <label className="flex cursor-pointer items-center gap-3 py-1">
+    <label className="flex cursor-pointer items-center gap-3 py-1.5">
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium text-ivory">{label}</span>
-        {hint && <span className="block text-xs text-silver">{hint}</span>}
+        <span className="block text-[15px] text-fg">{label}</span>
+        {hint && <span className="block text-xs text-muted">{hint}</span>}
       </span>
       <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
       <span
         aria-hidden
         className={cn(
-          'relative h-7 w-12 shrink-0 rounded-full border transition-colors duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-gold/60',
-          checked ? 'border-gold bg-gold' : 'border-line bg-raised',
+          'relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60',
+          checked ? 'bg-[#34c759]' : 'bg-line',
         )}
       >
-        <span className={cn('absolute top-0.5 size-5.5 rounded-full shadow transition-transform duration-200', checked ? 'translate-x-5.5 bg-ink' : 'translate-x-0.5 bg-silver')} />
+        <span
+          className={cn(
+            'absolute top-0.5 size-[27px] rounded-full bg-white shadow-[0_2px_5px_rgba(0,0,0,0.25)] transition-transform duration-200',
+            checked ? 'translate-x-[22px]' : 'translate-x-0.5',
+          )}
+        />
       </span>
     </label>
   )

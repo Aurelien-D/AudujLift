@@ -44,14 +44,14 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     const chunk = isChunkLoadError(error)
     return (
       <div className="pt-safe mx-auto flex min-h-dvh max-w-xl flex-col items-center justify-center gap-4 px-6 text-center">
-        <SolarSigil size={48} className={chunk ? 'text-gold' : 'text-silver-dim'} />
+        <SolarSigil size={48} className={chunk ? 'text-accent' : 'text-faint'} />
         <h1 className="text-xl font-semibold">{chunk ? 'Nouvelle version disponible' : "Oups, quelque chose s'est mal passé"}</h1>
-        <p className="text-sm text-silver">
+        <p className="text-sm text-muted">
           {chunk ? "L'appli a été mise à jour. Recharge-la pour continuer." : "Recharge l'appli. Si le problème revient, envoie une capture de cet écran."}
         </p>
         {!chunk && <pre className="max-h-32 w-full overflow-auto rounded-xl bg-surface p-3 text-left text-xs whitespace-pre-wrap text-danger">{error.message}</pre>}
         <div className="flex gap-2">
-          <button onClick={() => location.reload()} className="press rounded-xl bg-gold px-5 py-3 font-semibold text-ink">
+          <button onClick={() => location.reload()} className="press rounded-xl bg-accent px-5 py-3 font-semibold text-on-accent">
             Recharger
           </button>
           <button
@@ -59,7 +59,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
               location.hash = '#/'
               location.reload()
             }}
-            className="press rounded-xl border border-line bg-raised px-5 py-3 font-medium"
+            className="press rounded-xl bg-raised px-5 py-3 font-medium"
           >
             Accueil
           </button>

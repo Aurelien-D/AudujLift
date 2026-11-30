@@ -359,3 +359,6 @@ export function recentPRs(workouts: Workout[], exercises: Map<string, Exercise>,
 export function volumeBetween(workouts: Workout[], exercises: Map<string, Exercise>, from: number, to: number): number {
   return workouts.filter((w) => w.status === 'done' && w.startedAt >= from && w.startedAt < to).reduce((v, w) => v + workoutTotals(w, exercises).volume, 0)
 }
+
+/** Couleur d'un rang pour du texte ou un trait : telle quelle sur fond sombre, assombrie sur fond clair. */
+export const rankInk = (color: string) => `color-mix(in oklab, ${color} var(--rank-ink), #000)`

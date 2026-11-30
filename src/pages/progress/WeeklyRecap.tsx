@@ -3,7 +3,6 @@ import { ChevronLeft, ChevronRight, Lightbulb, Loader2, Share2, Trophy } from 'l
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { MuscleMap } from '../../components/MuscleMap'
-import { SolarSigil } from '../../components/SolarSigil'
 import { Button, Card, IconButton, Page, SectionTitle, Stat } from '../../components/ui'
 import { db } from '../../lib/db'
 import { useDoneWorkouts, useExerciseMap, useSettings } from '../../lib/hooks'
@@ -81,7 +80,7 @@ export default function WeeklyRecap() {
         </IconButton>
         <div className="text-center">
           <div className="font-display font-semibold">{ago === 0 ? 'Cette semaine' : ago === 1 ? 'Semaine dernière' : `Il y a ${ago} semaines`}</div>
-          <div className="text-xs text-silver">{weekLabel(start)}</div>
+          <div className="text-xs text-muted">{weekLabel(start)}</div>
         </div>
         <IconButton aria-label="Semaine suivante" disabled={ago === 0} onClick={() => setAgo(ago - 1)} className={cn(ago === 0 && 'opacity-30')}>
           <ChevronRight size={22} />
@@ -89,25 +88,24 @@ export default function WeeklyRecap() {
       </div>
 
       <Card glow className="relative overflow-hidden">
-        <SolarSigil size={120} className="pointer-events-none absolute -top-8 -right-8 text-gold/[0.06]" />
         <div className="grid grid-cols-3 gap-2">
           <Stat label="Séances" value={`${s.sessions}/${s.goal}`} accent={s.sessions >= s.goal} />
           <Stat label="Temps" value={formatDuration(s.durationMs)} />
           <Stat label="Volume" value={s.volume >= 10000 ? formatNumber(s.volume / 1000, 1) : formatNumber(s.volume, 0)} unit={s.volume >= 10000 ? 't' : 'kg'} />
         </div>
         {volDelta != null && s.sessions > 0 && (
-          <p className="mt-2 text-xs text-silver">
-            Volume <span className={volDelta >= 0 ? 'text-gold' : 'text-silver'}>{`${volDelta >= 0 ? '+' : ''}${volDelta} %`}</span> par rapport à la semaine précédente
+          <p className="mt-2 text-xs text-muted">
+            Volume <span className={volDelta >= 0 ? 'text-accent' : 'text-muted'}>{`${volDelta >= 0 ? '+' : ''}${volDelta} %`}</span> par rapport à la semaine précédente
           </p>
         )}
       </Card>
 
-      <Card className="mt-3 border-gold/30">
+      <Card className="mt-3 border-accent/30">
         <div className="flex gap-3">
-          <Lightbulb size={20} className="mt-0.5 shrink-0 text-gold" />
+          <Lightbulb size={20} className="mt-0.5 shrink-0 text-accent" />
           <div className="text-sm">
-            <div className="label text-gold">La semaine prochaine</div>
-            <p className="mt-1 text-ivory">{s.tip}</p>
+            <div className="label text-accent">La semaine prochaine</div>
+            <p className="mt-1 text-fg">{s.tip}</p>
           </div>
         </div>
       </Card>
@@ -115,19 +113,19 @@ export default function WeeklyRecap() {
       {s.records.length > 0 && (
         <>
           <SectionTitle>Records</SectionTitle>
-          <Card className="border-amethyst/40">
+          <Card className="border-record/40">
             <ul className="space-y-2 text-sm">
               {s.records.map(({ hit, date, workoutId }, i) => (
                 <li key={i}>
                   <button onClick={() => navigate(`/workouts/history/${workoutId}`)} className="flex w-full items-center gap-3 text-left">
-                    <Trophy size={14} className="shrink-0 text-amethyst-light" />
+                    <Trophy size={14} className="shrink-0 text-record-soft" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-ivory-dim">{exMap.get(hit.exerciseId)?.name}</span>
-                      <span className="text-xs text-silver">
+                      <span className="block truncate text-fg-soft">{exMap.get(hit.exerciseId)?.name}</span>
+                      <span className="text-xs text-muted">
                         {hit.label} · {formatShortDate(date)}
                       </span>
                     </span>
-                    <span className="font-display shrink-0 font-semibold text-gold">{hit.value}</span>
+                    <span className="font-display shrink-0 font-semibold text-accent">{hit.value}</span>
                   </button>
                 </li>
               ))}
@@ -148,16 +146,16 @@ export default function WeeklyRecap() {
         <Stat label="Moy. prot." value={n.days ? Math.round(n.protein) : '—'} unit={n.days ? 'g' : undefined} />
       </Card>
       {n.days > 0 && (
-        <p className="mt-2 px-1 text-xs text-silver">
+        <p className="mt-2 px-1 text-xs text-muted">
           Objectifs : {n.kcalGoal} kcal et {n.proteinGoal} g de protéines par jour.
         </p>
       )}
       <Card className="mt-3 flex items-center justify-between">
-        <span className="text-sm text-silver">Poids moyen</span>
+        <span className="text-sm text-muted">Poids moyen</span>
         <span className="font-display font-semibold">
           {s.weight.avg != null ? `${formatNumber(s.weight.avg)} kg` : '—'}
           {wDelta != null && (
-            <span className="ml-2 text-sm font-normal text-silver">
+            <span className="ml-2 text-sm font-normal text-muted">
               {wDelta >= 0 ? '+' : '−'}
               {formatNumber(Math.abs(wDelta))} kg
             </span>

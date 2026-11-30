@@ -35,7 +35,7 @@ export function MonthCalendar({ workouts, onDay }: { workouts: Workout[]; onDay?
         </IconButton>
         <div className="text-center">
           <div className="font-semibold">{capitalize(monthFmt.format(cursor))}</div>
-          <div className="text-xs text-silver">
+          <div className="text-xs text-muted">
             {count} jour{count > 1 ? 's' : ''} d'entraînement
           </div>
         </div>
@@ -43,7 +43,7 @@ export function MonthCalendar({ workouts, onDay }: { workouts: Workout[]; onDay?
           <ChevronRight size={20} />
         </IconButton>
       </div>
-      <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-silver">
+      <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-muted">
         {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => (
           <div key={i}>{d}</div>
         ))}
@@ -60,8 +60,8 @@ export function MonthCalendar({ workouts, onDay }: { workouts: Workout[]; onDay?
               onClick={() => ws && onDay?.(ws[0])}
               className={cn(
                 'flex aspect-square items-center justify-center rounded-lg text-sm',
-                ws ? 'bg-gold font-semibold text-ink' : 'text-silver',
-                key === today && !ws && 'ring-1 ring-gold/60',
+                ws ? 'bg-accent font-semibold text-on-accent' : 'text-muted',
+                key === today && !ws && 'ring-1 ring-accent/60',
               )}
             >
               {i + 1}
@@ -106,7 +106,7 @@ export default function History() {
       <MonthCalendar workouts={workouts ?? []} onDay={(w) => navigate(`/workouts/history/${w.id}`)} />
       {!!workouts?.length && (
         <Button variant="secondary" className="mt-3 w-full" onClick={() => setAiExport(true)}>
-          <Sparkles size={18} className="text-gold" /> Analyser mes séances avec une IA
+          <Sparkles size={18} className="text-accent" /> Analyser mes séances avec une IA
         </Button>
       )}
       {aiExport && <AiExportSheet onClose={() => setAiExport(false)} />}
@@ -119,7 +119,7 @@ export default function History() {
         <div key={month}>
           <SectionTitle>
             {month}{' '}
-            <span className="font-normal tracking-normal normal-case text-silver-dim">
+            <span className="font-normal tracking-normal normal-case text-faint">
               · {list.length} séance{list.length > 1 ? 's' : ''}
             </span>
           </SectionTitle>
@@ -130,29 +130,26 @@ export default function History() {
               const d = new Date(w.startedAt)
               return (
                 <li key={w.id} className="relative pb-3 pl-5 last:pb-0">
-                  <span className={cn('absolute top-4 -left-[5px] size-2.5 rounded-full ring-4 ring-ink', prs ? 'bg-amethyst-light' : 'bg-gold')} />
-                  <button
-                    onClick={() => navigate(`/workouts/history/${w.id}`)}
-                    className="press w-full rounded-[18px] border border-line/70 bg-surface p-3.5 text-left active:bg-raised/60"
-                  >
+                  <span className={cn('absolute top-4 -left-[5px] size-2.5 rounded-full ring-4 ring-canvas', prs ? 'bg-record-soft' : 'bg-accent')} />
+                  <button onClick={() => navigate(`/workouts/history/${w.id}`)} className="press w-full rounded-2xl bg-surface p-3.5 text-left active:bg-raised/60">
                     <div className="flex items-start gap-3">
                       <div className="w-10 shrink-0 text-center">
-                        <div className="font-display text-xl leading-none font-semibold text-ivory">{d.getDate()}</div>
-                        <div className="mt-0.5 text-[11px] text-silver uppercase">{weekdayFmt.format(d).replace('.', '')}</div>
+                        <div className="font-display text-xl leading-none font-semibold text-fg">{d.getDate()}</div>
+                        <div className="mt-0.5 text-[11px] text-muted uppercase">{weekdayFmt.format(d).replace('.', '')}</div>
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <h3 className="truncate font-semibold">{w.name}</h3>
                           {prs > 0 && (
-                            <span className="flex shrink-0 items-center gap-1 rounded-full border border-amethyst/50 px-2 py-0.5 text-[11px] font-medium text-amethyst-light">
+                            <span className="flex shrink-0 items-center gap-1 rounded-full border border-record/50 px-2 py-0.5 text-[11px] font-medium text-record-soft">
                               <Trophy size={11} /> {prs}
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 text-xs text-silver">
+                        <p className="mt-0.5 text-xs text-muted">
                           {formatTime(w.startedAt)} · {formatDuration(t.durationMs)} · {formatNumber(t.volume, 0)} kg · {t.sets} séries
                         </p>
-                        <p className="mt-1.5 line-clamp-2 text-sm text-ivory-dim">
+                        <p className="mt-1.5 line-clamp-2 text-sm text-fg-soft">
                           {w.exercises
                             .map((e) => exMap.get(e.exerciseId)?.name)
                             .filter(Boolean)

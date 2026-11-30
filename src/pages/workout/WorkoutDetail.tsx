@@ -151,17 +151,16 @@ export default function WorkoutDetail() {
       {reveal && <RankReveal workout={workout} onClose={closeReveal} />}
       {summary && (
         <Card glow className="animate-rise relative mb-4 overflow-hidden p-5">
-          <SolarSigil size={150} className="animate-sun pointer-events-none absolute -top-10 -right-10 text-gold/[0.08]" />
-          <SolarSigil size={36} className="animate-sun text-gold" />
+          <SolarSigil size={36} className="animate-sun text-accent" />
           <h2 className="mt-3 text-2xl font-semibold">Bravo{settings.name ? ` ${settings.name}` : ''}.</h2>
-          <p className="mt-1 text-sm text-silver">
+          <p className="mt-1 text-sm text-muted">
             C'est ta {number}
             <sup>{number === 1 ? 're' : 'e'}</sup> séance
             {streak > 0 && (
               <>
                 {' '}
                 ·{' '}
-                <span className="text-gold">
+                <span className="text-accent">
                   {streak} semaine{streak > 1 ? 's' : ''}
                 </span>{' '}
                 d'affilée à l'objectif
@@ -180,7 +179,7 @@ export default function WorkoutDetail() {
       ) : (
         summary && <h2 className="text-xl font-semibold">{w.name}</h2>
       )}
-      <p className="text-sm text-silver">
+      <p className="text-sm text-muted">
         {formatDate(w.startedAt)} · {formatTime(w.startedAt)}
       </p>
 
@@ -191,22 +190,22 @@ export default function WorkoutDetail() {
       </Card>
 
       {prs.length > 0 && (
-        <div className={cn('mt-3 rounded-[18px] border border-amethyst/50 bg-surface p-4', summary && 'animate-record')}>
+        <div className={cn('mt-3 rounded-2xl border border-record/50 bg-surface p-4', summary && 'animate-record')}>
           <div className="mb-3 flex items-center gap-2">
-            <Trophy size={18} className="text-amethyst-light" />
-            <span className="font-display font-semibold text-ivory">
+            <Trophy size={18} className="text-record-soft" />
+            <span className="font-display font-semibold text-fg">
               {prs.length} record{prs.length > 1 ? 's' : ''} personnel{prs.length > 1 ? 's' : ''}
             </span>
           </div>
           <ul className="space-y-3 text-sm">
             {prsByExercise.map(([exerciseId, list]) => (
               <li key={exerciseId}>
-                <div className="truncate text-ivory">{exMap.get(exerciseId)?.name}</div>
+                <div className="truncate text-fg">{exMap.get(exerciseId)?.name}</div>
                 <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
                   {list.map((p) => (
-                    <span key={p.label} className="text-xs text-silver">
-                      {p.label} <span className="font-display text-sm font-semibold text-gold">{p.value}</span>
-                      {p.previous && <span className="ml-1 line-through decoration-silver-dim">{p.previous}</span>}
+                    <span key={p.label} className="text-xs text-muted">
+                      {p.label} <span className="font-display text-sm font-semibold text-accent">{p.value}</span>
+                      {p.previous && <span className="ml-1 line-through decoration-faint">{p.previous}</span>}
                     </span>
                   ))}
                 </div>
@@ -248,9 +247,9 @@ export default function WorkoutDetail() {
             <Card key={we.uid} className="p-3">
               <button onClick={() => navigate(`/exercises/${we.exerciseId}`)} className="flex items-center gap-3 text-left">
                 {ex && <ExerciseThumb exercise={ex} />}
-                <span className="font-display font-semibold text-ivory">{ex?.name ?? 'Exercice supprimé'}</span>
+                <span className="font-display font-semibold text-fg">{ex?.name ?? 'Exercice supprimé'}</span>
               </button>
-              {we.notes && <p className="mt-1 text-sm text-gold-pale/80">{we.notes}</p>}
+              {we.notes && <p className="mt-1 text-sm text-accent-soft/80">{we.notes}</p>}
               <div className="mt-2 space-y-1">
                 {we.sets.map((s, si) => (
                   <div key={si} className="flex items-center gap-3 text-sm">
@@ -271,9 +270,9 @@ export default function WorkoutDetail() {
                         />
                       ))
                     ) : (
-                      <span className="text-ivory">
+                      <span className="text-fg">
                         {formatSet(s, kind)}
-                        {s.rpe != null && <span className="ml-2 text-xs text-gold">@{s.rpe}</span>}
+                        {s.rpe != null && <span className="ml-2 text-xs text-accent">@{s.rpe}</span>}
                       </span>
                     )}
                   </div>
@@ -289,10 +288,10 @@ export default function WorkoutDetail() {
           value={edit.notes ?? ''}
           onChange={(e) => setEdit({ ...edit, notes: e.target.value })}
           placeholder="Notes de séance"
-          className="mt-3 w-full rounded-xl border border-line bg-ink p-3 text-sm outline-none"
+          className="mt-3 w-full rounded-xl bg-raised p-3 text-sm outline-none"
         />
       )}
-      {!edit && w.notes && <p className="mt-3 text-sm text-silver">{w.notes}</p>}
+      {!edit && w.notes && <p className="mt-3 text-sm text-muted">{w.notes}</p>}
 
       {!summary && !edit && <StravaPublish workout={workout} exMap={exMap} prs={prs} summary={false} />}
       {!summary && !edit && (
@@ -317,7 +316,7 @@ export default function WorkoutDetail() {
         </div>
       )}
       {summary && (
-        <p className="mt-6 flex items-center justify-center gap-1 text-xs text-silver">
+        <p className="mt-6 flex items-center justify-center gap-1 text-xs text-muted">
           <Clock size={12} /> Repos bien mérité · <Flame size={12} /> pense à tes protéines
         </p>
       )}

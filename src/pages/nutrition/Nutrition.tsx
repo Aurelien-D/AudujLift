@@ -51,27 +51,27 @@ export function NutritionSummary({ date, compact }: { date: string; compact?: bo
           }}
           className={cn(
             'press mb-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium',
-            training ? 'border-gold/40 text-gold' : 'border-line text-silver',
+            training ? 'border-accent/40 text-accent' : 'border-line text-muted',
           )}
           aria-label={compact ? undefined : 'Changer le type de journée'}
         >
           {training ? <Dumbbell size={13} /> : <Moon size={13} />}
           {training ? "Jour d'entraînement" : 'Jour de repos'}
-          {!compact && <span className="text-silver-dim">· {manual ? 'choisi' : 'auto'}</span>}
+          {!compact && <span className="text-faint">· {manual ? 'choisi' : 'auto'}</span>}
         </button>
       )}
       <div className="flex items-center gap-4">
         <Ring value={total.kcal} max={g.kcal} size={compact ? 104 : 124} stroke={compact ? 8 : 10}>
           <span className={cn('font-display font-semibold', compact ? 'text-xl' : 'text-2xl', remaining < 0 && 'text-danger')}>{Math.abs(Math.round(remaining))}</span>
-          <span className="text-[11px] text-silver">{remaining >= 0 ? 'kcal restantes' : 'kcal en trop'}</span>
+          <span className="text-[11px] text-muted">{remaining >= 0 ? 'kcal restantes' : 'kcal en trop'}</span>
         </Ring>
         <div className="min-w-0 flex-1 space-y-2.5">
-          <div className="flex justify-between text-xs text-silver">
+          <div className="flex justify-between text-xs text-muted">
             <span>
-              Mangé <span className="font-semibold text-ivory">{Math.round(total.kcal)}</span>
+              Mangé <span className="font-semibold text-fg">{Math.round(total.kcal)}</span>
             </span>
             <span>
-              Objectif <span className="font-semibold text-ivory">{g.kcal}</span>
+              Objectif <span className="font-semibold text-fg">{g.kcal}</span>
             </span>
           </div>
           <MacroBar label="Protéines" value={total.protein} goal={g.protein} color="var(--color-protein)" />
@@ -164,13 +164,13 @@ export default function Nutrition() {
           return (
             <Card key={meal} className="p-0">
               <div className="flex items-center gap-2 px-4 pt-3 pb-2">
-                <span className="flex size-9 items-center justify-center rounded-xl bg-raised text-gold">
+                <span className="flex size-9 items-center justify-center rounded-xl bg-raised text-accent">
                   <Icon size={18} strokeWidth={1.75} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <h2 className="font-semibold">{MEAL_LABELS[meal]}</h2>
                   {list.length > 0 && (
-                    <div className="truncate text-xs text-silver">
+                    <div className="truncate text-xs text-muted">
                       <span className="text-protein">P {Math.round(t.protein)}</span> · <span className="text-carbs">G {Math.round(t.carbs)}</span> ·{' '}
                       <span className="text-fat">L {Math.round(t.fat)}</span>
                     </div>
@@ -179,7 +179,7 @@ export default function Nutrition() {
                 {list.length > 0 && (
                   <div className="shrink-0 text-right leading-tight">
                     <div className="font-display font-semibold">{Math.round(t.kcal)}</div>
-                    <div className="text-[10px] text-silver">kcal</div>
+                    <div className="text-[10px] text-muted">kcal</div>
                   </div>
                 )}
                 <IconButton aria-label="Options du repas" onClick={() => setMealMenu(meal)} className="-mr-1">
@@ -188,7 +188,7 @@ export default function Nutrition() {
                 <button
                   aria-label={`Ajouter ${MEAL_TO[meal]}`}
                   onClick={() => navigate(`/nutrition/add?date=${date}&meal=${meal}`)}
-                  className="press flex size-10 items-center justify-center rounded-full bg-gold text-ink active:bg-gold-pale"
+                  className="press flex size-10 items-center justify-center rounded-full bg-accent text-on-accent active:bg-accent-soft"
                 >
                   <Plus size={20} strokeWidth={2.5} />
                 </button>
@@ -200,7 +200,7 @@ export default function Nutrition() {
                       <button onClick={() => openEntry(e)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left active:bg-raised/60">
                         <div className="min-w-0 flex-1">
                           <div className="truncate text-sm font-medium">{e.name}</div>
-                          <div className="truncate text-xs text-silver">
+                          <div className="truncate text-xs text-muted">
                             {e.quantity > 0
                               ? `${formatNumber(e.quantity, 0)} ${e.unit}`
                               : `P ${Math.round(e.nutrients.protein)} · G ${Math.round(e.nutrients.carbs)} · L ${Math.round(e.nutrients.fat)}`}
@@ -209,7 +209,7 @@ export default function Nutrition() {
                         </div>
                         <div className="text-right">
                           <div className="text-sm font-semibold">{Math.round(e.nutrients.kcal)}</div>
-                          <div className="text-[10px] text-silver">kcal</div>
+                          <div className="text-[10px] text-muted">kcal</div>
                         </div>
                       </button>
                     </li>
@@ -226,7 +226,7 @@ export default function Nutrition() {
           <Droplets className="text-water" size={24} />
           <div className="min-w-0 flex-1">
             <div className="font-semibold">Hydratation</div>
-            <div className="text-xs text-silver">
+            <div className="text-xs text-muted">
               {(water / 1000).toLocaleString('fr-FR')} L / {(settings.goals.waterMl / 1000).toLocaleString('fr-FR')} L
             </div>
           </div>

@@ -19,14 +19,14 @@ export function AiKeySetup({ onSaved }: { onSaved: () => void }) {
   const valid = /^sk-ant-[\w-]{20,}$/.test(key.trim())
   return (
     <div className="space-y-3 text-sm">
-      <p className="text-silver">
+      <p className="text-muted">
         L'analyse de photo utilise Claude Opus 5.5 (Anthropic). Il te faut une clé d'API : compte gratuit, crédit prépayé à partir de quelques euros, environ 2 à 3 centimes par
         photo.
       </p>
-      <ol className="list-decimal space-y-1 pl-5 text-silver">
+      <ol className="list-decimal space-y-1 pl-5 text-muted">
         <li>
           Crée un compte sur{' '}
-          <a href="https://console.anthropic.com" target="_blank" rel="noreferrer" className="text-gold underline">
+          <a href="https://console.anthropic.com" target="_blank" rel="noreferrer" className="text-accent underline">
             console.anthropic.com
           </a>
         </li>
@@ -36,7 +36,7 @@ export function AiKeySetup({ onSaved }: { onSaved: () => void }) {
       <Field label="Clé d'API (commence par sk-ant-)">
         <input value={key} onChange={(e) => setKey(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="sk-ant-…" className={inputClass} />
       </Field>
-      <p className="text-xs text-silver-dim">La clé reste uniquement sur ce téléphone (jamais dans les sauvegardes). Tu peux l'effacer à tout moment depuis Profil.</p>
+      <p className="text-xs text-faint">La clé reste uniquement sur ce téléphone (jamais dans les sauvegardes). Tu peux l'effacer à tout moment depuis Profil.</p>
       <Button
         variant="primary"
         className="w-full"
@@ -165,7 +165,7 @@ export default function PlatePhoto() {
       <Page back title="Photo de l'assiette">
         <Card>
           <div className="mb-3 flex items-center gap-2">
-            <Sparkles size={20} className="text-gold" />
+            <Sparkles size={20} className="text-accent" />
             <h2 className="font-semibold">Activer l'analyse par IA</h2>
           </div>
           <AiKeySetup onSaved={() => setHasKey(true)} />
@@ -185,12 +185,12 @@ export default function PlatePhoto() {
       </div>
 
       {photo && (
-        <div className="relative overflow-hidden rounded-[18px] border border-line/70">
+        <div className="relative overflow-hidden rounded-2xl border border-line/70">
           <img src={photo} alt="Ton assiette" className={cn('max-h-72 w-full object-cover transition', busy && 'opacity-50 blur-[1px]')} />
           {busy && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-ink/40">
-              <SolarSigil size={44} className="animate-spin text-gold [animation-duration:2.4s]" />
-              <span className="rounded-full bg-ink/80 px-3 py-1.5 text-sm text-ivory">Analyse de l'assiette… 10 à 30 s</span>
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-canvas/40">
+              <SolarSigil size={44} className="animate-spin text-accent [animation-duration:2.4s]" />
+              <span className="rounded-full bg-canvas/80 px-3 py-1.5 text-sm text-fg">Analyse de l'assiette… 10 à 30 s</span>
             </div>
           )}
         </div>
@@ -198,10 +198,10 @@ export default function PlatePhoto() {
 
       {!photo && !busy && (
         <Card glow className="flex flex-col items-center gap-4 py-8 text-center">
-          <SolarSigil size={40} className="text-gold/80" />
+          <SolarSigil size={40} className="text-accent/80" />
           <div>
             <h2 className="text-lg font-semibold">Prends ton assiette en photo</h2>
-            <p className="mt-1 text-sm text-silver">Vue de dessus, bien éclairée, avec les couverts ou la main pour l'échelle. Tu pourras ajuster les quantités avant d'ajouter.</p>
+            <p className="mt-1 text-sm text-muted">Vue de dessus, bien éclairée, avec les couverts ou la main pour l'échelle. Tu pourras ajuster les quantités avant d'ajouter.</p>
           </div>
           <div className="grid w-full grid-cols-2 gap-2">
             <Button variant="primary" size="lg" onClick={() => camera.current?.click()}>
@@ -233,21 +233,21 @@ export default function PlatePhoto() {
         <>
           {rows.length === 0 ? (
             <Card className="mt-3">
-              <p className="text-sm text-silver">{note || 'Aucun aliment reconnu sur cette photo.'}</p>
+              <p className="text-sm text-muted">{note || 'Aucun aliment reconnu sur cette photo.'}</p>
             </Card>
           ) : (
             <>
               <Card glow className="mt-3">
                 <div className="flex items-baseline justify-between">
-                  <span className="label text-gold">Total estimé</span>
+                  <span className="label text-accent">Total estimé</span>
                   <span className="font-display text-3xl font-semibold">
-                    {Math.round(total.kcal)} <span className="text-base font-normal text-silver">kcal</span>
+                    {Math.round(total.kcal)} <span className="text-base font-normal text-muted">kcal</span>
                   </span>
                 </div>
                 <div className="mt-1 text-right">
                   <MacroLine kcal={total.kcal} protein={total.protein} carbs={total.carbs} fat={total.fat} />
                 </div>
-                {note && <p className="mt-2 text-xs text-silver">{note}</p>}
+                {note && <p className="mt-2 text-xs text-muted">{note}</p>}
               </Card>
 
               <div className="mt-3 space-y-2">
@@ -262,7 +262,7 @@ export default function PlatePhoto() {
                               <span
                                 className={cn(
                                   'shrink-0 rounded-full border px-1.5 text-[10px]',
-                                  r.item.confidence === 'low' ? 'border-warn/50 text-warn' : 'border-line text-silver',
+                                  r.item.confidence === 'low' ? 'border-warn/50 text-warn' : 'border-line text-muted',
                                 )}
                               >
                                 {r.item.confidence === 'low' ? 'incertain' : 'à vérifier'}
@@ -273,7 +273,7 @@ export default function PlatePhoto() {
                             aria-label={`Valeurs nutritionnelles de ${r.item.name}`}
                             value={r.choice}
                             onChange={(e) => update(r.id, { choice: Number(e.target.value) })}
-                            className="mt-1 w-full truncate rounded-lg border border-line/70 bg-ink px-2 py-1 text-xs text-silver"
+                            className="mt-1 w-full truncate rounded-lg bg-raised px-2 py-1 text-xs text-muted"
                           >
                             {r.candidates.map((c, i) => (
                               <option key={c.id} value={i}>
@@ -285,7 +285,7 @@ export default function PlatePhoto() {
                         </div>
                         <span className="w-14 shrink-0 text-right">
                           <span className="font-display font-semibold">{Math.round(nutrientsOf(r).kcal)}</span>
-                          <span className="block text-[10px] text-silver">kcal</span>
+                          <span className="block text-[10px] text-muted">kcal</span>
                         </span>
                       </div>
                       <div className="mt-2 flex items-center gap-2">
@@ -301,9 +301,9 @@ export default function PlatePhoto() {
                           inputMode="numeric"
                           value={r.grams || ''}
                           onChange={(e) => update(r.id, { grams: Number(e.target.value.replace(/\D/g, '')) || 0 })}
-                          className="h-9 w-20 rounded-lg border border-line bg-ink text-center font-semibold text-ivory"
+                          className="h-9 w-20 rounded-lg bg-raised text-center font-semibold text-fg"
                         />
-                        <span className="text-sm text-silver">g</span>
+                        <span className="text-sm text-muted">g</span>
                         <button
                           aria-label="Plus 10 g"
                           onClick={() => update(r.id, { grams: r.grams + 10 })}
@@ -314,7 +314,7 @@ export default function PlatePhoto() {
                         <button
                           aria-label={`Retirer ${r.item.name}`}
                           onClick={() => update(r.id, { removed: true })}
-                          className="press ml-auto flex size-9 items-center justify-center rounded-lg text-silver"
+                          className="press ml-auto flex size-9 items-center justify-center rounded-lg text-muted"
                         >
                           <Trash2 size={16} />
                         </button>
@@ -332,9 +332,9 @@ export default function PlatePhoto() {
           <Button variant="tertiary" className="mt-2 w-full" onClick={() => camera.current?.click()}>
             <Camera size={18} /> Reprendre une photo
           </Button>
-          <p className="mt-3 text-center text-xs text-silver-dim">
+          <p className="mt-3 text-center text-xs text-faint">
             Estimation par IA (marge d'environ 20 à 30 %) : huiles et sauces cachées sont difficiles à voir.{' '}
-            <a href="https://console.anthropic.com/settings/usage" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-silver underline">
+            <a href="https://console.anthropic.com/settings/usage" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-muted underline">
               Consommation <ExternalLink size={10} />
             </a>
           </p>

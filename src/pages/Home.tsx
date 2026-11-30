@@ -15,7 +15,7 @@ import { estimateDurationMin } from '../lib/progression'
 import { needsBackup } from '../lib/reminders'
 import { recentPRs, volumeBetween, weeklyStreak, workoutTotals } from '../lib/stats'
 import type { MuscleGroup } from '../lib/types'
-import { cn, formatClock, formatDate, formatDuration, formatNumber, formatShortDate, fromISODate, startOfWeek, toISODate } from '../lib/utils'
+import { cn, formatClock, plural, formatDate, formatDuration, formatNumber, formatShortDate, fromISODate, startOfWeek, toISODate } from '../lib/utils'
 import { NutritionSummary } from './nutrition/Nutrition'
 import { useStartWorkout } from './workout/Workouts'
 import { sortRoutines } from '../lib/routine-order'
@@ -152,7 +152,12 @@ export default function Home() {
           <div className="label text-gold">Séance en cours</div>
           <h2 className="mt-1.5 text-2xl font-semibold">{active.name}</h2>
           <p className="mt-1 text-sm text-silver">
-            Démarrée il y a {formatClock((now - active.startedAt) / 1000)} · {active.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0)} séries validées
+            Démarrée il y a {formatClock((now - active.startedAt) / 1000)} ·{' '}
+            {plural(
+              active.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0),
+              'série validée',
+              'séries validées',
+            )}
           </p>
           <Button variant="primary" size="lg" className="mt-4 w-full" onClick={() => navigate('/workout/active')}>
             <Play size={18} /> Reprendre la séance

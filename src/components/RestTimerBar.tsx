@@ -52,7 +52,7 @@ function Adjust({ big }: { big?: boolean }) {
 }
 
 /** Minuteur de repos : bandeau compact partout, vue plein écran centrée sur demande. */
-export function RestTimerBar({ raised }: { raised: boolean }) {
+export function RestTimerBar({ raised, aboveWorkoutBar }: { raised: boolean; aboveWorkoutBar: boolean }) {
   const { endAt, total, next } = useRestTimer()
   const now = useNow(250)
   const active = useActiveWorkout()
@@ -98,7 +98,7 @@ export function RestTimerBar({ raised }: { raised: boolean }) {
       className={cn(
         'animate-rise fixed inset-x-3 z-40 mx-auto max-w-[calc(36rem-1.5rem)] rounded-2xl border border-line bg-surface/95 shadow-2xl shadow-black/60 backdrop-blur-xl',
         raised
-          ? active
+          ? active && aboveWorkoutBar
             ? 'bottom-[calc(env(safe-area-inset-bottom)+136px)]'
             : 'bottom-[calc(env(safe-area-inset-bottom)+68px)]'
           : 'bottom-[calc(env(safe-area-inset-bottom)+12px)]',

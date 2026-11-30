@@ -24,7 +24,7 @@ export function TrendChart({ data, unit = '', height = 180, decimals = 1 }: { da
   return (
     <div style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+        <AreaChart data={data} margin={{ top: 8, right: 8, left: -6, bottom: 0 }}>
           <defs>
             <linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={CHART.gold} stopOpacity={0.18} />
@@ -43,7 +43,14 @@ export function TrendChart({ data, unit = '', height = 180, decimals = 1 }: { da
             tickLine={false}
             minTickGap={24}
           />
-          <YAxis domain={[Math.max(0, Math.floor(min - pad)), Math.ceil(max + pad)]} tick={{ fill: CHART.tick, fontSize: 11 }} axisLine={false} tickLine={false} width={44} />
+          <YAxis
+            domain={[Math.max(0, Math.floor(min - pad)), Math.ceil(max + pad)]}
+            tickFormatter={(v) => formatNumber(Number(v), 1)}
+            tick={{ fill: CHART.tick, fontSize: 11 }}
+            axisLine={false}
+            tickLine={false}
+            width={46}
+          />
           <Tooltip
             contentStyle={CHART.tooltip}
             cursor={{ stroke: CHART.gold, strokeOpacity: 0.3 }}

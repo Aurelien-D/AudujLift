@@ -131,7 +131,11 @@ function BodyTab() {
                 <div key={e.id} className="flex items-center border-b border-raised/60 px-4 py-2 last:border-0">
                   <span className="flex-1 text-sm text-ivory-dim">{formatShortDate(fromISODate(e.date))}</span>
                   <span className="font-semibold">{formatNumber(e.weight)} kg</span>
-                  <IconButton aria-label="Supprimer" onClick={() => db.bodyweights.delete(e.id)} className="ml-2 text-silver">
+                  <IconButton
+                    aria-label="Supprimer"
+                    onClick={() => confirm(`Supprimer la pesée du ${formatShortDate(fromISODate(e.date))} ?`) && void db.bodyweights.delete(e.id)}
+                    className="ml-2 text-silver"
+                  >
                     <Trash2 size={16} />
                   </IconButton>
                 </div>

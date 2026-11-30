@@ -1,5 +1,5 @@
 import { Calculator, Download, Info, Smartphone, Upload, Users } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ProfileAvatar, ProfileSwitcher } from '../components/ProfileSwitcher'
 import { Button, Card, Field, inputClass, NumberInput, Page, SectionTitle, Select, Tabs, Toggle } from '../components/ui'
 import { REST_OPTIONS } from '../components/workout-parts'
@@ -11,6 +11,7 @@ import { forgetOffAccount, offAccount } from '../lib/off-contribute'
 import { aiKey, aiUsage, forgetAiKey, maskKey } from '../lib/plate-ai'
 import { AiKeySetup } from './nutrition/PlatePhoto'
 import { StravaSettings } from '../components/StravaSettings'
+import { stravaConfig } from '../lib/strava'
 import { activeProfile, listProfiles, renameProfile } from '../lib/profiles'
 import type { Activity, Goal, Settings } from '../lib/types'
 import { formatClock, formatShortDate, toISODate, uid } from '../lib/utils'
@@ -25,6 +26,8 @@ export default function Profile() {
   const fileRef = useRef<HTMLInputElement>(null)
   const [switcher, setSwitcher] = useState(false)
   const [offUser, setOffUser] = useState(() => offAccount()?.userId)
+  // Strava reste déplié s'il est déjà connecté, en cours de réglage, ou au retour de l'autorisation
+  const [stravaOpen] = useState(() => !!stravaConfig()?.clientSecret || /strava_(code|error)=/.test(location.hash))
   const [aiKeyValue, setAiKeyValue] = useState(() => aiKey())
   const usage = aiUsage()
   const profile = activeProfile()
@@ -267,13 +270,21 @@ export default function Profile() {
             </p>
           </div>
         ) : (
-          <AiKeySetup onSaved={() => setAiKeyValue(aiKey())} />
+          <Collapsed summary="Photo d'assiette ou de produit analysée par l'IA" action="Activer">
+            <AiKeySetup onSaved={() => setAiKeyValue(aiKey())} />
+          </Collapsed>
         )}
       </Card>
 
       <SectionTitle>Strava</SectionTitle>
       <Card>
-        <StravaSettings />
+        {stravaOpen ? (
+          <StravaSettings />
+        ) : (
+          <Collapsed summary="Publier tes séances sur ton feed Strava" action="Configurer">
+            <StravaSettings />
+          </Collapsed>
+        )}
       </Card>
 
       <SectionTitle>Mes données</SectionTitle>
@@ -361,5 +372,18 @@ export default function Profile() {
         </p>
       </Card>
     </Page>
+  )
+}
+
+/** Réglage facultatif replié : une ligne de présentation, le détail se déplie à la demande. */
+function Collapsed({ summary, action, children }: { summary: string; action: string; children: ReactNode }) {
+  return (
+    <details className="group">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm">
+        <span className="text-silver">{summary}</span>
+        <span className="shrink-0 rounded-xl border border-line bg-raised px-3 py-2 font-medium text-ivory group-open:hidden">{action}</span>
+      </summary>
+      <div className="mt-3">{children}</div>
+    </details>
   )
 }

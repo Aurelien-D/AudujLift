@@ -18,11 +18,11 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ActionList, Card, IconButton, MacroBar, MacroLine, Page, Ring, Sheet } from '../../components/ui'
+import { ActionList, Card, IconButton, MacroBar, Page, Ring, Sheet } from '../../components/ui'
 import { db } from '../../lib/db'
 import { saveMealFromEntries } from '../../lib/foods'
 import { useDayType, useSettings } from '../../lib/hooks'
-import { goalsForDay, MEAL_LABELS, MEALS, sumNutrients } from '../../lib/nutrition'
+import { goalsForDay, MEAL_LABELS, MEAL_TO, MEALS, sumNutrients } from '../../lib/nutrition'
 import type { FoodEntry, Meal } from '../../lib/types'
 import { addDays, cn, formatDayLabel, formatNumber, toISODate, uid } from '../../lib/utils'
 import { DayQualityCard } from './DayQualityCard'
@@ -156,8 +156,6 @@ export default function Nutrition() {
 
       <NutritionSummary date={date} />
       {date === toISODate() && <SmartCalories />}
-      <DayQualityCard date={date} kcalGoal={settings.goals.kcal} />
-
       <div className="mt-4 space-y-3">
         {MEALS.map((meal) => {
           const list = (entries ?? []).filter((e) => e.meal === meal)
@@ -171,13 +169,24 @@ export default function Nutrition() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <h2 className="font-semibold">{MEAL_LABELS[meal]}</h2>
-                  {list.length > 0 && <MacroLine {...t} />}
+                  {list.length > 0 && (
+                    <div className="truncate text-xs text-silver">
+                      <span className="text-protein">P {Math.round(t.protein)}</span> · <span className="text-carbs">G {Math.round(t.carbs)}</span> ·{' '}
+                      <span className="text-fat">L {Math.round(t.fat)}</span>
+                    </div>
+                  )}
                 </div>
-                <IconButton aria-label="Options du repas" onClick={() => setMealMenu(meal)}>
+                {list.length > 0 && (
+                  <div className="shrink-0 text-right leading-tight">
+                    <div className="font-display font-semibold">{Math.round(t.kcal)}</div>
+                    <div className="text-[10px] text-silver">kcal</div>
+                  </div>
+                )}
+                <IconButton aria-label="Options du repas" onClick={() => setMealMenu(meal)} className="-mr-1">
                   <MoreHorizontal size={20} />
                 </IconButton>
                 <button
-                  aria-label={`Ajouter au ${MEAL_LABELS[meal]}`}
+                  aria-label={`Ajouter ${MEAL_TO[meal]}`}
                   onClick={() => navigate(`/nutrition/add?date=${date}&meal=${meal}`)}
                   className="press flex size-10 items-center justify-center rounded-full bg-gold text-ink active:bg-gold-pale"
                 >
@@ -234,6 +243,8 @@ export default function Nutrition() {
           ))}
         </div>
       </Card>
+
+      <DayQualityCard date={date} kcalGoal={settings.goals.kcal} />
 
       <Sheet open={!!mealMenu} onClose={() => setMealMenu(null)} title={mealMenu ? MEAL_LABELS[mealMenu] : ''}>
         {mealMenu && (

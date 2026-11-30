@@ -75,8 +75,9 @@ function Shell() {
           </Routes>
         </Suspense>
       </ErrorBoundary>
-      {!inWorkout && <ActiveWorkoutBar />}
-      <RestTimerBar raised={!inWorkout} />
+      {/* À l'accueil, la carte « Séance en cours » remplace le bandeau */}
+      {!inWorkout && pathname !== '/' && <ActiveWorkoutBar />}
+      <RestTimerBar raised={!inWorkout} aboveWorkoutBar={!inWorkout && pathname !== '/'} />
       {!inWorkout && <BottomNav />}
     </>
   )

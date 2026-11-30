@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { CATEGORY_LABELS, exerciseImages, LEVEL_LABELS } from '../lib/exercises-data'
 import type { Exercise } from '../lib/types'
@@ -7,7 +8,7 @@ let guides: Promise<Record<string, string[]>> | undefined
 const loadGuides = () => (guides ??= import('../data/exercise-guides.json').then((m) => m.default as Record<string, string[]>))
 
 /** Photos de l'exercice (alternance départ / arrivée pour suggérer le mouvement) et consignes d'exécution. */
-export function ExerciseGuide({ exercise }: { exercise: Exercise }) {
+export function ExerciseGuide({ exercise, collapsed }: { exercise: Exercise; collapsed?: boolean }) {
   const images = exerciseImages(exercise)
   const [frame, setFrame] = useState(0)
   const [failed, setFailed] = useState(false)
@@ -52,17 +53,26 @@ export function ExerciseGuide({ exercise }: { exercise: Exercise }) {
       )}
       {steps && steps.length > 0 && (
         <>
-          <SectionTitle>Comment faire</SectionTitle>
-          <Card>
-            <ol className="space-y-2.5 text-sm text-ivory-dim">
-              {steps.map((s, i) => (
-                <li key={i} className="flex gap-3">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gold/15 text-xs font-bold text-gold-pale">{i + 1}</span>
-                  <span>{s}</span>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-3 text-[11px] text-silver">Illustrations et consignes : Free Exercise DB (domaine public).</p>
+          {!collapsed && <SectionTitle>Comment faire</SectionTitle>}
+          <Card className={collapsed ? 'mt-3 p-0' : undefined}>
+            {/* Exercice déjà pratiqué : les consignes se déplient à la demande, la progression passe devant */}
+            <details open={!collapsed} className="group">
+              <summary className={collapsed ? 'flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium text-ivory-dim' : 'hidden'}>
+                Comment faire ({steps.length} étapes)
+                <ChevronDown size={18} className="text-silver transition-transform group-open:rotate-180" />
+              </summary>
+              <div className={collapsed ? 'px-4 pb-4' : undefined}>
+                <ol className="space-y-2.5 text-sm text-ivory-dim">
+                  {steps.map((s, i) => (
+                    <li key={i} className="flex gap-3">
+                      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gold/15 text-xs font-bold text-gold-pale">{i + 1}</span>
+                      <span>{s}</span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="mt-3 text-[11px] text-silver">Illustrations et consignes : Free Exercise DB (domaine public).</p>
+              </div>
+            </details>
           </Card>
         </>
       )}

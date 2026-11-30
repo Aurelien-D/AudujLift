@@ -81,7 +81,7 @@ export default function ExerciseDetail() {
       </div>
       {exercise.custom && <p className="mt-2 text-xs text-silver">Exercice personnel{exercise.guideId ? ' · consignes reprises de l’exercice d’origine' : ''}</p>}
       {exercise.notes && <p className="mt-3 text-sm text-gold-pale/80">{exercise.notes}</p>}
-      <ExerciseGuide exercise={exercise} />
+      <ExerciseGuide exercise={exercise} collapsed={history.length > 0} />
 
       {std ? (
         <Card className="mt-4">

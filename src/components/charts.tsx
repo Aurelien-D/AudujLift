@@ -8,15 +8,22 @@ export interface Point {
 
 /** Couleurs des graphiques (reprennent les jetons du thème) */
 export const CHART = {
-  gold: '#D6B56E',
-  grid: '#22252D',
-  tick: '#9398A5',
-  tooltip: { background: '#161920', border: '1px solid #2D313A', borderRadius: 12, fontSize: 12, color: '#EEEAE2' },
+  accent: 'var(--color-accent)',
+  grid: 'var(--color-line)',
+  tick: 'var(--color-muted)',
+  tooltip: {
+    background: 'var(--color-surface)',
+    border: 'none',
+    borderRadius: 12,
+    fontSize: 12,
+    color: 'var(--color-fg)',
+    boxShadow: '0 6px 24px rgba(0,0,0,0.18)',
+  },
 }
 
-/** Courbe d'évolution : trait doré fin, grille discrète. */
+/** Courbe d'évolution : trait fin, grille discrète. */
 export function TrendChart({ data, unit = '', height = 180, decimals = 1 }: { data: Point[]; unit?: string; height?: number; decimals?: number }) {
-  if (data.length < 2) return <p className="py-8 text-center text-sm text-silver">Pas encore assez de données pour tracer une courbe.</p>
+  if (data.length < 2) return <p className="py-8 text-center text-sm text-muted">Pas encore assez de données pour tracer une courbe.</p>
   const values = data.map((d) => d.value)
   const min = Math.min(...values)
   const max = Math.max(...values)
@@ -27,8 +34,8 @@ export function TrendChart({ data, unit = '', height = 180, decimals = 1 }: { da
         <AreaChart data={data} margin={{ top: 8, right: 8, left: -6, bottom: 0 }}>
           <defs>
             <linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={CHART.gold} stopOpacity={0.18} />
-              <stop offset="100%" stopColor={CHART.gold} stopOpacity={0} />
+              <stop offset="0%" stopColor={CHART.accent} stopOpacity={0.18} />
+              <stop offset="100%" stopColor={CHART.accent} stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid stroke={CHART.grid} vertical={false} />
@@ -53,7 +60,7 @@ export function TrendChart({ data, unit = '', height = 180, decimals = 1 }: { da
           />
           <Tooltip
             contentStyle={CHART.tooltip}
-            cursor={{ stroke: CHART.gold, strokeOpacity: 0.3 }}
+            cursor={{ stroke: CHART.accent, strokeOpacity: 0.3 }}
             labelFormatter={(v) => formatShortDate(Number(v))}
             formatter={(v) => [`${formatNumber(Number(v), decimals)} ${unit}`, '']}
             separator=""
@@ -61,11 +68,11 @@ export function TrendChart({ data, unit = '', height = 180, decimals = 1 }: { da
           <Area
             type="monotone"
             dataKey="value"
-            stroke={CHART.gold}
+            stroke={CHART.accent}
             strokeWidth={1.75}
             fill="url(#trend-fill)"
-            dot={data.length <= 40 ? { r: 2, fill: CHART.gold, strokeWidth: 0 } : false}
-            activeDot={{ r: 4.5, fill: CHART.gold, stroke: '#0B0D12', strokeWidth: 2 }}
+            dot={data.length <= 40 ? { r: 2, fill: CHART.accent, strokeWidth: 0 } : false}
+            activeDot={{ r: 4.5, fill: CHART.accent, stroke: 'var(--color-surface)', strokeWidth: 2 }}
             animationDuration={500}
           />
         </AreaChart>
@@ -95,7 +102,7 @@ export function BarsChart({
           <CartesianGrid stroke={CHART.grid} vertical={false} />
           <XAxis dataKey={labelKey} tick={{ fill: CHART.tick, fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={16} />
           <Tooltip cursor={{ fill: CHART.grid }} contentStyle={CHART.tooltip} formatter={(v) => [format(Number(v)), '']} separator="" />
-          <Bar dataKey={dataKey} radius={[5, 5, 0, 0]} fill={CHART.gold} maxBarSize={22} animationDuration={500} />
+          <Bar dataKey={dataKey} radius={[5, 5, 0, 0]} fill={CHART.accent} maxBarSize={22} animationDuration={500} />
         </BarChart>
       </ResponsiveContainer>
     </div>

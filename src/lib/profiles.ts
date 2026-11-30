@@ -14,10 +14,24 @@ const ACTIVE_KEY = 'audujlift.activeProfile'
 /** Le premier profil réutilise la base d'origine, pour conserver les données existantes. */
 export const DEFAULT_PROFILE_ID = 'default'
 
-export const PROFILE_COLORS = ['#D6B56E', '#D98FA8', '#6FAFC9', '#E0A458', '#A58AD0', '#E06B62']
+/** Couleurs système d'iOS (lisibles avec des initiales blanches, en clair comme en sombre) */
+export const PROFILE_COLORS = ['#007AFF', '#FF2D55', '#34C759', '#FF9500', '#AF52DE', '#5AC8FA']
 
-/** Couleurs de l'ancienne charte → nouvelle palette (profils déjà créés) */
-const LEGACY_COLORS: Record<string, string> = { '#a3e635': '#D6B56E', '#f472b6': '#D98FA8', '#38bdf8': '#6FAFC9', '#fbbf24': '#E0A458', '#a78bfa': '#A58AD0', '#fb7185': '#E06B62' }
+/** Couleurs des anciennes chartes → palette actuelle (profils déjà créés) */
+const LEGACY_COLORS: Record<string, string> = {
+  '#a3e635': '#007AFF',
+  '#f472b6': '#FF2D55',
+  '#38bdf8': '#5AC8FA',
+  '#fbbf24': '#FF9500',
+  '#a78bfa': '#AF52DE',
+  '#fb7185': '#FF2D55',
+  '#D6B56E': '#007AFF',
+  '#D98FA8': '#FF2D55',
+  '#6FAFC9': '#5AC8FA',
+  '#E0A458': '#FF9500',
+  '#A58AD0': '#AF52DE',
+  '#E06B62': '#FF3B30',
+}
 
 function read<T>(key: string, fallback: T): T {
   try {

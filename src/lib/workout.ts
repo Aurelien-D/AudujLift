@@ -6,8 +6,8 @@ import { uid } from './utils'
 
 export const SET_TYPE_LABELS: Record<SetData['type'], { short: string; label: string; color: string }> = {
   warmup: { short: 'É', label: 'Échauffement', color: 'text-warn' },
-  normal: { short: '', label: 'Normale', color: 'text-ivory-dim' },
-  drop: { short: 'D', label: 'Dégressive (drop set)', color: 'text-amethyst-light' },
+  normal: { short: '', label: 'Normale', color: 'text-fg-soft' },
+  drop: { short: 'D', label: 'Dégressive (drop set)', color: 'text-record-soft' },
   failure: { short: 'F', label: "Jusqu'à l'échec", color: 'text-danger' },
 }
 

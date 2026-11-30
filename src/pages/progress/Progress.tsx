@@ -1,3 +1,4 @@
+import { rankInk } from '../../lib/stats'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -75,7 +76,7 @@ function BodyTab() {
       <Card>
         <div className="flex items-end gap-2">
           <div className="flex-1">
-            <div className="mb-1 text-xs text-silver">Nouvelle pesée (kg)</div>
+            <div className="mb-1 text-xs text-muted">Nouvelle pesée (kg)</div>
             <NumberInput aria-label="Poids (kg)" value={weight} onChange={setWeight} placeholder={last ? String(last.weight).replace('.', ',') : '75,0'} />
           </div>
           <input
@@ -84,7 +85,7 @@ function BodyTab() {
             value={date}
             max={toISODate()}
             onChange={(e) => setDate(e.target.value)}
-            className="h-[46px] rounded-xl border border-line bg-ink px-2 text-sm text-ivory"
+            className="h-[46px] rounded-xl bg-raised px-2 text-sm text-fg"
           />
           <Button variant="primary" className="h-[46px]" disabled={!weight} onClick={add}>
             OK
@@ -97,7 +98,7 @@ function BodyTab() {
         <Stat label="Moy. 7 j" value={avg7 ? formatNumber(avg7) : '—'} unit="kg" />
         <Stat
           label="vs sem. préc."
-          value={delta != null ? <span className={delta > 0 ? 'text-warn' : 'text-gold-pale'}>{`${delta > 0 ? '+' : ''}${formatNumber(delta)}`}</span> : '—'}
+          value={delta != null ? <span className={delta > 0 ? 'text-warn' : 'text-accent-soft'}>{`${delta > 0 ? '+' : ''}${formatNumber(delta)}`}</span> : '—'}
           unit="kg"
         />
       </Card>
@@ -129,12 +130,12 @@ function BodyTab() {
               .slice(0, 30)
               .map((e) => (
                 <div key={e.id} className="flex items-center border-b border-raised/60 px-4 py-2 last:border-0">
-                  <span className="flex-1 text-sm text-ivory-dim">{formatShortDate(fromISODate(e.date))}</span>
+                  <span className="flex-1 text-sm text-fg-soft">{formatShortDate(fromISODate(e.date))}</span>
                   <span className="font-semibold">{formatNumber(e.weight)} kg</span>
                   <IconButton
                     aria-label="Supprimer"
                     onClick={() => confirm(`Supprimer la pesée du ${formatShortDate(fromISODate(e.date))} ?`) && void db.bodyweights.delete(e.id)}
-                    className="ml-2 text-silver"
+                    className="ml-2 text-muted"
                   >
                     <Trash2 size={16} />
                   </IconButton>
@@ -178,8 +179,8 @@ function RanksTab() {
       <Card className="flex items-center gap-4">
         <RankBadge result={overall} size="lg" />
         <div className="flex-1">
-          <div className="text-xs text-silver">Rang global</div>
-          <div className="font-display text-2xl font-semibold" style={{ color: overall.rank.color }}>
+          <div className="text-xs text-muted">Rang global</div>
+          <div className="font-display text-2xl font-semibold" style={{ color: rankInk(overall.rank.color) }}>
             {overall.label}
           </div>
           <div className="mt-1">
@@ -199,7 +200,7 @@ function RanksTab() {
                 {r ? <RankBadge result={r.rank} size="sm" /> : <div className="size-8 rounded-lg border border-dashed border-line" />}
                 <div className="min-w-0">
                   <div className="truncate text-sm font-medium">{MUSCLE_LABELS[m]}</div>
-                  <div className="text-xs" style={{ color: r?.rank.rank.color ?? '#6a6f7b' }}>
+                  <div className="text-xs" style={{ color: r ? rankInk(r.rank.rank.color) : 'var(--color-faint)' }}>
                     {r?.rank.label ?? 'Non classé'}
                   </div>
                 </div>
@@ -215,14 +216,14 @@ function RanksTab() {
             <RankBadge result={rank} />
             <div className="min-w-0 flex-1">
               <div className="truncate font-medium">{ex.name}</div>
-              <div className="text-xs text-silver">
+              <div className="text-xs text-muted">
                 1RM ~{formatNumber(e1rm, 0)} kg · {formatNumber(rank.ratio, 2)}× ton poids{estimated && ' · barème estimé'}
               </div>
               <div className="mt-1.5">
                 <RankProgress result={rank} />
               </div>
             </div>
-            <ChevronRight size={18} className="shrink-0 text-silver-dim" />
+            <ChevronRight size={18} className="shrink-0 text-faint" />
           </button>
         ))}
       </List>
@@ -235,11 +236,11 @@ function RanksTab() {
 function RanksExplainer({ heightKnown }: { heightKnown: boolean }) {
   const navigate = useNavigate()
   return (
-    <details className="mt-5 rounded-2xl border border-line/70 bg-surface p-4 text-sm text-silver">
-      <summary className="cursor-pointer font-medium text-ivory-dim">Comment sont calculés les rangs ?</summary>
+    <details className="mt-5 rounded-2xl bg-surface p-4 text-sm text-muted">
+      <summary className="cursor-pointer font-medium text-fg-soft">Comment sont calculés les rangs ?</summary>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {RANKS.map((r) => (
-          <span key={r.key} className="rounded-full border px-2 py-0.5 text-xs" style={{ color: r.color, borderColor: `${r.color}55` }}>
+          <span key={r.key} className="rounded-full border px-2 py-0.5 text-xs" style={{ color: rankInk(r.color), borderColor: `${r.color}66` }}>
             {r.name}
           </span>
         ))}
@@ -252,31 +253,31 @@ function RanksExplainer({ heightKnown }: { heightKnown: boolean }) {
       </p>
       <ul className="mt-1 list-disc space-y-1 pl-5">
         <li>
-          <span className="text-ivory-dim">Sexe et poids</span> : formule DOTS, utilisée en compétition de force athlétique. Les plus lourds ne sont pas pénalisés comme avec un
+          <span className="text-fg-soft">Sexe et poids</span> : formule DOTS, utilisée en compétition de force athlétique. Les plus lourds ne sont pas pénalisés comme avec un
           simple « × ton poids ».
         </li>
         <li>
-          <span className="text-ivory-dim">Haut / bas du corps</span> : pour les femmes, l'écart est plus marqué sur le haut du corps ; les standards en tiennent compte.
+          <span className="text-fg-soft">Haut / bas du corps</span> : pour les femmes, l'écart est plus marqué sur le haut du corps ; les standards en tiennent compte.
         </li>
         <li>
-          <span className="text-ivory-dim">Âge</span> : coefficients officiels de la force athlétique (Foster avant 23 ans, McCulloch après 40 ans), calculés avec ton année de
+          <span className="text-fg-soft">Âge</span> : coefficients officiels de la force athlétique (Foster avant 23 ans, McCulloch après 40 ans), calculés avec ton année de
           naissance. Entre 23 et 40 ans, aucune correction ; à 50 ans, une charge compte 13 % de plus, à 60 ans 34 %.
         </li>
         <li>
-          <span className="text-ivory-dim">Taille</span> : à poids égal, une personne plus grande a des leviers plus longs ; correction modérée, au plus ±8 %.
+          <span className="text-fg-soft">Taille</span> : à poids égal, une personne plus grande a des leviers plus longs ; correction modérée, au plus ±8 %.
         </li>
       </ul>
       {!heightKnown && (
-        <button onClick={() => navigate('/profile')} className="mt-3 text-gold underline-offset-2 active:underline">
+        <button onClick={() => navigate('/profile')} className="mt-3 text-accent underline-offset-2 active:underline">
           Renseigne ta taille dans le profil pour un rang plus juste
         </button>
       )}
       <p className="mt-2">
-        Les exercices de la grande bibliothèque et ceux que tu crées reçoivent un <span className="text-ivory-dim">barème estimé</span> d'après les exercices comparables (même
+        Les exercices de la grande bibliothèque et ceux que tu crées reçoivent un <span className="text-fg-soft">barème estimé</span> d'après les exercices comparables (même
         muscle, même matériel, poly- ou mono-articulaire). Pas de rang pour le gainage, le cardio, les étirements, les élastiques ni les exercices au poids du corps en longues
         séries (pompes, abdos) : un 1RM n'y a pas de sens.
       </p>
-      <p className="mt-3 text-xs text-silver-dim">Standards indicatifs : ils servent à se situer et à progresser, pas à se juger.</p>
+      <p className="mt-3 text-xs text-faint">Standards indicatifs : ils servent à se situer et à progresser, pas à se juger.</p>
     </details>
   )
 }
@@ -349,7 +350,7 @@ function StatsTab() {
     <>
       <SectionTitle
         action={
-          <button onClick={() => navigate('/recap')} className="text-sm font-medium text-gold">
+          <button onClick={() => navigate('/recap')} className="text-sm font-medium text-accent">
             Bilan de la semaine
           </button>
         }
@@ -388,12 +389,12 @@ function StatsTab() {
 
       <SectionTitle>Séries par muscle (30 jours)</SectionTitle>
       <Card className="space-y-2">
-        {muscleSets.length === 0 && <p className="text-sm text-silver">Aucune séance ces 30 derniers jours.</p>}
+        {muscleSets.length === 0 && <p className="text-sm text-muted">Aucune séance ces 30 derniers jours.</p>}
         {muscleSets.map(([m, n]) => (
           <div key={m} className="flex items-center gap-2 text-sm">
-            <span className="w-24 shrink-0 truncate text-ivory-dim">{MUSCLE_LABELS[m]}</span>
+            <span className="w-24 shrink-0 truncate text-fg-soft">{MUSCLE_LABELS[m]}</span>
             <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-raised">
-              <div className="h-full rounded-full bg-gold" style={{ width: `${(n / maxSets) * 100}%` }} />
+              <div className="h-full rounded-full bg-accent" style={{ width: `${(n / maxSets) * 100}%` }} />
             </div>
             <span className="w-8 text-right font-semibold">{n}</span>
           </div>
@@ -407,7 +408,7 @@ function StatsTab() {
         <Stat label="Moy. protéines" value={nutrition.days ? Math.round(nutrition.protein) : '—'} unit="g" />
       </Card>
       {nutrition.days > 0 && (
-        <p className="mt-2 text-xs text-silver">
+        <p className="mt-2 text-xs text-muted">
           Objectif : {settings.goals.kcal} kcal et {settings.goals.protein} g de protéines par jour.
         </p>
       )}

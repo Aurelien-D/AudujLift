@@ -33,10 +33,10 @@ const BACK: Zone[] = [
 ]
 
 const FILL: Record<MuscleStatus, string> = {
-  none: '#22252D',
-  low: 'rgba(214,181,110,0.35)',
-  optimal: '#D6B56E',
-  high: '#A58AD0',
+  none: 'var(--color-raised)',
+  low: 'color-mix(in oklab, var(--color-accent) 35%, var(--color-raised))',
+  optimal: 'var(--color-accent)',
+  high: 'var(--color-record)',
 }
 
 function Figure({
@@ -56,10 +56,10 @@ function Figure({
     <figure className="flex flex-col items-center">
       <svg viewBox="0 0 120 230" className="h-64 w-auto" role="img" aria-label={`Muscles, vue de ${label}`}>
         {/* Contour neutre : tête, cou, mains, pieds */}
-        <circle cx="60" cy="17" r="10" fill="none" stroke="#2D313A" strokeWidth="1.2" />
-        <path d="M55,28 L65,28 L66,35 L54,35 Z" fill="#1C1F26" />
-        <path d="M20,114 L26,116 L24,124 L18,122 Z M100,114 L94,116 L96,124 L102,122 Z" fill="#1C1F26" />
-        <path d="M43,206 L50,206 L51,213 L41,213 Z M77,206 L70,206 L69,213 L79,213 Z" fill="#1C1F26" />
+        <circle cx="60" cy="17" r="10" fill="none" stroke="var(--color-line)" strokeWidth="1.2" />
+        <path d="M55,28 L65,28 L66,35 L54,35 Z" fill="var(--color-raised)" />
+        <path d="M20,114 L26,116 L24,124 L18,122 Z M100,114 L94,116 L96,124 L102,122 Z" fill="var(--color-raised)" />
+        <path d="M43,206 L50,206 L51,213 L41,213 Z M77,206 L70,206 L69,213 L79,213 Z" fill="var(--color-raised)" />
         {zones.flatMap((z) =>
           (z.mirror ? [z.d, mirror(z.d)] : [z.d]).map((d, i) => {
             const n = sets.get(z.m) ?? 0
@@ -68,7 +68,7 @@ function Figure({
                 key={`${z.m}-${i}`}
                 d={d}
                 fill={FILL[muscleStatus(z.m, n)]}
-                stroke={selected === z.m ? '#E8D3A1' : '#0B0D12'}
+                stroke={selected === z.m ? 'var(--color-fg)' : 'var(--color-surface)'}
                 strokeWidth={selected === z.m ? 1.6 : 1}
                 strokeLinejoin="round"
                 className="cursor-pointer transition-[fill] duration-300"
@@ -99,18 +99,18 @@ export function MuscleMap({ sets }: { sets: Map<MuscleGroup, number> }) {
         <Figure zones={BACK} sets={sets} selected={sel} onSelect={setSelected} label="Dos" />
       </div>
       {sel && (
-        <div className="mt-3 rounded-xl border border-line/70 bg-ink/50 px-3 py-2 text-center text-sm">
-          <span className="font-medium text-ivory">{MUSCLE_LABELS[sel]}</span>
-          <span className="text-silver">
+        <div className="mt-3 rounded-xl bg-raised px-3 py-2 text-center text-sm">
+          <span className="font-medium text-fg">{MUSCLE_LABELS[sel]}</span>
+          <span className="text-muted">
             {' '}
             · {formatNumber(n)} série{n > 1 ? 's' : ''} (conseillé {lo}–{hi})
           </span>
-          <span className={cn('ml-1.5', status === 'optimal' ? 'text-gold' : status === 'high' ? 'text-amethyst-light' : 'text-silver')}>
+          <span className={cn('ml-1.5', status === 'optimal' ? 'text-accent' : status === 'high' ? 'text-record-soft' : 'text-muted')}>
             {status === 'optimal' ? '✓' : status === 'high' ? 'beaucoup' : status === 'low' ? 'à renforcer' : 'non travaillé'}
           </span>
         </div>
       )}
-      <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-silver">
+      <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-muted">
         {(
           [
             ['none', 'Rien'],

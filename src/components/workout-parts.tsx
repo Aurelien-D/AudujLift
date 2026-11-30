@@ -9,8 +9,8 @@ export const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300]
 
 export function RestSelect({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
-    <label className="inline-flex items-center gap-1.5 rounded-lg bg-raised/80 px-2.5 text-xs text-ivory-dim">
-      <Timer size={14} className="text-gold" />
+    <label className="inline-flex items-center gap-1.5 rounded-lg bg-raised/80 px-2.5 text-xs text-fg-soft">
+      <Timer size={14} className="text-accent" />
       <select value={value} onChange={(e) => onChange(Number(e.target.value))} className="min-h-9 appearance-none bg-transparent outline-none">
         {REST_OPTIONS.map((s) => (
           <option key={s} value={s}>
@@ -49,7 +49,7 @@ export function SetTypeSheet({ open, onClose, onPick, onDelete }: { open: boolea
   )
 }
 
-const SUPERSET_COLORS = ['#A58AD0', '#D98FA8', '#6FAFC9', '#E0A458', '#7FBF8E']
+const SUPERSET_COLORS = ['#AF52DE', '#FF2D55', '#32ADE6', '#FF9500', '#34C759']
 export function supersetColor(supersetId: string | undefined, all: (string | undefined)[]) {
   if (!supersetId) return undefined
   const ids = [...new Set(all.filter(Boolean))]
@@ -136,23 +136,23 @@ export function SetStepper({
         }
         const stepLabel = String(col.step).replace('.', ',')
         return (
-          <div key={col.key} className="flex items-center gap-1 rounded-xl border border-line bg-ink/60 p-1">
+          <div key={col.key} className="flex items-center gap-1 rounded-xl bg-raised p-1">
             <button
               aria-label={`${col.label} −${stepLabel}`}
               onClick={() => bump(-col.step)}
-              className="press flex h-10 flex-1 items-center justify-center rounded-lg bg-raised text-ivory active:bg-line"
+              className="press flex h-10 flex-1 items-center justify-center rounded-lg bg-raised text-fg active:bg-line"
             >
               <Minus size={16} />
             </button>
-            <span className="w-11 text-center text-[11px] leading-tight text-silver">
+            <span className="w-11 text-center text-[11px] leading-tight text-muted">
               {col.label}
               <br />
-              <span className="text-gold">±{stepLabel}</span>
+              <span className="text-accent">±{stepLabel}</span>
             </span>
             <button
               aria-label={`${col.label} +${stepLabel}`}
               onClick={() => bump(col.step)}
-              className="press flex h-10 flex-1 items-center justify-center rounded-lg bg-raised text-ivory active:bg-line"
+              className="press flex h-10 flex-1 items-center justify-center rounded-lg bg-raised text-fg active:bg-line"
             >
               <Plus size={16} />
             </button>
@@ -166,8 +166,8 @@ export function SetStepper({
 /** Sélecteur d'effort ressenti (RPE 6 à 10 ; RIR = 10 − RPE). */
 export function RpePicker({ value, onPick, onClose }: { value?: number; onPick: (v: number | undefined) => void; onClose: () => void }) {
   return (
-    <div className="animate-fade mt-1.5 flex items-center gap-1.5 rounded-xl border border-line/70 bg-ink/50 px-2 py-1.5">
-      <span className="mr-auto text-[11px] leading-tight text-silver">
+    <div className="animate-fade mt-1.5 flex items-center gap-1.5 rounded-xl bg-raised px-2 py-1.5">
+      <span className="mr-auto text-[11px] leading-tight text-muted">
         Effort
         <br />
         (RPE)
@@ -177,12 +177,12 @@ export function RpePicker({ value, onPick, onClose }: { value?: number; onPick: 
           key={r}
           aria-label={`RPE ${r} — ${10 - r} rep${10 - r > 1 ? 's' : ''} en réserve`}
           onClick={() => onPick(value === r ? undefined : r)}
-          className={cn('press size-9 rounded-lg text-sm font-semibold', value === r ? 'bg-gold text-ink' : 'bg-raised text-ivory-dim active:bg-line')}
+          className={cn('press size-9 rounded-lg text-sm font-semibold', value === r ? 'bg-accent text-on-accent' : 'bg-raised text-fg-soft active:bg-line')}
         >
           {r}
         </button>
       ))}
-      <button aria-label="Fermer" onClick={onClose} className="press ml-0.5 size-9 rounded-lg text-silver active:bg-raised">
+      <button aria-label="Fermer" onClick={onClose} className="press ml-0.5 size-9 rounded-lg text-muted active:bg-raised">
         ✕
       </button>
     </div>
@@ -200,7 +200,7 @@ export function SwipeRow({ children, onDelete, className }: { children: ReactNod
       <div
         className={cn(
           'absolute inset-0 flex items-center justify-end rounded-xl px-4 text-sm font-medium transition-colors',
-          dx < -THRESHOLD ? 'bg-danger text-ink' : 'bg-danger/25 text-danger',
+          dx < -THRESHOLD ? 'bg-danger text-on-accent' : 'bg-danger/25 text-danger',
         )}
         aria-hidden
       >

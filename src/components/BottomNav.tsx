@@ -12,7 +12,7 @@ const ITEMS = [
 
 export function BottomNav() {
   return (
-    <nav aria-label="Navigation principale" className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line/50 bg-ink/85 backdrop-blur-2xl backdrop-saturate-150">
+    <nav aria-label="Navigation principale" className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line/60 bg-surface/85 backdrop-blur-2xl backdrop-saturate-150">
       <div className="mx-auto flex max-w-xl">
         {ITEMS.map(({ to, label, icon: Icon, end }) => (
           <NavLink
@@ -22,7 +22,7 @@ export function BottomNav() {
             className={({ isActive }) =>
               cn(
                 'press flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 pt-1.5 pb-1 text-[10px] font-medium transition-colors duration-150',
-                isActive ? 'text-gold' : 'text-silver',
+                isActive ? 'text-accent' : 'text-muted',
               )
             }
           >

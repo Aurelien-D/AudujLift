@@ -96,7 +96,7 @@ export default function RecipeEditor() {
       </SectionTitle>
       {ingredients.length === 0 ? (
         <Card>
-          <EmptyState icon={<ChefHat size={36} className="text-gold/70" />} title="Aucun ingrédient">
+          <EmptyState icon={<ChefHat size={36} className="text-accent/70" />} title="Aucun ingrédient">
             Ajoute chaque ingrédient avec son poids : les valeurs par portion se calculent toutes seules.
           </EmptyState>
           <Button variant="primary" className="mt-2 w-full" onClick={() => setPicking(true)}>
@@ -109,15 +109,15 @@ export default function RecipeEditor() {
             <div key={i} className="flex items-center gap-2 px-4 py-2.5">
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-medium">{ing.name}</div>
-                <div className="text-xs text-silver">
+                <div className="text-xs text-muted">
                   {Math.round((ing.per100.kcal * ing.quantity) / 100)} kcal{ing.brand ? ` · ${ing.brand}` : ''}
                 </div>
               </div>
               <div className="w-20">
                 <NumberInput aria-label={`Quantité de ${ing.name}`} value={ing.quantity || undefined} onChange={(v) => setQty(i, v)} className="py-2 text-right" />
               </div>
-              <span className="w-5 text-xs text-silver">{ing.unit}</span>
-              <IconButton aria-label={`Retirer ${ing.name}`} className="text-silver" onClick={() => setIngredients((l) => l.filter((_, j) => j !== i))}>
+              <span className="w-5 text-xs text-muted">{ing.unit}</span>
+              <IconButton aria-label={`Retirer ${ing.name}`} className="text-muted" onClick={() => setIngredients((l) => l.filter((_, j) => j !== i))}>
                 <Trash2 size={16} />
               </IconButton>
             </div>
@@ -127,15 +127,15 @@ export default function RecipeEditor() {
 
       {ingredients.length > 0 && (
         <Card glow className="mt-3">
-          <div className="label text-gold">Par portion</div>
+          <div className="label text-accent">Par portion</div>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="font-display text-3xl font-semibold">{Math.round(n.perPortion.kcal)}</span>
-            <span className="text-sm text-silver">kcal · {Math.round(n.portionWeight)} g</span>
+            <span className="text-sm text-muted">kcal · {Math.round(n.portionWeight)} g</span>
           </div>
           <div className="mt-1">
             <MacroLine kcal={n.perPortion.kcal} protein={n.perPortion.protein} carbs={n.perPortion.carbs} fat={n.perPortion.fat} />
           </div>
-          <p className="mt-2 text-xs text-silver">
+          <p className="mt-2 text-xs text-muted">
             Plat entier : {Math.round(n.totals.kcal)} kcal pour {formatNumber(n.weight, 0)} g {cooked ? 'cuit' : 'cru'} · {Math.round(n.per100.kcal)} kcal/100 g
           </p>
         </Card>
@@ -212,13 +212,13 @@ function IngredientPicker({ onClose, onPick }: { onClose: () => void; onPick: (f
               <button
                 key={v}
                 onClick={() => setQty(v)}
-                className={cn('press rounded-full border px-3 py-1.5 text-sm', qty === v ? 'border-gold/60 text-gold' : 'border-line text-ivory-dim')}
+                className={cn('press rounded-full border px-3 py-1.5 text-sm', qty === v ? 'border-accent/60 text-accent' : 'border-line text-fg-soft')}
               >
                 {v} {chosen.unit}
               </button>
             ))}
           </div>
-          <p className="text-sm text-silver">{qty ? `${Math.round((chosen.per100.kcal * qty) / 100)} kcal` : ''}</p>
+          <p className="text-sm text-muted">{qty ? `${Math.round((chosen.per100.kcal * qty) / 100)} kcal` : ''}</p>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" onClick={() => setChosen(null)}>
               Retour
@@ -230,16 +230,16 @@ function IngredientPicker({ onClose, onPick }: { onClose: () => void; onPick: (f
         </div>
       ) : (
         <>
-          <div className="sticky top-0 z-10 -mx-4 bg-surface px-4 pb-2">
+          <div className="sticky top-0 z-10 -mx-4 bg-canvas px-4 pb-2">
             <div className="relative">
-              <Search size={18} className="absolute top-1/2 left-3 -translate-y-1/2 text-silver" />
+              <Search size={18} className="absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
               <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un ingrédient" className={cn(inputClass, 'pl-10')} type="search" />
             </div>
           </div>
           {[...local, ...rest].map((f) => (
             <FoodRow key={f.id} food={f} onClick={() => setChosen(f)} />
           ))}
-          {query.trim().length >= 2 && local.length + rest.length === 0 && <p className="py-6 text-center text-sm text-silver">Aucun aliment trouvé.</p>}
+          {query.trim().length >= 2 && local.length + rest.length === 0 && <p className="py-6 text-center text-sm text-muted">Aucun aliment trouvé.</p>}
         </>
       )}
     </Sheet>

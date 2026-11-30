@@ -97,7 +97,7 @@ export function SortableList<T>({
     <button
       type="button"
       aria-label={`Déplacer « ${labelOf(item)} » (flèches haut et bas)`}
-      className="press -ml-1 flex size-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-xl text-silver-dim select-none active:cursor-grabbing active:bg-raised [-webkit-touch-callout:none]"
+      className="press -ml-1 flex size-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-xl text-faint select-none active:cursor-grabbing active:bg-raised [-webkit-touch-callout:none]"
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
         const to = e.key === 'ArrowUp' ? index - 1 : e.key === 'ArrowDown' ? index + 1 : -1
@@ -161,7 +161,7 @@ export function SortableList<T>({
               refs.current[j] = el
             }}
             style={dy ? { transform: `translateY(${dy}px)` } : undefined}
-            className={cn('relative', drag && !held && 'transition-transform duration-200', held && 'z-20 scale-[1.02] rounded-[18px] shadow-2xl shadow-black/60')}
+            className={cn('relative', drag && !held && 'transition-transform duration-200', held && 'z-20 scale-[1.02] rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.22)]')}
           >
             {renderItem(item, handle(j, item))}
           </div>

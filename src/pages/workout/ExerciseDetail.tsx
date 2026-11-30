@@ -1,3 +1,4 @@
+import { rankInk } from '../../lib/stats'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Copy, Pencil, Trash2, Trophy } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -71,16 +72,16 @@ export default function ExerciseDetail() {
       }
     >
       <div className="flex flex-wrap gap-1.5 text-xs">
-        <span className="rounded-full bg-gold/15 px-2.5 py-1 text-gold-pale">{MUSCLE_LABELS[exercise.muscle]}</span>
+        <span className="rounded-full bg-accent/15 px-2.5 py-1 text-accent-soft">{MUSCLE_LABELS[exercise.muscle]}</span>
         {exercise.secondary.map((m) => (
-          <span key={m} className="rounded-full bg-raised px-2.5 py-1 text-ivory-dim">
+          <span key={m} className="rounded-full bg-raised px-2.5 py-1 text-fg-soft">
             {MUSCLE_LABELS[m]}
           </span>
         ))}
-        <span className="rounded-full bg-raised px-2.5 py-1 text-silver">{KIND_LABELS[exercise.kind]}</span>
+        <span className="rounded-full bg-raised px-2.5 py-1 text-muted">{KIND_LABELS[exercise.kind]}</span>
       </div>
-      {exercise.custom && <p className="mt-2 text-xs text-silver">Exercice personnel{exercise.guideId ? ' · consignes reprises de l’exercice d’origine' : ''}</p>}
-      {exercise.notes && <p className="mt-3 text-sm text-gold-pale/80">{exercise.notes}</p>}
+      {exercise.custom && <p className="mt-2 text-xs text-muted">Exercice personnel{exercise.guideId ? ' · consignes reprises de l’exercice d’origine' : ''}</p>}
+      {exercise.notes && <p className="mt-3 text-sm text-accent-soft/80">{exercise.notes}</p>}
       <ExerciseGuide exercise={exercise} collapsed={history.length > 0} />
 
       {std ? (
@@ -89,31 +90,31 @@ export default function ExerciseDetail() {
             <div className="flex items-center gap-4">
               <RankBadge result={rank} size="lg" />
               <div className="min-w-0 flex-1">
-                <div className="text-xs text-silver">Ton rang</div>
-                <div className="font-display text-xl font-semibold" style={{ color: rank.rank.color }}>
+                <div className="text-xs text-muted">Ton rang</div>
+                <div className="font-display text-xl font-semibold" style={{ color: rankInk(rank.rank.color) }}>
                   {rank.label}
                 </div>
                 <div className="mt-1">
                   <RankProgress result={rank} />
                 </div>
                 {rank.nextLabel && rank.nextLevel != null && (
-                  <p className="mt-1.5 text-xs text-silver">
+                  <p className="mt-1.5 text-xs text-muted">
                     {rank.nextLabel} à {formatNumber(e1rmForLevel(rank.nextLevel, std.value, body, region), 0)} kg de 1RM estimé
                   </p>
                 )}
               </div>
             </div>
           ) : (
-            <p className="text-sm text-silver">
+            <p className="text-sm text-muted">
               {bw ? 'Fais une séance avec cet exercice pour obtenir ton rang.' : 'Renseigne ton poids de corps (onglet Progrès) pour débloquer les rangs.'}
             </p>
           )}
-          <details className="mt-3 text-xs text-silver">
+          <details className="mt-3 text-xs text-muted">
             <summary className="-my-2 cursor-pointer py-2">Barème des rangs</summary>
             <div className="mt-2 grid grid-cols-2 gap-1">
               {RANKS.map((r) => (
-                <div key={r.key} className="flex justify-between rounded bg-ink/60 px-2 py-1">
-                  <span style={{ color: r.color }}>{r.name}</span>
+                <div key={r.key} className="flex justify-between rounded bg-canvas/60 px-2 py-1">
+                  <span style={{ color: rankInk(r.color) }}>{r.name}</span>
                   <span>{r.min === 0 ? 'départ' : bw ? `${formatNumber(e1rmForLevel(r.min, std.value, body, region), 0)} kg` : `${formatNumber(r.min * std.value, 2)}×PDC`}</span>
                 </div>
               ))}
@@ -122,7 +123,7 @@ export default function ExerciseDetail() {
           </details>
         </Card>
       ) : (
-        <p className="mt-4 rounded-2xl border border-dashed border-line px-4 py-3 text-xs text-silver">{unrankedReason(exercise)}</p>
+        <p className="mt-4 rounded-2xl border border-dashed border-line px-4 py-3 text-xs text-muted">{unrankedReason(exercise)}</p>
       )}
 
       {history.length === 0 ? (
@@ -165,8 +166,8 @@ export default function ExerciseDetail() {
                   <SectionTitle>Meilleure charge par nombre de reps</SectionTitle>
                   <Card className="grid grid-cols-4 gap-2 p-3 text-center">
                     {Object.entries(pr.repMaxes).map(([reps, v]) => (
-                      <div key={reps} className="rounded-lg bg-ink/60 py-2">
-                        <div className="text-[11px] text-silver">{reps} RM</div>
+                      <div key={reps} className="rounded-lg bg-canvas/60 py-2">
+                        <div className="text-[11px] text-muted">{reps} RM</div>
                         <div className="font-semibold">{formatNumber(v.weight)}</div>
                       </div>
                     ))}
@@ -184,9 +185,9 @@ export default function ExerciseDetail() {
                 <Card key={s.workoutId} className="p-3" onClick={() => navigate(`/workouts/history/${s.workoutId}`)}>
                   <div className="flex justify-between text-sm">
                     <span className="font-medium">{formatDate(s.date)}</span>
-                    {s.bestE1rm > 0 && <span className="text-xs text-silver">1RM ~{formatNumber(s.bestE1rm)} kg</span>}
+                    {s.bestE1rm > 0 && <span className="text-xs text-muted">1RM ~{formatNumber(s.bestE1rm)} kg</span>}
                   </div>
-                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-ivory-dim">
+                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-fg-soft">
                     {s.sets.map((set, i) => (
                       <span key={i}>
                         <span className={cn('mr-1 text-xs font-bold', SET_TYPE_LABELS[set.type].color)}>{labels[i]}</span>
@@ -198,7 +199,7 @@ export default function ExerciseDetail() {
               )
             })}
           </div>
-          {history.length > 30 && <p className="mt-2 text-center text-xs text-silver">Depuis le {formatShortDate(history.at(-1)!.date)}</p>}
+          {history.length > 30 && <p className="mt-2 text-center text-xs text-muted">Depuis le {formatShortDate(history.at(-1)!.date)}</p>}
         </>
       )}
 

@@ -29,7 +29,10 @@ export function ExerciseThumb({ exercise, selected }: { exercise: Exercise; sele
   const [img] = exerciseImages(exercise)
   return (
     <div
-      className={cn('flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl text-sm font-bold', selected ? 'bg-gold text-ink' : 'bg-raised text-ivory-dim')}
+      className={cn(
+        'flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl text-sm font-bold',
+        selected ? 'bg-accent text-on-accent' : 'bg-raised text-fg-soft',
+      )}
     >
       {selected ? <Check size={20} /> : img ? <img src={img} alt="" loading="lazy" className="size-full object-cover" /> : exercise.name.charAt(0)}
     </div>
@@ -53,11 +56,11 @@ export function MuscleChips({ value, onChange }: { value: MuscleGroup | 'all'; o
 
 export function ExerciseRow({ exercise, selected, onClick, right }: { exercise: Exercise; selected?: boolean; onClick: () => void; right?: React.ReactNode }) {
   return (
-    <button onClick={onClick} className={cn('flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition active:bg-raised', selected && 'bg-gold/10')}>
+    <button onClick={onClick} className={cn('flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition active:bg-raised', selected && 'bg-accent/10')}>
       <ExerciseThumb exercise={exercise} selected={selected} />
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">{exercise.name}</div>
-        <div className="truncate text-xs text-silver">
+        <div className="truncate text-xs text-muted">
           {MUSCLE_LABELS[exercise.muscle]} · {EQUIPMENT_LABELS[exercise.equipment]}
           {exercise.custom && ' · Perso'}
         </div>
@@ -105,10 +108,10 @@ export function ExercisePicker({
 
   return (
     <Sheet open={open} onClose={close} title={title} full>
-      <div className="sticky top-0 z-10 -mx-4 bg-surface px-4 pb-1">
+      <div className="sticky top-0 z-10 -mx-4 bg-canvas px-4 pb-1">
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
-            <Search size={18} className="absolute top-1/2 left-3 -translate-y-1/2 text-silver" />
+            <Search size={18} className="absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
             <input
               value={query}
               onChange={(e) => {
@@ -123,8 +126,8 @@ export function ExercisePicker({
         </div>
         <MuscleChips value={muscle} onChange={setMuscle} />
       </div>
-      <button onClick={() => setCreating(true)} className="mb-1 flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left text-gold active:bg-raised">
-        <div className="flex size-10 items-center justify-center rounded-xl bg-gold/15">
+      <button onClick={() => setCreating(true)} className="mb-1 flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left text-accent active:bg-raised">
+        <div className="flex size-10 items-center justify-center rounded-xl bg-accent/15">
           <Plus size={20} />
         </div>
         Créer un exercice personnalisé
@@ -137,9 +140,9 @@ export function ExercisePicker({
           Afficher plus ({list.length - limit} restants)
         </Button>
       )}
-      {list.length === 0 && <p className="py-8 text-center text-sm text-silver">Aucun exercice trouvé.</p>}
+      {list.length === 0 && <p className="py-8 text-center text-sm text-muted">Aucun exercice trouvé.</p>}
       {multiple && selected.length > 0 && (
-        <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-surface via-surface px-4 pt-6 pb-1">
+        <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-canvas via-canvas px-4 pt-6 pb-1">
           <Button
             variant="primary"
             size="lg"
@@ -229,7 +232,7 @@ export function ExerciseForm({
           <Select value={muscle} onChange={setMuscle} options={Object.entries(MUSCLE_LABELS).map(([value, label]) => ({ value: value as MuscleGroup, label }))} />
         </Field>
         <div>
-          <div className="mb-1.5 text-xs font-medium text-silver">Muscles secondaires (comptés pour moitié dans la carte des muscles)</div>
+          <div className="mb-1.5 text-xs font-medium text-muted">Muscles secondaires (comptés pour moitié dans la carte des muscles)</div>
           <div className="flex flex-wrap gap-1.5">
             {(Object.keys(MUSCLE_LABELS) as MuscleGroup[])
               .filter((m) => m !== muscle && m !== 'cardio' && m !== 'corps-entier')
@@ -249,18 +252,18 @@ export function ExerciseForm({
           </Field>
         </div>
         <div>
-          <div className="mb-1.5 text-xs font-medium text-silver">Photo (machine, réglages, position…)</div>
+          <div className="mb-1.5 text-xs font-medium text-muted">Photo (machine, réglages, position…)</div>
           {photo ? (
             <div className="relative overflow-hidden rounded-xl border border-line">
               <img src={photo} alt="Photo de l'exercice" className="max-h-48 w-full object-cover" />
-              <button aria-label="Retirer la photo" onClick={() => setPhoto(undefined)} className="press absolute top-2 right-2 rounded-full bg-ink/80 p-1.5 text-ivory">
+              <button aria-label="Retirer la photo" onClick={() => setPhoto(undefined)} className="press absolute top-2 right-2 rounded-full bg-canvas/80 p-1.5 text-fg">
                 <X size={16} />
               </button>
             </div>
           ) : (
             <button
               onClick={() => fileRef.current?.click()}
-              className="press flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-gold/40 py-4 text-sm text-gold active:bg-gold/10"
+              className="press flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-accent/40 py-4 text-sm text-accent active:bg-accent/10"
             >
               <Camera size={18} /> Prendre la machine en photo
             </button>

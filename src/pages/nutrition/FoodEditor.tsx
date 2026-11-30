@@ -25,7 +25,7 @@ function PhotoSlot({ label, value, onChange, hint }: { label: string; value?: st
   const input = useRef<HTMLInputElement>(null)
   return (
     <div>
-      <div className="mb-1 text-xs font-medium text-silver">{label}</div>
+      <div className="mb-1 text-xs font-medium text-muted">{label}</div>
       <div
         onClick={() => !value && input.current?.click()}
         className={cn(
@@ -41,8 +41,8 @@ function PhotoSlot({ label, value, onChange, hint }: { label: string; value?: st
             </button>
           </>
         ) : (
-          <div className="flex flex-col items-center gap-1 px-2 text-center text-xs text-silver">
-            <Camera size={26} className="text-gold" />
+          <div className="flex flex-col items-center gap-1 px-2 text-center text-xs text-muted">
+            <Camera size={26} className="text-accent" />
             {hint}
           </div>
         )}
@@ -190,16 +190,16 @@ export default function FoodEditor() {
             </>
           ) : (
             <>
-              <ScanText size={18} className="text-gold" /> Lire les valeurs sur la photo
+              <ScanText size={18} className="text-accent" /> Lire les valeurs sur la photo
             </>
           )}
         </Button>
       )}
-      {ocrMsg && <p className="mt-2 text-sm text-ivory-dim">{ocrMsg}</p>}
+      {ocrMsg && <p className="mt-2 text-sm text-fg-soft">{ocrMsg}</p>}
       {ocrText && (
-        <details className="mt-2 text-xs text-silver">
+        <details className="mt-2 text-xs text-muted">
           <summary className="cursor-pointer">Texte reconnu</summary>
-          <pre className="mt-1 max-h-40 overflow-auto rounded-lg bg-ink p-2 whitespace-pre-wrap">{ocrText}</pre>
+          <pre className="mt-1 max-h-40 overflow-auto rounded-lg bg-canvas p-2 whitespace-pre-wrap">{ocrText}</pre>
         </details>
       )}
 
@@ -247,25 +247,25 @@ export default function FoodEditor() {
               />
             </div>
           ) : (
-            <span className="text-xs text-silver">pour 100 {food.unit}</span>
+            <span className="text-xs text-muted">pour 100 {food.unit}</span>
           )}
         </div>
         <div className="space-y-2">
           {FIELDS.map((f) => (
             <div key={f.key} className="flex items-center gap-3">
-              <span className={cn('flex-1 text-sm', f.indent ? 'pl-4 text-silver' : 'font-medium')}>{f.label}</span>
+              <span className={cn('flex-1 text-sm', f.indent ? 'pl-4 text-muted' : 'font-medium')}>{f.label}</span>
               <div className="w-28 shrink-0">
                 <NumberInput
                   value={getVal(f.key)}
                   onChange={(v) => setVal(f.key, v)}
                   placeholder={f.key === 'kcal' && computedKcal ? String(computedKcal) : '0'}
-                  className={cn('py-2 text-right', filled.has(f.key) && ocrMsg && 'border-gold/50')}
+                  className={cn('py-2 text-right', filled.has(f.key) && ocrMsg && 'border-accent/50')}
                 />
               </div>
             </div>
           ))}
         </div>
-        <p className="mt-3 text-xs text-silver">Sel, pas sodium : si l'emballage n'indique que le sodium, multiplie-le par 2,5 (ex. 0,4 g de sodium = 1 g de sel).</p>
+        <p className="mt-3 text-xs text-muted">Sel, pas sodium : si l'emballage n'indique que le sodium, multiplie-le par 2,5 (ex. 0,4 g de sodium = 1 g de sel).</p>
         {food.per100.kcal > 0 && issues.length > 0 && (
           <div className="mt-2 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-warn">
             <div className="font-semibold">Valeurs à vérifier :</div>

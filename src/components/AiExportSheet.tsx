@@ -90,7 +90,7 @@ export function AiExportSheet({ workout, onClose }: { workout?: Workout; onClose
   return (
     <Sheet open onClose={onClose} title="Analyser avec une IA">
       <div className="space-y-3">
-        <p className="text-sm text-silver">
+        <p className="text-sm text-muted">
           Tes séances sont mises en texte (exercices, séries, charges, RPE, 1RM estimé, résumé par muscle) avec ton profil, pour une analyse par Claude, ChatGPT ou un autre
           assistant. Rien n'est envoyé tant que tu ne partages pas.
         </p>
@@ -112,14 +112,14 @@ export function AiExportSheet({ workout, onClose }: { workout?: Workout; onClose
           label="Ajouter la consigne d'analyse"
           hint="Demande une analyse façon coach : progression, équilibre, récupération, ajustements."
         />
-        <details className="rounded-xl border border-line/70 bg-ink/60 text-xs">
-          <summary className="cursor-pointer px-3 py-2.5 text-silver">
+        <details className="rounded-xl bg-raised text-xs">
+          <summary className="cursor-pointer px-3 py-2.5 text-muted">
             Aperçu · {count} séance{count > 1 ? 's' : ''} ({label}) · {formatNumber(text.length, 0)} caractères
           </summary>
-          <pre className="max-h-64 overflow-auto px-3 pb-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-ivory-dim">{text}</pre>
+          <pre className="max-h-64 overflow-auto px-3 pb-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-fg-soft">{text}</pre>
         </details>
         {count === 0 ? (
-          <p className="text-sm text-silver">Aucune séance sur cette période.</p>
+          <p className="text-sm text-muted">Aucune séance sur cette période.</p>
         ) : (
           <>
             <div className="grid grid-cols-2 gap-2">
@@ -136,7 +136,7 @@ export function AiExportSheet({ workout, onClose }: { workout?: Workout; onClose
                 <Share2 size={18} /> Partager
               </Button>
             </div>
-            {done && <p className="text-xs text-silver">{done}</p>}
+            {done && <p className="text-xs text-muted">{done}</p>}
           </>
         )}
       </div>

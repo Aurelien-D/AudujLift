@@ -71,9 +71,8 @@ export function ShareRoutineSheet({ routine, onClose }: { routine: Routine; onCl
   return (
     <Sheet open onClose={onClose} title={`Partager « ${routine.name} »`}>
       <div className="space-y-3 text-sm">
-        <p className="text-silver">
-          Ton ami reçoit un lien : il l'ouvre et ajoute la routine en un geste. Les exercices et le nombre de séries/reps sont partagés,{' '}
-          <b className="text-ivory">pas tes charges</b>.
+        <p className="text-muted">
+          Ton ami reçoit un lien : il l'ouvre et ajoute la routine en un geste. Les exercices et le nombre de séries/reps sont partagés, <b className="text-fg">pas tes charges</b>.
         </p>
         <Field label="Ton prénom (affiché chez ton ami)">
           <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="Ton prénom" className={inputClass} />
@@ -95,7 +94,7 @@ export function ShareRoutineSheet({ routine, onClose }: { routine: Routine; onCl
         </Button>
         <div className="grid grid-cols-2 gap-2">
           <Button variant="secondary" disabled={!url} onClick={copy}>
-            {copied ? <Check size={18} className="text-gold" /> : <Copy size={18} />} {copied ? 'Copié' : 'Copier le lien'}
+            {copied ? <Check size={18} className="text-accent" /> : <Copy size={18} />} {copied ? 'Copié' : 'Copier le lien'}
           </Button>
           <Button variant="secondary" disabled={!url} onClick={showQr}>
             <QrCode size={18} /> QR code

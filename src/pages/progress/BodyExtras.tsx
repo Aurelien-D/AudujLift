@@ -57,7 +57,7 @@ export function Measurements() {
       </SectionTitle>
       {shown.length === 0 ? (
         <Card>
-          <EmptyState icon={<Ruler size={36} className="text-gold/70" />} title="Aucune mensuration">
+          <EmptyState icon={<Ruler size={36} className="text-accent/70" />} title="Aucune mensuration">
             Le tour de taille ou de bras révèle souvent la progression mieux que la balance.
           </EmptyState>
         </Card>
@@ -70,15 +70,15 @@ export function Measurements() {
                 <button
                   key={m.key}
                   onClick={() => setChart(m.key)}
-                  className={cn('press rounded-xl border p-2 text-left', chart === m.key ? 'border-gold/50 bg-gold/8' : 'border-line/70 bg-raised/40')}
+                  className={cn('press rounded-xl border p-2 text-left', chart === m.key ? 'border-accent/50 bg-accent/8' : 'border-line/70 bg-raised/40')}
                 >
-                  <div className="truncate text-[11px] text-silver">{m.label}</div>
-                  <div className="font-display text-lg font-semibold text-ivory">
+                  <div className="truncate text-[11px] text-muted">{m.label}</div>
+                  <div className="font-display text-lg font-semibold text-fg">
                     {formatNumber(v.value)}
-                    <span className="ml-0.5 text-xs font-normal text-silver">{m.unit}</span>
+                    <span className="ml-0.5 text-xs font-normal text-muted">{m.unit}</span>
                   </div>
                   {v.delta != null && v.delta !== 0 && (
-                    <div className="text-[11px] text-silver">
+                    <div className="text-[11px] text-muted">
                       {v.delta > 0 ? '+' : '−'}
                       {formatNumber(Math.abs(v.delta))} {m.unit}
                     </div>
@@ -112,13 +112,7 @@ function MeasurementForm({ last, onClose }: { last?: Measurement; onClose: () =>
     <Sheet open onClose={onClose} title="Nouvelles mensurations">
       <div className="space-y-3">
         <Field label="Date">
-          <input
-            type="date"
-            value={date}
-            max={toISODate()}
-            onChange={(e) => e.target.value && setDate(e.target.value)}
-            className="h-12 w-full rounded-xl border border-line bg-ink px-3 text-ivory"
-          />
+          <input type="date" value={date} max={toISODate()} onChange={(e) => e.target.value && setDate(e.target.value)} className="h-12 w-full rounded-xl bg-raised px-3 text-fg" />
         </Field>
         <div className="grid grid-cols-2 gap-2">
           {MEASURES.map((m) => (
@@ -131,7 +125,7 @@ function MeasurementForm({ last, onClose }: { last?: Measurement; onClose: () =>
             </Field>
           ))}
         </div>
-        <p className="text-xs text-silver">Mesure au même moment de la journée (idéalement le matin), ruban à plat, sans serrer.</p>
+        <p className="text-xs text-muted">Mesure au même moment de la journée (idéalement le matin), ruban à plat, sans serrer.</p>
         <Button variant="primary" size="lg" className="w-full" disabled={!filled} onClick={save}>
           Enregistrer
         </Button>
@@ -185,12 +179,12 @@ export function ProgressPhotos() {
       </SectionTitle>
       <Card className="p-3">
         <Tabs value={pose} onChange={setPose} tabs={(Object.keys(POSE_LABELS) as ProgressPhoto['pose'][]).map((value) => ({ value, label: POSE_LABELS[value] }))} />
-        {compare && <p className="mt-2 text-xs text-gold-pale">Choisis deux photos à comparer ({compare.length}/2).</p>}
+        {compare && <p className="mt-2 text-xs text-accent-soft">Choisis deux photos à comparer ({compare.length}/2).</p>}
         <div className="mt-3 grid grid-cols-3 gap-2">
           <button
             onClick={() => fileRef.current?.click()}
             disabled={busy}
-            className="press flex aspect-[3/4] flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-gold/40 text-xs text-gold active:bg-gold/10"
+            className="press flex aspect-[3/4] flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-accent/40 text-xs text-accent active:bg-accent/10"
           >
             <Camera size={22} />
             {busy ? 'Ajout…' : 'Ajouter'}
@@ -199,16 +193,16 @@ export function ProgressPhotos() {
             <button
               key={p.id}
               onClick={() => pickForCompare(p)}
-              className={cn('press relative aspect-[3/4] overflow-hidden rounded-xl border', compare?.includes(p.id) ? 'border-gold ring-2 ring-gold/50' : 'border-line/70')}
+              className={cn('press relative aspect-[3/4] overflow-hidden rounded-xl border', compare?.includes(p.id) ? 'border-accent ring-2 ring-accent/50' : 'border-line/70')}
             >
               <img src={p.dataUrl} alt={`${POSE_LABELS[p.pose]} du ${formatShortDate(fromISODate(p.date))}`} className="size-full object-cover" loading="lazy" />
-              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/90 to-transparent px-1.5 pt-4 pb-1 text-left text-[11px] text-ivory">
+              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-canvas/90 to-transparent px-1.5 pt-4 pb-1 text-left text-[11px] text-fg">
                 {formatShortDate(fromISODate(p.date))}
               </span>
             </button>
           ))}
         </div>
-        <p className="mt-3 text-xs text-silver-dim">Les photos restent sur ton téléphone. Même lumière, même distance, même pose : la comparaison n'en sera que plus parlante.</p>
+        <p className="mt-3 text-xs text-faint">Les photos restent sur ton téléphone. Même lumière, même distance, même pose : la comparaison n'en sera que plus parlante.</p>
         <input
           ref={fileRef}
           type="file"
@@ -238,7 +232,7 @@ export function ProgressPhotos() {
                   await db.photos.update(viewing.id, { date: e.target.value })
                   setViewing({ ...viewing, date: e.target.value })
                 }}
-                className="h-11 flex-1 rounded-xl border border-line bg-ink px-3 text-ivory"
+                className="h-11 flex-1 rounded-xl bg-raised px-3 text-fg"
               />
               <IconButton
                 aria-label="Supprimer la photo"
@@ -263,7 +257,7 @@ export function ProgressPhotos() {
               <figure key={p.id}>
                 <img src={p.dataUrl} alt="" className="aspect-[3/4] w-full rounded-xl object-cover" />
                 <figcaption className="mt-1.5 text-center text-sm">
-                  <span className={i ? 'text-gold' : 'text-silver'}>{i ? 'Après' : 'Avant'}</span> · {formatShortDate(fromISODate(p.date))}
+                  <span className={i ? 'text-accent' : 'text-muted'}>{i ? 'Après' : 'Avant'}</span> · {formatShortDate(fromISODate(p.date))}
                 </figcaption>
               </figure>
             ))}

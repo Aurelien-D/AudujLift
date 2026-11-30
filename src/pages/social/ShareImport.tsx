@@ -1,7 +1,6 @@
 import { Copy, Download, Info } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { SolarSigil } from '../../components/SolarSigil'
 import { Button, Card, EmptyState, Page } from '../../components/ui'
 import { formatSet } from '../../components/workout-parts'
 import { db } from '../../lib/db'
@@ -67,10 +66,9 @@ export default function ShareImport() {
   return (
     <Page back="/" title="Routine partagée">
       <Card glow className="relative overflow-hidden">
-        <SolarSigil size={110} className="pointer-events-none absolute -top-6 -right-6 text-gold/[0.07]" />
-        <div className="label text-gold">{payload.from} te partage</div>
+        <div className="label text-accent">{payload.from} te partage</div>
         <h2 className="mt-1 text-2xl font-semibold">{payload.routine.name}</h2>
-        <p className="mt-1 text-sm text-silver">
+        <p className="mt-1 text-sm text-muted">
           {payload.routine.exercises.length} exercices · {sets} séries
         </p>
       </Card>
@@ -80,8 +78,8 @@ export default function ShareImport() {
           <div className="flex gap-3 text-sm">
             <Info size={18} className="mt-0.5 shrink-0 text-warn" />
             <div>
-              <p className="text-ivory">Tu as ouvert le lien dans le navigateur.</p>
-              <p className="mt-1 text-silver">
+              <p className="text-fg">Tu as ouvert le lien dans le navigateur.</p>
+              <p className="mt-1 text-muted">
                 Si AudujLift est installée sur ton écran d'accueil, copie le lien puis ouvre l'appli → <b>Séances → Amis → Coller le lien</b> : sur iPhone, le navigateur et l'appli
                 installée ne partagent pas leurs données.
               </p>
@@ -105,10 +103,10 @@ export default function ShareImport() {
         {payload.routine.exercises.map((e, i) => (
           <div key={i} className="px-4 py-2.5">
             <div className="font-medium">{e.exercise.name}</div>
-            <div className="text-xs text-silver">
+            <div className="text-xs text-muted">
               {MUSCLE_LABELS[e.exercise.muscle] ?? ''} · {e.sets.length} × {e.sets.map((s) => formatSet(s, e.exercise.kind).replace(/^0 kg × /, '')).join(', ')}
             </div>
-            {e.notes && <div className="mt-0.5 text-xs text-gold-pale/80">{e.notes}</div>}
+            {e.notes && <div className="mt-0.5 text-xs text-accent-soft/80">{e.notes}</div>}
           </div>
         ))}
       </Card>
@@ -116,7 +114,7 @@ export default function ShareImport() {
       <Button variant="primary" size="lg" className="mt-4 w-full" disabled={busy} onClick={importIt}>
         <Download size={18} /> Ajouter à mes routines
       </Button>
-      <p className="mt-2 text-center text-xs text-silver-dim">Ajoutée au profil « {activeProfile().name} ». Les charges se rempliront avec ton propre historique.</p>
+      <p className="mt-2 text-center text-xs text-faint">Ajoutée au profil « {activeProfile().name} ». Les charges se rempliront avec ton propre historique.</p>
     </Page>
   )
 }

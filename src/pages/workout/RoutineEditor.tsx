@@ -115,7 +115,7 @@ export default function RoutineEditor() {
 
       {routine.exercises.length > 1 && (
         <div className="mt-4 -mb-1 flex items-center justify-between px-1">
-          <span className="text-xs text-silver">{routine.exercises.length} exercices</span>
+          <span className="text-xs text-muted">{routine.exercises.length} exercices</span>
           <Button variant="ghost" size="sm" onClick={() => setReordering(true)}>
             <ArrowUpDown size={16} /> Réorganiser
           </Button>
@@ -137,7 +137,7 @@ export default function RoutineEditor() {
                   </div>
                 )}
                 <div className="flex items-center gap-2">
-                  <h3 className="line-clamp-2 min-w-0 flex-1 leading-snug font-semibold text-gold-pale">{ex?.name ?? 'Exercice supprimé'}</h3>
+                  <h3 className="line-clamp-2 min-w-0 flex-1 leading-snug font-semibold text-accent-soft">{ex?.name ?? 'Exercice supprimé'}</h3>
                   <IconButton aria-label="Options" onClick={() => setMenu(re.uid)}>
                     <MoreVertical size={18} />
                   </IconButton>
@@ -149,10 +149,10 @@ export default function RoutineEditor() {
                   value={re.notes ?? ''}
                   onChange={(e) => updateEx(re.uid, (x) => ({ ...x, notes: e.target.value || undefined }))}
                   placeholder="Note (tempo, réglage…)"
-                  className="mt-2 w-full bg-transparent text-sm text-silver outline-none placeholder:text-silver-dim"
+                  className="mt-2 w-full bg-transparent text-sm text-muted outline-none placeholder:text-faint"
                 />
               </div>
-              <div className="mt-2 grid grid-cols-[2.5rem_1fr_1fr] gap-2 px-1 text-[11px] font-semibold tracking-wide text-silver uppercase">
+              <div className="mt-2 grid grid-cols-[2.5rem_1fr_1fr] gap-2 px-1 text-[11px] font-semibold tracking-wide text-muted uppercase">
                 <span className="text-center">Série</span>
                 <span className="text-center">{cols[0].label} (cible)</span>
                 <span className="text-center">{cols[1].label}</span>

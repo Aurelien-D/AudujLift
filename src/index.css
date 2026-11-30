@@ -30,7 +30,8 @@
   --color-fat: #8fc4a6;
 
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Space Grotesk Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Les chiffres des titres et des statistiques sont rendus en Inter (voir « Auduj Digits » plus bas) */
+  --font-display: 'Auduj Digits', 'Space Grotesk Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 
   --ease-solar: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -38,6 +39,17 @@
 :root {
   color-scheme: dark;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Chiffres lisibles : dans la police de titre, les chiffres (et la virgule, le point, l'espace fine) viennent
+   d'Inter — le « 1 » de Space Grotesk, avec son empattement, se lisait mal dans « 1 h 07 » ou « 11 ». */
+@font-face {
+  font-family: 'Auduj Digits';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0030-0039, U+002C, U+002E, U+202F, U+00A0;
 }
 
 html,
@@ -203,7 +215,52 @@ input[type='number'] {
   }
 }
 
+/* Arrivée d'un écran, façon iOS : un écran plus profond glisse depuis la droite ; un retour ou un changement
+   d'onglet apparaît en fondu (le geste de retour d'iOS anime déjà le reste). */
+@keyframes push-in {
+  from {
+    transform: translateX(28px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
 @layer components {
+  /* Le glissement d'arrivée ne doit jamais faire défiler la page de côté */
+  [data-nav] {
+    overflow-x: clip;
+  }
+  [data-nav='push'] .animate-page {
+    animation: push-in 0.34s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+  [data-nav='pop'] .animate-page,
+  [data-nav='tab'] .animate-page {
+    animation: fade-in 0.16s ease-out both;
+  }
+
+  /* Liste groupée façon iOS : un seul bloc arrondi, lignes séparées par un filet qui démarre après la vignette */
+  .list-rows {
+    overflow: hidden;
+    border-radius: 18px;
+    border: 1px solid color-mix(in oklab, var(--color-line) 70%, transparent);
+    background: var(--color-surface);
+  }
+  .list-rows > * {
+    position: relative;
+  }
+  .list-rows > * + *::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: var(--sep-inset, 1rem);
+    height: 1px;
+    background: color-mix(in oklab, var(--color-line) 60%, transparent);
+  }
+
   .animate-rank {
     animation: rank-in 0.55s var(--ease-solar) both;
   }

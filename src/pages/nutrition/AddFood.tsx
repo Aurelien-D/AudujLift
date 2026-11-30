@@ -3,7 +3,7 @@ import { AlertTriangle, ChefHat, Loader2, Package, PenLine, ScanBarcode, Search,
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { BarcodeScanner } from '../../components/BarcodeScanner'
-import { Button, Chip, EmptyState, Field, IconButton, inputClass, MacroLine, NumberInput, Page, SectionTitle, Sheet, Tabs } from '../../components/ui'
+import { Button, Chip, EmptyState, Field, IconButton, inputClass, List, MacroLine, NumberInput, Page, SectionTitle, Sheet, Tabs } from '../../components/ui'
 import { db } from '../../lib/db'
 import { ensureFood, logSavedMeal, lookupBarcode } from '../../lib/foods'
 import { addToShopping } from '../../lib/shopping'
@@ -35,7 +35,7 @@ export function FoodRow({ food, onClick }: { food: Food; onClick: () => void }) 
   const [broken, setBroken] = useState(false)
   const img = broken ? undefined : food.imageUrl || food.photos?.find(Boolean)
   return (
-    <button onClick={onClick} className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left active:bg-raised">
+    <button onClick={onClick} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left active:bg-raised">
       <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-raised">
         {img ? (
           <img src={img} alt="" loading="lazy" onError={() => setBroken(true)} className="size-full object-cover" />
@@ -232,23 +232,31 @@ export default function AddFood() {
           {local.length > 0 && (
             <>
               <SectionTitle>Mes aliments</SectionTitle>
-              {local.map((f) => (
-                <FoodRow key={f.id} food={f} onClick={() => openFood(f)} />
-              ))}
+              <List inset="4.5rem">
+                {local.map((f) => (
+                  <FoodRow key={f.id} food={f} onClick={() => openFood(f)} />
+                ))}
+              </List>
             </>
           )}
           {genericShown.length > 0 && (
             <>
               <SectionTitle>Aliments génériques · Ciqual</SectionTitle>
-              {genericShown.map((f) => (
-                <FoodRow key={f.id} food={f} onClick={() => openFood(f)} />
-              ))}
+              <List inset="4.5rem">
+                {genericShown.map((f) => (
+                  <FoodRow key={f.id} food={f} onClick={() => openFood(f)} />
+                ))}
+              </List>
             </>
           )}
           <SectionTitle action={remote.loading && <Loader2 size={16} className="animate-spin text-silver" />}>Produits de marque</SectionTitle>
-          {brands.map((f) => (
-            <FoodRow key={f.barcode ?? f.id} food={f} onClick={() => openFood(f)} />
-          ))}
+          {brands.length > 0 && (
+            <List inset="4.5rem">
+              {brands.map((f) => (
+                <FoodRow key={f.barcode ?? f.id} food={f} onClick={() => openFood(f)} />
+              ))}
+            </List>
+          )}
           {remote.error && (
             <div className="mt-2 flex items-center gap-3 rounded-xl bg-raised/60 p-3 text-sm text-ivory-dim">
               <span className="flex-1">
@@ -313,9 +321,13 @@ export default function AddFood() {
                   Nouvelle recette (ingrédients pesés, portions)
                 </button>
               )}
-              {local.map((f) => (
-                <FoodRow key={f.id} food={f} onClick={() => openFood(f)} />
-              ))}
+              {local.length > 0 && (
+                <List inset="4.5rem" className="mt-2">
+                  {local.map((f) => (
+                    <FoodRow key={f.id} food={f} onClick={() => openFood(f)} />
+                  ))}
+                </List>
+              )}
               {foods && local.length === 0 && (
                 <div className="mt-3">
                   <EmptyState title={tab === 'recent' ? 'Aucun aliment récent' : tab === 'favorites' ? 'Aucun favori' : 'Aucun aliment créé'}>

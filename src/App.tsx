@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { ActiveWorkoutBar } from './components/ActiveWorkoutBar'
 import { BottomNav } from './components/BottomNav'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -30,6 +30,8 @@ const RoutineEditor = lazy(() => import('./pages/workout/RoutineEditor'))
 const WorkoutDetail = lazy(() => import('./pages/workout/WorkoutDetail'))
 const Workouts = lazy(() => import('./pages/workout/Workouts'))
 
+const TABS = ['/', '/workouts', '/nutrition', '/progress', '/profile']
+
 function ScrollToTop() {
   const { pathname } = useLocation()
   useEffect(() => {
@@ -41,8 +43,11 @@ function ScrollToTop() {
 function Shell() {
   const { pathname } = useLocation()
   const inWorkout = pathname.startsWith('/workout/active')
+  // Sens de la navigation, pour l'animation d'arrivée : écran plus profond, retour, ou changement d'onglet
+  const navType = useNavigationType()
+  const nav = navType === 'POP' ? 'pop' : navType === 'REPLACE' || TABS.includes(pathname) ? 'tab' : 'push'
   return (
-    <>
+    <div data-nav={nav}>
       <ScrollToTop />
       <ErrorBoundary key={pathname}>
         <Suspense fallback={null}>
@@ -79,7 +84,7 @@ function Shell() {
       {!inWorkout && pathname !== '/' && <ActiveWorkoutBar />}
       <RestTimerBar raised={!inWorkout} aboveWorkoutBar={!inWorkout && pathname !== '/'} />
       {!inWorkout && <BottomNav />}
-    </>
+    </div>
   )
 }
 

@@ -53,7 +53,7 @@ export function MuscleChips({ value, onChange }: { value: MuscleGroup | 'all'; o
 
 export function ExerciseRow({ exercise, selected, onClick, right }: { exercise: Exercise; selected?: boolean; onClick: () => void; right?: React.ReactNode }) {
   return (
-    <button onClick={onClick} className={cn('flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition active:bg-raised', selected && 'bg-gold/10')}>
+    <button onClick={onClick} className={cn('flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition active:bg-raised', selected && 'bg-gold/10')}>
       <ExerciseThumb exercise={exercise} selected={selected} />
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">{exercise.name}</div>

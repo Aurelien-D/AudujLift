@@ -23,10 +23,26 @@ export function Page({
   className?: string
 }) {
   const navigate = useNavigate()
+  // Écrans principaux (sans retour) : grand titre façon iOS, qui passe dans la barre quand il défile dessous
+  const large = !back && typeof title === 'string'
+  const [collapsed, setCollapsed] = useState(false)
+  const header = useRef<HTMLElement>(null)
+  const bigTitle = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    const el = bigTitle.current
+    if (!large || !el) return
+    const io = new IntersectionObserver(([e]) => setCollapsed(!e.isIntersecting), { rootMargin: `-${header.current?.offsetHeight ?? 56}px 0px 0px 0px` })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [large])
+  const solid = !large || collapsed
   return (
     <div className="min-h-dvh">
       {(title || back || actions) && (
-        <header className="pt-safe sticky top-0 z-30 border-b border-line/60 bg-ink/85 backdrop-blur-xl">
+        <header
+          ref={header}
+          className={cn('pt-safe sticky top-0 z-30 border-b transition-colors duration-200', solid ? 'border-line/60 bg-ink/85 backdrop-blur-xl' : 'border-transparent bg-ink')}
+        >
           <div className="mx-auto flex h-14 max-w-xl items-center gap-2 px-4">
             {back && (
               <button
@@ -37,15 +53,31 @@ export function Page({
                 <ChevronLeft size={24} strokeWidth={1.75} />
               </button>
             )}
-            <div className="min-w-0 flex-1">
-              <h1 className="truncate text-[19px] font-semibold">{title}</h1>
-              {subtitle && <p className="-mt-0.5 truncate text-xs text-silver">{subtitle}</p>}
-            </div>
+            {large ? (
+              <div
+                aria-hidden
+                className={cn('font-display min-w-0 flex-1 truncate text-[17px] font-semibold transition-opacity duration-200', collapsed ? 'opacity-100' : 'opacity-0')}
+              >
+                {title}
+              </div>
+            ) : (
+              <div className="min-w-0 flex-1">
+                <h1 className="truncate text-[19px] font-semibold">{title}</h1>
+                {subtitle && <p className="-mt-0.5 truncate text-xs text-silver">{subtitle}</p>}
+              </div>
+            )}
             {actions && <div className="flex items-center gap-1">{actions}</div>}
           </div>
         </header>
       )}
-      <main className={cn('animate-page mx-auto max-w-xl px-4 pt-4 pb-36', className)}>{children}</main>
+      <main className={cn('animate-page mx-auto max-w-xl px-4 pb-36', large ? 'pt-0' : 'pt-4', className)}>
+        {large && (
+          <h1 ref={bigTitle} className="mb-4 text-[32px] leading-tight font-bold tracking-tight">
+            {title}
+          </h1>
+        )}
+        {children}
+      </main>
     </div>
   )
 }
@@ -92,6 +124,15 @@ export function IconButton({ className, ...props }: ButtonHTMLAttributes<HTMLBut
 }
 
 // ---------- Conteneurs ----------
+
+/** Liste groupée façon iOS : lignes dans un seul bloc, séparées par un filet aligné sur le texte (`inset`). */
+export function List({ children, inset = '1rem', className }: { children: ReactNode; inset?: string; className?: string }) {
+  return (
+    <div className={cn('list-rows', className)} style={{ '--sep-inset': inset } as React.CSSProperties}>
+      {children}
+    </div>
+  )
+}
 
 export function Card({ children, className, onClick, glow }: { children: ReactNode; className?: string; onClick?: () => void; glow?: boolean }) {
   return (

@@ -188,6 +188,7 @@ export default function BodyAnalysisPage() {
           heightCm: settings.heightCm,
           weight,
           goal: settings.goal,
+          physiqueGoal: settings.physiqueGoal,
           previous: prev && { date: prev.date, bodyFatLow: prev.bodyFatLow, bodyFatHigh: prev.bodyFatHigh, weight: prev.weight, summary: prev.summary, areas: prev.areas },
         },
         key,

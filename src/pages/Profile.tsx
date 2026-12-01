@@ -128,6 +128,15 @@ export default function Profile() {
         <Field label="Objectif">
           <Select value={s.goal} onChange={(goal) => patch({ goal })} options={Object.entries(GOAL_LABELS).map(([value, g]) => ({ value: value as Goal, label: g.label }))} />
         </Field>
+        <Field label="Physique visé (facultatif)" hint="Décris-le librement : l'IA en tient compte dans l'analyse de ton physique.">
+          <input
+            value={s.physiqueGoal ?? ''}
+            onChange={(e) => patch({ physiqueGoal: e.target.value })}
+            maxLength={160}
+            placeholder="ex. Henry Cavill dans Man of Steel"
+            className={inputClass}
+          />
+        </Field>
         <Button variant="outline" className="w-full" onClick={compute}>
           <Calculator size={18} className="text-accent" /> Calculer mes besoins
         </Button>

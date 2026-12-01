@@ -17,7 +17,7 @@ export default defineConfig({
       manifest: {
         name: 'AudujLift',
         short_name: 'AudujLift',
-        description: 'Dark Solar Performance — musculation & nutrition',
+        description: 'Musculation & nutrition',
         lang: 'fr',
         theme_color: '#000000',
         background_color: '#000000',

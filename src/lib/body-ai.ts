@@ -15,6 +15,8 @@ export interface BodyContext {
   heightCm?: number
   weight?: number
   goal?: Goal
+  /** Physique visé, décrit librement par l'utilisateur */
+  physiqueGoal?: string
   /** Résumé de l'analyse précédente, pour décrire l'évolution */
   previous?: { date: string; bodyFatLow: number; bodyFatHigh: number; weight?: number; summary: string; areas: BodyAreaNote[] }
   /** Données de l'appli (séances, rangs, alimentation, mensurations) : voir coach-context.ts */
@@ -62,6 +64,7 @@ const SYSTEM = `Tu es préparateur physique. L'utilisateur d'une appli français
 - improvements : 2 à 4 zones à travailler en priorité, pour l'équilibre du physique.
 - posture : ce que les photos laissent voir de la posture et de la symétrie (épaules, bassin, différence gauche/droite), ou « Rien de notable ». Ne pose aucun diagnostic.
 - advice : 3 à 5 conseils d'entraînement ou de nutrition concrets, adaptés à son objectif. Si les données de son appli sont jointes (séances récentes, niveau de force, alimentation, mensurations), appuie chaque conseil dessus et chiffre-le : séries par semaine d'un muscle en retard, exercice précis à ajouter ou à renforcer, écart entre ses apports moyens et ses objectifs. Relie ce que tu vois sur les photos à ce que montrent ces données (un muscle peu développé et peu travaillé, par exemple). N'invente aucune donnée absente.
+- Si l'utilisateur indique un physique visé (une silhouette, un acteur, un athlète), sers-t'en comme cap : dis dans summary où il en est par rapport à ce type de physique (gabarit, masse musculaire, taux de gras), oriente improvements et advice vers ce qui l'en rapproche le plus, et reste réaliste sur le temps nécessaire et sur ce qui dépend de la morphologie.
 - progress : si une analyse précédente est fournie, 1 à 3 phrases sur l'évolution depuis ; sinon chaîne vide.
 - note : ce qui limite la fiabilité (lumière, vêtements, angle, une seule vue…), ou chaîne vide.
 
@@ -79,6 +82,8 @@ export function bodyPrompt(ctx: BodyContext): string {
     ctx.goal ? `objectif : ${GOAL_TEXT[ctx.goal] ?? ctx.goal}` : '',
   ].filter(Boolean)
   const lines = [`Profil : ${who.join(', ')}.`]
+  const target = ctx.physiqueGoal?.replace(/\s+/g, ' ').trim()
+  if (target) lines.push(`Physique que je vise : ${target}.`)
   const p = ctx.previous
   if (p) {
     lines.push(

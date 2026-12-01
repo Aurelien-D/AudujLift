@@ -302,6 +302,8 @@ export interface Settings {
   heightCm: number
   activity: Activity
   goal: Goal
+  /** Physique visé, décrit librement (« Henry Cavill dans Man of Steel ») : transmis à l'IA lors des analyses */
+  physiqueGoal?: string
   goals: { kcal: number; protein: number; carbs: number; fat: number; waterMl: number }
   defaultRestSec: number
   weeklyWorkoutGoal: number

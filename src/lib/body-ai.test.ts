@@ -50,9 +50,11 @@ describe('bodyPrompt', () => {
       heightCm: 180,
       weight: 82.5,
       goal: 'bulk',
+      physiqueGoal: '  Henry Cavill\n dans Man of Steel ',
       previous: { date: '2026-10-01', bodyFatLow: 16, bodyFatHigh: 19, weight: 81, summary: 'Début de prise de masse.', areas: [{ area: 'Dos', score: 3, comment: '' }] },
     })
     expect(p).toContain('Homme, 31 ans, 180 cm, 82,5 kg, objectif : prendre du muscle.')
+    expect(p).toContain('Physique que je vise : Henry Cavill dans Man of Steel.')
     expect(p).toContain('16–19 %, 81 kg')
     expect(p).toContain('Dos 3/5')
   })

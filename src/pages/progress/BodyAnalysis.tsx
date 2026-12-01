@@ -2,10 +2,12 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Camera, ChevronRight, ImagePlus, Sparkles, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { SolarSigil } from '../../components/SolarSigil'
-import { Button, Card, List, Page, SectionTitle, Sheet } from '../../components/ui'
+import { Button, Card, List, Page, SectionTitle, Sheet, Toggle } from '../../components/ui'
 import { analyzeBody, POSE_CAPTION } from '../../lib/body-ai'
+import { coachContext } from '../../lib/coach-context'
 import { db } from '../../lib/db'
 import { useLatestBodyweight, useSettings } from '../../lib/hooks'
+import { goalsForDay } from '../../lib/nutrition'
 import { compressImage } from '../../lib/image'
 import { aiKey } from '../../lib/plate-ai'
 import { ageFromBirthYear } from '../../lib/stats'
@@ -119,6 +121,7 @@ export default function BodyAnalysisPage() {
   const [needKey, setNeedKey] = useState(false)
   const [result, setResult] = useState<BodyAnalysis | null>(null)
   const [viewing, setViewing] = useState<BodyAnalysis | null>(null)
+  const [withData, setWithData] = useState(true)
   const [target, setTarget] = useState<ProgressPhoto['pose']>('front')
   const camera = useRef<HTMLInputElement>(null)
   const gallery = useRef<HTMLInputElement>(null)
@@ -162,11 +165,26 @@ export default function BodyAnalysisPage() {
     const c = (ctrl.current = new AbortController())
     try {
       const prev = history?.[0]
+      const age = ageFromBirthYear(settings.birthYear)
+      // Séances, rangs, alimentation et mensurations : pour des conseils fondés sur ce que tu fais vraiment
+      const appData = withData
+        ? coachContext({
+            workouts: await db.workouts.toArray(),
+            exercises: await db.exercises.toArray(),
+            profile: { sex: settings.sex, age, heightCm: settings.heightCm, bodyweight: weight, goal: settings.goal, weeklyGoal: settings.weeklyWorkoutGoal },
+            body: weight ? { sex: settings.sex, bodyweight: weight, heightCm: settings.heightCm, age } : null,
+            entries: await db.entries.toArray(),
+            goals: goalsForDay(settings, true),
+            bodyweights: await db.bodyweights.toArray(),
+            measurements: await db.measurements.toArray(),
+          })
+        : undefined
       const res = await analyzeBody(
         photos,
         {
           sex: settings.sex,
-          age: ageFromBirthYear(settings.birthYear),
+          age,
+          appData,
           heightCm: settings.heightCm,
           weight,
           goal: settings.goal,
@@ -302,12 +320,20 @@ export default function BodyAnalysisPage() {
             </Card>
           ) : (
             <>
+              <Card className="mt-3">
+                <Toggle
+                  checked={withData}
+                  onChange={setWithData}
+                  label="Joindre mes données de l'appli"
+                  hint="Séances du dernier mois, rangs, alimentation des 14 derniers jours, poids et mensurations : les conseils s'appuient dessus."
+                />
+              </Card>
               <Button variant="primary" size="lg" className="mt-3 w-full" disabled={!photos.length} onClick={analyze}>
                 <Sparkles size={20} /> Analyser mon physique
               </Button>
               <p className="mt-2 px-1 text-xs text-muted">
-                Tes photos sont envoyées à l'IA (Anthropic) avec ta clé d'API pour être analysées, environ 5 à 10 centimes par analyse. Elles sont enregistrées dans tes photos de
-                progression, sur ce téléphone.
+                Tes photos{withData ? ' et ces données' : ''} sont envoyées à l'IA (Anthropic) avec ta clé d'API pour être analysées, environ 5 à 15 centimes par analyse. Les
+                photos sont enregistrées dans tes photos de progression, sur ce téléphone.
               </p>
             </>
           )}

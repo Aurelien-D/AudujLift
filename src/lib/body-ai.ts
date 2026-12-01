@@ -17,6 +17,8 @@ export interface BodyContext {
   goal?: Goal
   /** Résumé de l'analyse précédente, pour décrire l'évolution */
   previous?: { date: string; bodyFatLow: number; bodyFatHigh: number; weight?: number; summary: string; areas: BodyAreaNote[] }
+  /** Données de l'appli (séances, rangs, alimentation, mensurations) : voir coach-context.ts */
+  appData?: string
 }
 
 const STR = { type: 'string' } as const
@@ -59,7 +61,7 @@ const SYSTEM = `Tu es préparateur physique. L'utilisateur d'une appli français
 - strengths : 2 à 4 points forts visibles.
 - improvements : 2 à 4 zones à travailler en priorité, pour l'équilibre du physique.
 - posture : ce que les photos laissent voir de la posture et de la symétrie (épaules, bassin, différence gauche/droite), ou « Rien de notable ». Ne pose aucun diagnostic.
-- advice : 3 à 5 conseils d'entraînement ou de nutrition concrets, adaptés à son objectif.
+- advice : 3 à 5 conseils d'entraînement ou de nutrition concrets, adaptés à son objectif. Si les données de son appli sont jointes (séances récentes, niveau de force, alimentation, mensurations), appuie chaque conseil dessus et chiffre-le : séries par semaine d'un muscle en retard, exercice précis à ajouter ou à renforcer, écart entre ses apports moyens et ses objectifs. Relie ce que tu vois sur les photos à ce que montrent ces données (un muscle peu développé et peu travaillé, par exemple). N'invente aucune donnée absente.
 - progress : si une analyse précédente est fournie, 1 à 3 phrases sur l'évolution depuis ; sinon chaîne vide.
 - note : ce qui limite la fiabilité (lumière, vêtements, angle, une seule vue…), ou chaîne vide.
 
@@ -84,6 +86,7 @@ export function bodyPrompt(ctx: BodyContext): string {
       `Notes par zone : ${p.areas.map((a) => `${a.area} ${a.score}/5`).join(', ')}.`,
     )
   }
+  if (ctx.appData) lines.push('', 'Données de mon appli de suivi :', ctx.appData, '')
   lines.push('Analyse mon physique.')
   return lines.join('\n')
 }

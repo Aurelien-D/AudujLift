@@ -1,6 +1,6 @@
 import { rankInk } from '../../lib/stats'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, Trash2 } from 'lucide-react'
+import { ChevronRight, Sparkles, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { BarsChart, TrendChart } from '../../components/charts'
@@ -120,6 +120,7 @@ function BodyTab() {
 
       <Measurements />
       <ProgressPhotos />
+      <BodyAnalysisCard />
 
       {list.length > 0 && (
         <>
@@ -412,6 +413,31 @@ function StatsTab() {
           Objectif : {settings.goals.kcal} kcal et {settings.goals.protein} g de protéines par jour.
         </p>
       )}
+    </>
+  )
+}
+
+/** Entrée vers l'analyse du physique par l'IA, avec le rappel de la dernière analyse. */
+function BodyAnalysisCard() {
+  const navigate = useNavigate()
+  const last = useLiveQuery(() => db.bodyAnalyses.orderBy('date').last(), [])
+  return (
+    <>
+      <SectionTitle>Analyse du physique</SectionTitle>
+      <Card onClick={() => navigate('/progress/body-analysis')} className="flex items-center gap-3">
+        <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent/12 text-accent">
+          <Sparkles size={22} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="font-medium">Analyser mon physique par IA</div>
+          <div className="text-sm text-muted">
+            {last
+              ? `Dernière analyse le ${formatShortDate(fromISODate(last.date))} · masse grasse ${last.bodyFatLow}–${last.bodyFatHigh} %`
+              : 'Masse grasse estimée, points forts, zones à travailler, conseils.'}
+          </div>
+        </div>
+        <ChevronRight size={18} className="shrink-0 text-faint" />
+      </Card>
     </>
   )
 }

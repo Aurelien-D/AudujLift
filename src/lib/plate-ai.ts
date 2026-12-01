@@ -149,10 +149,11 @@ export function parsePlateResponse(text: string): PlateAnalysis {
   return { items, note: raw.note?.trim() ?? '' }
 }
 
-/** Envoie une photo (data URL) à Claude avec une consigne et un schéma JSON ; renvoie le JSON de la réponse.
- *  Partagé par l'analyse d'assiette et la reconnaissance de produit. */
+/** Envoie une ou plusieurs photos (data URL) à Claude avec une consigne et un schéma JSON ; renvoie le JSON de
+ *  la réponse. Partagé par l'analyse d'assiette, la reconnaissance de produit et l'analyse du physique.
+ *  Avec plusieurs photos, chacune peut porter une légende (« Vue de face »). */
 export async function askVision(
-  dataUrl: string,
+  images: string | { dataUrl: string; label?: string }[],
   apiKey: string,
   opts: { system: string; schema: Record<string, unknown>; prompt: string; effort: 'low' | 'medium' },
   signal?: AbortSignal,
@@ -160,8 +161,12 @@ export async function askVision(
   const { default: AnthropicSDK } = await import('@anthropic-ai/sdk')
   // Appel direct depuis le navigateur : la clé appartient à l'utilisateur et reste sur son appareil
   const client = new AnthropicSDK({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 1 })
-  const [head, data] = dataUrl.split(',')
-  const media_type = /image\/(png|webp|gif)/.exec(head)?.[0] ?? 'image/jpeg'
+  const blocks = (typeof images === 'string' ? [{ dataUrl: images }] : images).flatMap((img: { dataUrl: string; label?: string }) => {
+    const [head, data] = img.dataUrl.split(',')
+    const media_type = (/image\/(png|webp|gif)/.exec(head)?.[0] ?? 'image/jpeg') as 'image/jpeg'
+    const image = { type: 'image' as const, source: { type: 'base64' as const, media_type, data } }
+    return img.label ? [{ type: 'text' as const, text: img.label }, image] : [image]
+  })
 
   let res: Anthropic.Beta.BetaMessage
   try {
@@ -177,10 +182,7 @@ export async function askVision(
         messages: [
           {
             role: 'user',
-            content: [
-              { type: 'image', source: { type: 'base64', media_type: media_type as 'image/jpeg', data } },
-              { type: 'text', text: opts.prompt },
-            ],
+            content: [...blocks, { type: 'text', text: opts.prompt }],
           },
         ],
       },

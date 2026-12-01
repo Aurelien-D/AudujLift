@@ -252,6 +252,37 @@ export interface ProgressPhoto {
   createdAt: number
 }
 
+/** Appréciation visuelle d'un groupe musculaire par l'IA */
+export interface BodyAreaNote {
+  area: string
+  /** 1 (peu développé) à 5 (très développé) ; 0 si la zone n'est pas visible */
+  score: number
+  comment: string
+}
+
+/** Analyse du physique par l'IA à partir de photos : une estimation visuelle, pas une mesure. */
+export interface BodyAnalysis {
+  id: string
+  date: string
+  createdAt: number
+  /** Photos de progression utilisées (peuvent avoir été supprimées depuis) */
+  photoIds: string[]
+  /** Poids au moment de l'analyse (kg) */
+  weight?: number
+  /** Fourchette estimée de masse grasse (%) */
+  bodyFatLow: number
+  bodyFatHigh: number
+  summary: string
+  areas: BodyAreaNote[]
+  strengths: string[]
+  improvements: string[]
+  posture: string
+  advice: string[]
+  /** Évolution par rapport à l'analyse précédente (vide pour la première) */
+  progress: string
+  note: string
+}
+
 export interface BodyWeight {
   id: string
   date: string

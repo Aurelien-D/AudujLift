@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { DEFAULT_EXERCISES, libraryRowToExercise, type LibraryRow } from './exercises-data'
 import { activeProfileId, dbNameFor } from './profiles'
-import type { BodyWeight, DayLog, Exercise, Food, FoodEntry, Friend, Measurement, ProgressPhoto, Routine, SavedMeal, Settings, ShoppingItem, Workout } from './types'
+import type { BodyAnalysis, BodyWeight, DayLog, Exercise, Food, FoodEntry, Friend, Measurement, ProgressPhoto, Routine, SavedMeal, Settings, ShoppingItem, Workout } from './types'
 
 export const DEFAULT_SETTINGS: Settings = {
   name: '',
@@ -42,6 +42,7 @@ export class AudujLiftDB extends Dexie {
   photos!: EntityTable<ProgressPhoto, 'id'>
   shopping!: EntityTable<ShoppingItem, 'id'>
   friends!: EntityTable<Friend, 'id'>
+  bodyAnalyses!: EntityTable<BodyAnalysis, 'id'>
 
   constructor(name: string) {
     super(name)
@@ -65,6 +66,8 @@ export class AudujLiftDB extends Dexie {
     this.version(3).stores({ shopping: 'id, key, checked, createdAt' })
     // v4 : amis (échanges de routines par lien)
     this.version(4).stores({ friends: 'id, name, lastAt' })
+    // v5 : analyses du physique par l'IA (table ajoutée, rien n'est modifié)
+    this.version(5).stores({ bodyAnalyses: 'id, date' })
     this.on('populate', (tx) => {
       tx.table('exercises').bulkAdd(DEFAULT_EXERCISES)
     })

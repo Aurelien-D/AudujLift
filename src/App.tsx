@@ -20,6 +20,7 @@ const ProductPhoto = lazy(() => import('./pages/nutrition/ProductPhoto'))
 const Friends = lazy(() => import('./pages/social/Friends'))
 const ShareImport = lazy(() => import('./pages/social/ShareImport'))
 const Progress = lazy(() => import('./pages/progress/Progress'))
+const BodyAnalysis = lazy(() => import('./pages/progress/BodyAnalysis'))
 const WeeklyRecap = lazy(() => import('./pages/progress/WeeklyRecap'))
 const ActiveWorkout = lazy(() => import('./pages/workout/ActiveWorkout'))
 const ExerciseDetail = lazy(() => import('./pages/workout/ExerciseDetail'))
@@ -74,6 +75,7 @@ function Shell() {
             <Route path="/friends" element={<Friends />} />
             <Route path="/share" element={<ShareImport />} />
             <Route path="/progress" element={<Progress />} />
+            <Route path="/progress/body-analysis" element={<BodyAnalysis />} />
             <Route path="/recap" element={<WeeklyRecap />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="*" element={<Navigate to="/" replace />} />

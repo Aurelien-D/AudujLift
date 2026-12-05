@@ -129,6 +129,7 @@ export default function Nutrition() {
 
   return (
     <Page
+      wide
       title="Nutrition"
       actions={
         <>
@@ -156,7 +157,7 @@ export default function Nutrition() {
 
       <NutritionSummary date={date} />
       {date === toISODate() && <SmartCalories />}
-      <div className="mt-4 space-y-3">
+      <div className="mt-4 grid grid-cols-1 gap-3 fold:grid-cols-2 fold:items-start">
         {MEALS.map((meal) => {
           const list = (entries ?? []).filter((e) => e.meal === meal)
           const t = sumNutrients(list.map((e) => e.nutrients))

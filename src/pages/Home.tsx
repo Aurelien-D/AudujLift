@@ -3,6 +3,7 @@ import { ChevronRight, Clock, Download, Dumbbell, Flame, Play, Plus, Scale, Sett
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ProfileAvatar, ProfileSwitcher } from '../components/ProfileSwitcher'
+import { UpdateBanner } from '../components/UpdateBanner'
 import { SolarSigil } from '../components/SolarSigil'
 import { Stagnations } from '../components/Stagnations'
 import { Button, Card, IconButton, SectionTitle } from '../components/ui'
@@ -105,6 +106,8 @@ export default function Home() {
           <ProfileAvatar profile={profile} size="sm" />
         </button>
       </header>
+
+      <UpdateBanner />
       <ProfileSwitcher open={switcher} onClose={() => setSwitcher(false)} />
 
       {!settings.onboarded && (

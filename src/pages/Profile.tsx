@@ -4,6 +4,7 @@ import { ProfileAvatar, ProfileSwitcher } from '../components/ProfileSwitcher'
 import { Button, Card, Field, inputClass, NumberInput, Page, SectionTitle, Select, Tabs, Toggle } from '../components/ui'
 import { REST_OPTIONS } from '../components/workout-parts'
 import { downloadBlob, exportBackup, importBackup } from '../lib/backup'
+import { APP_VERSION, checkForUpdate, IS_NATIVE } from '../lib/app-update'
 import { db, saveSettings } from '../lib/db'
 import { useLatestBodyweight, useSettings } from '../lib/hooks'
 import { ACTIVITY_LABELS, GOAL_LABELS, suggestGoals } from '../lib/nutrition'
@@ -26,6 +27,7 @@ export default function Profile() {
   const [suggestion, setSuggestion] = useState<ReturnType<typeof suggestGoals> | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const [switcher, setSwitcher] = useState(false)
+  const [updateState, setUpdateState] = useState('')
   const [theme, setTheme] = useState<ThemePref>(themePref)
   const [offUser, setOffUser] = useState(() => offAccount()?.userId)
   // Strava reste déplié s'il est déjà connecté, en cours de réglage, ou au retour de l'autorisation
@@ -373,6 +375,25 @@ export default function Profile() {
 
       <SectionTitle>À propos</SectionTitle>
       <Card className="space-y-3 text-sm text-muted">
+        {IS_NATIVE && (
+          <div className="flex items-center gap-3">
+            <span className="min-w-0 flex-1">
+              Appli Android, version <b className="text-fg">{APP_VERSION}</b>
+              {updateState && <span className="block">{updateState}</span>}
+            </span>
+            <Button
+              size="sm"
+              onClick={async () => {
+                setUpdateState('Vérification…')
+                const u = await checkForUpdate(true)
+                if (u) window.open(u.url, '_blank')
+                setUpdateState(u ? `Version ${u.version} disponible : téléchargement lancé.` : 'Tu as la dernière version (ou pas de connexion).')
+              }}
+            >
+              Mettre à jour
+            </Button>
+          </div>
+        )}
         <p className="flex gap-2">
           <Smartphone size={18} className="shrink-0 text-accent" />
           <span>

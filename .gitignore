@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Appli Android
+dist-native
+*.jks
+*.keystore
+android/keystore.properties

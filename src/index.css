@@ -82,8 +82,9 @@
 }
 
 /* Appli installée sur iPhone : l'heure et la batterie y sont toujours écrites en blanc, par-dessus la page.
-   En thème clair on garde donc une bande noire derrière elles (hauteur nulle partout ailleurs). */
-:root[data-theme='light'] body::before {
+   En thème clair on garde donc une bande noire derrière elles (hauteur nulle partout ailleurs). L'appli Android
+   règle elle-même la couleur de sa barre d'état : pas de bande. */
+:root[data-theme='light']:not([data-native]) body::before {
   content: '';
   position: fixed;
   inset: 0 0 auto;

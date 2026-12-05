@@ -1,17 +1,24 @@
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // BASE_PATH permet de publier sous un sous-dossier (ex. GitHub Pages : /audujlift/)
-const base = process.env.BASE_PATH ?? '/'
+// NATIVE=1 : compilation embarquée dans l'appli Android (chemins relatifs, pas de service worker)
+const native = process.env.NATIVE === '1'
+const base = native ? './' : (process.env.BASE_PATH ?? '/')
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 
 export default defineConfig({
   base,
+  build: { outDir: native ? 'dist-native' : 'dist' },
+  define: { __NATIVE__: JSON.stringify(native), __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
+      disable: native,
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {

@@ -18,6 +18,9 @@ export function applyTheme(pref: ThemePref = themePref()) {
   const dark = pref === 'dark' || (pref === 'auto' && systemDark().matches)
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#000000' : '#f2f2f7')
+  // Appli Android : l'heure et les icônes de la barre d'état prennent la couleur lisible sur le thème
+  if (__NATIVE__)
+    void import('@capacitor/core').then(({ SystemBars, SystemBarsStyle }) => SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light })).catch(() => {})
 }
 
 export function setThemePref(pref: ThemePref) {
@@ -32,6 +35,7 @@ export function setThemePref(pref: ThemePref) {
 
 /** À appeler une fois au démarrage : applique le thème et suit les changements clair/sombre du téléphone. */
 export function initTheme() {
+  if (__NATIVE__) document.documentElement.dataset.native = ''
   applyTheme()
   systemDark().addEventListener('change', () => applyTheme())
 }

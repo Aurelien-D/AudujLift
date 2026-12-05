@@ -1,6 +1,6 @@
 // Génère favicon.svg et les icônes PWA (PNG) : haltère blanc sur fond bleu système, façon icône iOS.
 // Usage : node scripts/make-icons.mjs  (nécessite Playwright/Chromium)
-import { writeFileSync } from 'node:fs'
+import { existsSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
@@ -27,6 +27,30 @@ for (const [name, size, pad, radius] of [
   await page.setContent(`<html><body style="margin:0;background:#0066e6">${svg(pad, radius).replace('<svg ', `<svg width="${size}" height="${size}" `)}</body></html>`)
   await page.screenshot({ path: `public/${name}` })
   await page.close()
+}
+
+// Appli Android : icône adaptative (haltère seul sur fond transparent, le dégradé vient de
+// drawable/ic_launcher_gradient.xml) et icônes classiques pour les anciens lanceurs.
+if (existsSync('android/app/src/main/res')) {
+  const foreground = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -16 96 96"><g fill="#fff" transform="rotate(-45 32 32)">${DUMBBELL}</g></svg>`
+  for (const [density, dp] of [
+    ['mdpi', 1],
+    ['hdpi', 1.5],
+    ['xhdpi', 2],
+    ['xxhdpi', 3],
+    ['xxxhdpi', 4],
+  ]) {
+    for (const [name, size, markup] of [
+      ['ic_launcher_foreground.png', 108 * dp, foreground],
+      ['ic_launcher.png', 48 * dp, svg(8, 0.22)],
+      ['ic_launcher_round.png', 48 * dp, svg(8, 0.5)],
+    ]) {
+      const page = await browser.newPage({ viewport: { width: size, height: size } })
+      await page.setContent(`<html><body style="margin:0;background:transparent">${markup.replace('<svg ', `<svg width="${size}" height="${size}" `)}</body></html>`)
+      await page.screenshot({ path: `android/app/src/main/res/mipmap-${density}/${name}`, omitBackground: true })
+      await page.close()
+    }
+  }
 }
 await browser.close()
 console.log('icônes générées')

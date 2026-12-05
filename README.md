@@ -51,3 +51,15 @@ Stack : React 19 + TypeScript, Vite, Tailwind CSS 4, Dexie (IndexedDB), Recharts
 Le workflow `.github/workflows/deploy.yml` publie l'appli à chaque push sur `main`.
 Une seule fois : **Settings → Pages → Build and deployment → Source : GitHub Actions**.
 L'appli est ensuite disponible sur `https://<utilisateur>.github.io/<dépôt>/`. Sur téléphone : *Partager → Sur l'écran d'accueil* (iPhone) ou *⋮ → Installer l'application* (Android).
+
+## Appli Android (APK)
+
+L'appli Android embarque le site compilé dans une coquille native (Capacitor, dossier `android/`). Contrairement au site, elle ne se met pas à jour toute seule : elle regarde la dernière version publiée dans les Releases GitHub et propose de télécharger le nouvel APK.
+
+Publier une version :
+
+1. Monter `version` dans `package.json` (elle donne le nom et le code de version de l'APK).
+2. `npm run android:sync` (Node 24), puis `cd android && ./gradlew assembleRelease`.
+3. Créer la Release GitHub `vX.Y.Z` avec le fichier `AudujLift.apk`.
+
+La signature se configure dans `android/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) ou par les variables `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Le fichier de clé ne doit jamais entrer dans le dépôt : sans lui, une mise à jour ne peut plus s'installer par-dessus l'appli.

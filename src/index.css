@@ -38,6 +38,8 @@
   --font-display: -apple-system, BlinkMacSystemFont, 'Inter Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
 
   --ease-solar: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Écran large : téléphone pliant déplié, tablette. Les écrans adaptés passent alors sur deux colonnes (« fold: ») */
+  --breakpoint-fold: 41.25rem;
   /* Part de la couleur d'un rang gardée pour le texte : assombrie sur fond clair pour rester lisible */
   --rank-ink: 62%;
 }

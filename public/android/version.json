@@ -1,4 +1,4 @@
 {
-  "version": "1.0.1",
-  "notes": "Première version de l\u0027appli Android."
+  "version": "1.0.2",
+  "notes": "Affichage sur deux colonnes sur écran déplié (Z Fold, tablettes)."
 }

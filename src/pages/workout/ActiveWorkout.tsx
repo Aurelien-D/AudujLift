@@ -292,7 +292,7 @@ export default function ActiveWorkout() {
   return (
     <div className="min-h-dvh">
       <header className="pt-safe sticky top-0 z-30 border-b border-line/60 bg-canvas/92 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-xl items-center gap-2 px-3">
+        <div className="mx-auto flex h-14 max-w-xl items-center gap-2 px-3 fold:max-w-5xl">
           <IconButton aria-label="Réduire" onClick={() => navigate(-1)}>
             <ChevronDown size={24} />
           </IconButton>
@@ -311,7 +311,7 @@ export default function ActiveWorkout() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-xl px-3 pt-4 pb-44">
+      <main className="mx-auto max-w-xl px-3 pt-4 pb-44 fold:max-w-5xl">
         {editName ? (
           <input
             autoFocus
@@ -342,7 +342,7 @@ export default function ActiveWorkout() {
           )}
         </div>
 
-        <div className="mt-4 space-y-3">
+        <div className="mt-4 grid grid-cols-1 gap-3 fold:grid-cols-2 fold:items-start">
           {w.exercises.map((we) => {
             const ex = exMap.get(we.exerciseId)
             const kind = ex?.kind ?? 'weight_reps'

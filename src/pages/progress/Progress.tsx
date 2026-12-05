@@ -25,7 +25,7 @@ export default function Progress() {
   const [params] = useSearchParams()
   const [tab, setTab] = useState<Tab>(params.get('tab') === 'ranks' ? 'ranks' : 'body')
   return (
-    <Page title="Progrès">
+    <Page wide title="Progrès">
       <Tabs
         value={tab}
         onChange={setTab}
@@ -73,54 +73,60 @@ function BodyTab() {
 
   return (
     <>
-      <Card>
-        <div className="flex items-end gap-2">
-          <div className="flex-1">
-            <div className="mb-1 text-xs text-muted">Nouvelle pesée (kg)</div>
-            <NumberInput aria-label="Poids (kg)" value={weight} onChange={setWeight} placeholder={last ? String(last.weight).replace('.', ',') : '75,0'} />
-          </div>
-          <input
-            type="date"
-            aria-label="Date de la pesée"
-            value={date}
-            max={toISODate()}
-            onChange={(e) => setDate(e.target.value)}
-            className="h-[46px] rounded-xl bg-raised px-2 text-sm text-fg"
-          />
-          <Button variant="primary" className="h-[46px]" disabled={!weight} onClick={add}>
-            OK
-          </Button>
+      {/* Écran large : poids à gauche, mensurations et photos à droite */}
+      <div className="fold:grid fold:grid-cols-2 fold:items-start fold:gap-x-4">
+        <div>
+          <Card>
+            <div className="flex items-end gap-2">
+              <div className="flex-1">
+                <div className="mb-1 text-xs text-muted">Nouvelle pesée (kg)</div>
+                <NumberInput aria-label="Poids (kg)" value={weight} onChange={setWeight} placeholder={last ? String(last.weight).replace('.', ',') : '75,0'} />
+              </div>
+              <input
+                type="date"
+                aria-label="Date de la pesée"
+                value={date}
+                max={toISODate()}
+                onChange={(e) => setDate(e.target.value)}
+                className="h-[46px] rounded-xl bg-raised px-2 text-sm text-fg"
+              />
+              <Button variant="primary" className="h-[46px]" disabled={!weight} onClick={add}>
+                OK
+              </Button>
+            </div>
+          </Card>
+
+          <Card className="mt-3 grid grid-cols-3 gap-2">
+            <Stat label="Actuel" value={last ? formatNumber(last.weight) : '—'} unit="kg" />
+            <Stat label="Moy. 7 j" value={avg7 ? formatNumber(avg7) : '—'} unit="kg" />
+            <Stat
+              label="vs sem. préc."
+              value={delta != null ? <span className={delta > 0 ? 'text-warn' : 'text-accent-soft'}>{`${delta > 0 ? '+' : ''}${formatNumber(delta)}`}</span> : '—'}
+              unit="kg"
+            />
+          </Card>
+
+          <Card className="mt-3 p-3">
+            <Tabs
+              value={range}
+              onChange={setRange}
+              tabs={[
+                { value: '30', label: '30 j' },
+                { value: '90', label: '3 mois' },
+                { value: 'all', label: 'Tout' },
+              ]}
+            />
+            <div className="mt-3">
+              <TrendChart data={data} unit="kg" />
+            </div>
+          </Card>
         </div>
-      </Card>
-
-      <Card className="mt-3 grid grid-cols-3 gap-2">
-        <Stat label="Actuel" value={last ? formatNumber(last.weight) : '—'} unit="kg" />
-        <Stat label="Moy. 7 j" value={avg7 ? formatNumber(avg7) : '—'} unit="kg" />
-        <Stat
-          label="vs sem. préc."
-          value={delta != null ? <span className={delta > 0 ? 'text-warn' : 'text-accent-soft'}>{`${delta > 0 ? '+' : ''}${formatNumber(delta)}`}</span> : '—'}
-          unit="kg"
-        />
-      </Card>
-
-      <Card className="mt-3 p-3">
-        <Tabs
-          value={range}
-          onChange={setRange}
-          tabs={[
-            { value: '30', label: '30 j' },
-            { value: '90', label: '3 mois' },
-            { value: 'all', label: 'Tout' },
-          ]}
-        />
-        <div className="mt-3">
-          <TrendChart data={data} unit="kg" />
+        <div className="fold:[&>*:first-child]:mt-0">
+          <Measurements />
+          <ProgressPhotos />
+          <BodyAnalysisCard />
         </div>
-      </Card>
-
-      <Measurements />
-      <ProgressPhotos />
-      <BodyAnalysisCard />
+      </div>
 
       {list.length > 0 && (
         <>
@@ -191,7 +197,7 @@ function RanksTab() {
       </Card>
 
       <SectionTitle>Par groupe musculaire</SectionTitle>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 fold:grid-cols-4">
         {(Object.keys(MUSCLE_LABELS) as MuscleGroup[])
           .filter((m) => m !== 'cardio')
           .map((m) => {

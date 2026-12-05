@@ -14,6 +14,7 @@ export function Page({
   children,
   className,
   subtitle,
+  wide,
 }: {
   title?: ReactNode
   subtitle?: ReactNode
@@ -21,6 +22,8 @@ export function Page({
   actions?: ReactNode
   children: ReactNode
   className?: string
+  /** Sur écran large (pliant déplié, tablette), le contenu prend toute la largeur : la page gère ses colonnes */
+  wide?: boolean
 }) {
   const navigate = useNavigate()
   // Écrans principaux (sans retour) : grand titre façon iOS, qui passe dans la barre quand il défile dessous
@@ -46,7 +49,7 @@ export function Page({
             solid ? 'border-line/70 bg-canvas/85 backdrop-blur-xl backdrop-saturate-150' : 'border-transparent bg-canvas',
           )}
         >
-          <div className="mx-auto flex h-11 max-w-xl items-center gap-1 px-4">
+          <div className={cn('mx-auto flex h-11 max-w-xl items-center gap-1 px-4', wide && 'fold:max-w-5xl')}>
             {back && (
               <button
                 aria-label="Retour"
@@ -70,7 +73,7 @@ export function Page({
           </div>
         </header>
       )}
-      <main className={cn('animate-page mx-auto max-w-xl px-4 pb-36', large ? 'pt-0' : 'pt-3', className)}>
+      <main className={cn('animate-page mx-auto max-w-xl px-4 pb-36', wide && 'fold:max-w-5xl', large ? 'pt-0' : 'pt-3', className)}>
         {large && (
           <h1 ref={bigTitle} className="mb-3 text-[34px] leading-[1.2] font-bold tracking-tight">
             {title}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isNewer, parseRelease } from './app-update'
+import { isNewer, parseLatest } from './app-update'
 
 describe('isNewer', () => {
   it('compare les numéros de version, pas les textes', () => {
@@ -12,21 +12,18 @@ describe('isNewer', () => {
   })
 })
 
-describe('parseRelease', () => {
-  const release = (tag: string, assets = [{ name: 'AudujLift.apk', browser_download_url: 'https://exemple.test/AudujLift.apk' }]) => ({
-    tag_name: tag,
-    body: ' Corrections. ',
-    assets,
+describe('parseLatest', () => {
+  it('propose la mise à jour quand le site annonce une version plus récente', () => {
+    expect(parseLatest({ version: 'v1.2.0', notes: ' Corrections. ' }, '1.1.0')).toEqual({
+      version: '1.2.0',
+      url: 'https://aurelien-d.github.io/AudujLift/android/AudujLift.apk?v=1.2.0',
+      notes: 'Corrections.',
+    })
   })
 
-  it('propose la mise à jour quand un APK plus récent est publié', () => {
-    expect(parseRelease(release('v1.2.0'), '1.1.0')).toEqual({ version: '1.2.0', url: 'https://exemple.test/AudujLift.apk', notes: 'Corrections.' })
-  })
-
-  it('ne propose rien si la version n’est pas plus récente, ou sans APK', () => {
-    expect(parseRelease(release('v1.1.0'), '1.1.0')).toBeNull()
-    expect(parseRelease(release('v1.2.0', []), '1.1.0')).toBeNull()
-    expect(parseRelease(release('v1.2.0', [{ name: 'notes.txt', browser_download_url: 'https://exemple.test/notes.txt' }]), '1.1.0')).toBeNull()
-    expect(parseRelease(null, '1.1.0')).toBeNull()
+  it('ne propose rien si la version n’est pas plus récente ou si le fichier est invalide', () => {
+    expect(parseLatest({ version: '1.1.0' }, '1.1.0')).toBeNull()
+    expect(parseLatest({ notes: 'sans version' }, '1.1.0')).toBeNull()
+    expect(parseLatest(null, '1.1.0')).toBeNull()
   })
 })

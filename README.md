@@ -54,12 +54,12 @@ L'appli est ensuite disponible sur `https://<utilisateur>.github.io/<dépôt>/`.
 
 ## Appli Android (APK)
 
-L'appli Android embarque le site compilé dans une coquille native (Capacitor, dossier `android/`). Contrairement au site, elle ne se met pas à jour toute seule : elle regarde la dernière version publiée dans les Releases GitHub et propose de télécharger le nouvel APK.
+L'appli Android embarque le site compilé dans une coquille native (Capacitor, dossier `android/`). Contrairement au site, elle ne se met pas à jour toute seule : elle lit `android/version.json` sur le site et, si la version y est plus récente, propose de télécharger `android/AudujLift.apk`.
 
 Publier une version :
 
 1. Monter `version` dans `package.json` (elle donne le nom et le code de version de l'APK).
 2. `npm run android:sync` (Node 24), puis `cd android && ./gradlew assembleRelease`.
-3. Créer la Release GitHub `vX.Y.Z` avec le fichier `AudujLift.apk`.
+3. Copier l'APK dans `public/android/AudujLift.apk` et mettre le même numéro dans `public/android/version.json`, puis fusionner : le site les publie.
 
 La signature se configure dans `android/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) ou par les variables `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Le fichier de clé ne doit jamais entrer dans le dépôt : sans lui, une mise à jour ne peut plus s'installer par-dessus l'appli.

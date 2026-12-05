@@ -1,10 +1,11 @@
 // Mises à jour de l'appli Android : l'APK embarque son code, il ne se met donc pas à jour tout seul comme le site.
-// L'appli regarde la dernière version publiée (GitHub Releases) et propose de télécharger le nouvel APK.
+// Le site publie le dernier APK et son numéro de version (public/android) ; l'appli les consulte et propose
+// de télécharger le nouvel APK.
 
 export const APP_VERSION = __APP_VERSION__
 export const IS_NATIVE = __NATIVE__
 
-const LATEST_URL = 'https://api.github.com/repos/Aurelien-D/AudujLift/releases/latest'
+const SITE = 'https://aurelien-d.github.io/AudujLift/android/'
 const CACHE_KEY = 'audujlift.updateCheck'
 const CHECK_EVERY_MS = 6 * 3600 * 1000
 
@@ -32,12 +33,13 @@ export function isNewer(candidate: string, current: string): boolean {
   return false
 }
 
-/** Extrait la mise à jour d'une réponse « dernière version » de GitHub ; null s'il n'y a pas d'APK plus récent. */
-export function parseRelease(release: unknown, current = APP_VERSION): AppUpdate | null {
-  const r = release as { tag_name?: string; body?: string; assets?: { name?: string; browser_download_url?: string }[] } | null
-  const apk = r?.assets?.find((a) => a.name?.toLowerCase().endsWith('.apk') && a.browser_download_url)
-  if (!r?.tag_name || !apk || !isNewer(r.tag_name, current)) return null
-  return { version: r.tag_name.replace(/^v/i, ''), url: apk.browser_download_url!, notes: (r.body ?? '').trim() }
+/** Lit le fichier version.json du site ; null s'il n'annonce pas de version plus récente. */
+export function parseLatest(latest: unknown, current = APP_VERSION): AppUpdate | null {
+  const l = latest as { version?: unknown; notes?: unknown } | null
+  if (typeof l?.version !== 'string' || !isNewer(l.version, current)) return null
+  const version = l.version.trim().replace(/^v/i, '')
+  // Le numéro dans l'adresse évite qu'un ancien fichier gardé en cache soit resservi
+  return { version, url: `${SITE}AudujLift.apk?v=${encodeURIComponent(version)}`, notes: typeof l.notes === 'string' ? l.notes.trim() : '' }
 }
 
 /** Cherche une version plus récente (appli Android seulement). `force` ignore le délai entre deux vérifications. */
@@ -46,9 +48,9 @@ export async function checkForUpdate(force = false): Promise<AppUpdate | null> {
   try {
     const cached = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') as { at: number; update: AppUpdate | null } | null
     if (!force && cached && Date.now() - cached.at < CHECK_EVERY_MS) return cached.update && isNewer(cached.update.version, APP_VERSION) ? cached.update : null
-    const res = await fetch(LATEST_URL, { headers: { Accept: 'application/vnd.github+json' } })
+    const res = await fetch(`${SITE}version.json?t=${Date.now()}`, { cache: 'no-store' })
     if (!res.ok) return null
-    const update = parseRelease(await res.json())
+    const update = parseLatest(await res.json())
     localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), update }))
     return update
   } catch {

@@ -1,7 +1,7 @@
 {
   "name": "audujlift",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "format": "prettier --write src",
-    "build:native": "tsc -b && NATIVE=1 vite build",
+    "build:native": "tsc -b && NATIVE=1 vite build && node -e \"require('fs').rmSync('dist-native/android',{recursive:true,force:true})\"",
     "android:sync": "npm run build:native && cap sync android"
   },
   "dependencies": {

@@ -7,7 +7,7 @@ import { UpdateBanner } from '../components/UpdateBanner'
 import { SolarSigil } from '../components/SolarSigil'
 import { Stagnations } from '../components/Stagnations'
 import { Button, Card, IconButton, SectionTitle } from '../components/ui'
-import { downloadBlob, exportBackup } from '../lib/backup'
+import { saveBackupFile } from '../lib/backup'
 import { db, saveSettings } from '../lib/db'
 import { MUSCLE_LABELS } from '../lib/exercises-data'
 import { useActiveWorkout, useDoneWorkouts, useExerciseMap, useLatestBodyweight, useNow, useSettings } from '../lib/hooks'
@@ -141,8 +141,7 @@ export default function Home() {
                   size="sm"
                   variant="secondary"
                   onClick={async () => {
-                    downloadBlob(await exportBackup(), `audujlift-${toISODate()}.json`)
-                    await saveSettings({ lastBackupAt: Date.now() })
+                    if (await saveBackupFile(`audujlift-${toISODate()}.json`)) await saveSettings({ lastBackupAt: Date.now() })
                   }}
                 >
                   Exporter

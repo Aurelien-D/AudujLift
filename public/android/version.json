@@ -1,4 +1,4 @@
 {
-  "version": "1.0.2",
-  "notes": "Affichage sur deux colonnes sur écran déplié (Z Fold, tablettes)."
+  "version": "1.0.3",
+  "notes": "Export des données, partage des bilans et des séances réparés. Nouvelle signature : désinstalle l'ancienne appli avant d'installer celle-ci (les données de l'appli seront effacées)."
 }

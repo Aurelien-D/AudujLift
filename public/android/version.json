@@ -1,4 +1,4 @@
 {
-  "version": "1.0.3",
-  "notes": "Export des données, partage des bilans et des séances réparés. Nouvelle signature : désinstalle l'ancienne appli avant d'installer celle-ci (les données de l'appli seront effacées)."
+  "version": "1.0.4",
+  "notes": "Export des données réparé : la sauvegarde, les bilans et les séances se partagent de nouveau (Drive, Fichiers, Gmail…)."
 }

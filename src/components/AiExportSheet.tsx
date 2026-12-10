@@ -66,6 +66,15 @@ export function AiExportSheet({ workout, onClose }: { workout?: Workout; onClose
   }
   const share = async () => {
     const file = new File([text], `seances-audujlift-${toISODate()}.md`, { type: 'text/markdown' })
+    if (__NATIVE__) {
+      try {
+        const { shareNativeFile } = await import('../lib/native-file')
+        await shareNativeFile(file, file.name, 'Mes séances')
+      } catch (e) {
+        flash(`Partage impossible : ${(e as Error).message}`)
+      }
+      return
+    }
     try {
       if (navigator.canShare?.({ files: [file] })) return void (await navigator.share({ files: [file], title: 'Mes séances' }))
       if (navigator.share) return void (await navigator.share({ title: 'Mes séances', text }))

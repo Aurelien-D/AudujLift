@@ -38,7 +38,15 @@ export function ShareRoutineSheet({ routine, onClose }: { routine: Routine; onCl
   const share = async () => {
     if (!url) return
     await noteSent()
-    if (navigator.share) {
+    if (__NATIVE__) {
+      try {
+        const { Share } = await import('@capacitor/share')
+        await Share.share({ title: routine.name, text, url, dialogTitle: routine.name })
+        return
+      } catch (e) {
+        if (/cancel/i.test((e as Error)?.message ?? '')) return
+      }
+    } else if (navigator.share) {
       try {
         await navigator.share({ title: routine.name, text, url })
         return

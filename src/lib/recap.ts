@@ -163,6 +163,10 @@ export async function renderRecap(d: RecapData): Promise<Blob> {
 
 /** Partage l'image (feuille de partage iOS/Android) ou la télécharge à défaut. */
 export async function shareRecap(blob: Blob, filename: string, title: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  if (__NATIVE__) {
+    const { shareNativeFile } = await import('./native-file')
+    return (await shareNativeFile(blob, filename, title)) ? 'shared' : 'cancelled'
+  }
   const file = new File([blob], filename, { type: 'image/png' })
   if (navigator.canShare?.({ files: [file] })) {
     try {

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ProfileAvatar, ProfileSwitcher } from '../components/ProfileSwitcher'
 import { Button, Card, Field, inputClass, NumberInput, Page, SectionTitle, Select, Tabs, Toggle } from '../components/ui'
 import { REST_OPTIONS } from '../components/workout-parts'
-import { downloadBlob, exportBackup, importBackup } from '../lib/backup'
+import { importBackup, saveBackupFile } from '../lib/backup'
 import { APP_VERSION, checkForUpdate, IS_NATIVE } from '../lib/app-update'
 import { db, saveSettings } from '../lib/db'
 import { useLatestBodyweight, useSettings } from '../lib/hooks'
@@ -344,8 +344,7 @@ export default function Profile() {
           <Button
             variant="secondary"
             onClick={async () => {
-              downloadBlob(await exportBackup(), `audujlift-${toISODate()}.json`)
-              await saveSettings({ lastBackupAt: Date.now() })
+              if (await saveBackupFile(`audujlift-${toISODate()}.json`)) await saveSettings({ lastBackupAt: Date.now() })
             }}
           >
             <Download size={18} /> Exporter

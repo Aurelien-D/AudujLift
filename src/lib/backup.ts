@@ -41,11 +41,28 @@ export async function importBackup(file: File) {
   )
 }
 
-export function downloadBlob(blob: Blob, filename: string) {
+/** Télécharge le fichier sur le site ; dans l'appli Android, ouvre la feuille de partage (Drive, Fichiers…).
+ *  Renvoie false si l'utilisateur a annulé le partage. */
+export async function downloadBlob(blob: Blob, filename: string, title = 'Sauvegarde AudujLift'): Promise<boolean> {
+  if (__NATIVE__) {
+    const { shareNativeFile } = await import('./native-file')
+    return shareNativeFile(blob, filename, title)
+  }
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
   a.download = filename
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+  return true
+}
+
+/** Exporte la sauvegarde complète. Renvoie true si le fichier a été enregistré ou partagé. */
+export async function saveBackupFile(filename: string): Promise<boolean> {
+  try {
+    return await downloadBlob(await exportBackup(), filename)
+  } catch (e) {
+    alert(`Export impossible : ${(e as Error).message}`)
+    return false
+  }
 }

@@ -44,32 +44,32 @@ export function Page({
       {(title || back || actions) && (
         <header
           ref={header}
-          className={cn(
-            'pt-safe sticky top-0 z-30 border-b transition-colors duration-200',
-            solid ? 'border-line/70 bg-canvas/85 backdrop-blur-xl backdrop-saturate-150' : 'border-transparent bg-canvas',
-          )}
+          // Pas de bandeau opaque : le contenu passe sous la barre et se floute au bord (bord de défilement) ;
+          // seuls le bouton retour et les actions sont en verre, regroupés dans une capsule.
+          data-edge={solid ? 'on' : 'off'}
+          className="scroll-edge pt-safe sticky top-0 z-30"
         >
-          <div className={cn('mx-auto flex h-11 max-w-xl items-center gap-1 px-4', wide && 'fold:max-w-5xl')}>
+          <div className={cn('mx-auto flex h-14 max-w-xl items-center gap-2 px-3', wide && 'fold:max-w-5xl')}>
             {back && (
               <button
                 aria-label="Retour"
                 onClick={() => (typeof back === 'string' ? navigate(back) : navigate(-1))}
-                className="press -ml-2.5 flex min-h-11 min-w-9 items-center justify-center rounded-full text-accent active:opacity-50"
+                className="glass glass-interactive flex size-11 shrink-0 items-center justify-center rounded-full text-fg"
               >
-                <ChevronLeft size={28} strokeWidth={2} />
+                <ChevronLeft size={26} strokeWidth={2.2} className="-ml-0.5" />
               </button>
             )}
             {large ? (
-              <div aria-hidden className={cn('min-w-0 flex-1 truncate text-[17px] font-semibold transition-opacity duration-200', collapsed ? 'opacity-100' : 'opacity-0')}>
+              <div aria-hidden className={cn('min-w-0 flex-1 truncate px-1 text-[17px] font-semibold transition-opacity duration-200', collapsed ? 'opacity-100' : 'opacity-0')}>
                 {title}
               </div>
             ) : (
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 px-1">
                 <h1 className="truncate text-[17px] leading-tight font-semibold">{title}</h1>
                 {subtitle && <p className="truncate text-xs text-muted">{subtitle}</p>}
               </div>
             )}
-            {actions && <div className="flex items-center gap-1">{actions}</div>}
+            {actions && <div className="bar-actions glass flex shrink-0 items-center gap-0.5 rounded-full p-0.5">{actions}</div>}
           </div>
         </header>
       )}
@@ -198,9 +198,13 @@ export function Sheet({ open, onClose, title, children, full }: { open: boolean;
       <div
         style={dy ? { transform: `translateY(${dy}px)` } : undefined}
         className={cn(
-          'elevated animate-sheet pb-safe relative flex w-full max-w-xl flex-col rounded-t-[20px] bg-canvas text-fg shadow-[0_-8px_40px_rgba(0,0,0,0.18)]',
+          'elevated animate-sheet relative flex w-full max-w-xl flex-col text-fg',
           !dragging && 'transition-transform duration-200',
-          full ? 'h-[94dvh]' : 'max-h-[90dvh]',
+          // Feuille partielle : panneau de verre épais qui flotte, décollé des bords (comme iOS 26).
+          // Plein écran : surface pleine, le verre n'aurait derrière lui que le voile sombre à réfracter.
+          full
+            ? 'pb-safe h-[94dvh] rounded-t-[20px] bg-canvas shadow-[0_-8px_40px_rgba(0,0,0,0.18)]'
+            : 'glass glass-thick mx-2 mb-[calc(env(safe-area-inset-bottom)+8px)] max-h-[88dvh] overflow-hidden rounded-[30px]',
         )}
       >
         {/* Comme une feuille iOS : on la ferme en la tirant vers le bas par son en-tête */}
@@ -452,8 +456,9 @@ export function Toast({ children, tone = 'gold' }: { children: ReactNode; tone?:
     <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+12px)] z-[60] flex justify-center px-4">
       <div
         className={cn(
-          'elevated animate-pop pointer-events-auto flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium shadow-[0_10px_30px_rgba(0,0,0,0.22)] backdrop-blur-xl',
-          tone === 'record' ? 'animate-record border-record/40 bg-surface/95 text-fg' : 'border-line/60 bg-surface/95 text-fg',
+          // Capsule de verre qui se matérialise ; un record garde son halo violet (forme + couleur + texte, pas la couleur seule)
+          'elevated glass pointer-events-auto flex items-center gap-2.5 rounded-full px-5 py-3 text-sm font-medium text-fg',
+          tone === 'record' ? 'animate-record' : 'glass-materialize-pop',
         )}
       >
         {children}

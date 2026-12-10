@@ -96,11 +96,11 @@ export function RestTimerBar({ raised, aboveWorkoutBar }: { raised: boolean; abo
   return (
     <div
       className={cn(
-        'animate-rise fixed inset-x-3 z-40 mx-auto max-w-[calc(36rem-1.5rem)] rounded-2xl bg-surface/95 shadow-[0_8px_30px_rgba(0,0,0,0.22)] backdrop-blur-xl',
+        'glass glass-materialize fixed inset-x-4 z-40 mx-auto max-w-[calc(28rem-2rem)] rounded-[22px]',
         raised
           ? active && aboveWorkoutBar
-            ? 'bottom-[calc(env(safe-area-inset-bottom)+136px)]'
-            : 'bottom-[calc(env(safe-area-inset-bottom)+68px)]'
+            ? 'bottom-[calc(env(safe-area-inset-bottom)+150px)]'
+            : 'bottom-[calc(env(safe-area-inset-bottom)+80px)]'
           : 'bottom-[calc(env(safe-area-inset-bottom)+12px)]',
       )}
     >

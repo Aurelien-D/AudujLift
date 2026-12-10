@@ -102,6 +102,189 @@ body {
   overscroll-behavior-y: none;
 }
 
+/* ───────────── Verre liquide (Liquid Glass, transposé en CSS) ─────────────
+   Règles suivies (skills liquid-glass / liquid-glass-motion) :
+   - le verre est réservé à la couche de commandes qui flotte au-dessus du contenu (barre d'onglets, boutons de
+     la barre de titre, bandeaux flottants, feuilles, toasts) ; jamais sur les listes, cartes ou textes ;
+   - pas de verre sur du verre : un groupe de commandes partage une seule capsule ;
+   - le verre a besoin de contenu à réfracter : léger fond d'ambiance derrière la page plutôt qu'un aplat ;
+   - jamais d'opacité < 1 sur un verre ou ses parents (la réfraction s'effondre, en CSS comme sur iOS) :
+     le verre apparaît en se « matérialisant » (flou et teinte qui montent), pas en fondu ;
+   - « Réduire la transparence » → verre givré opaque ; « Contraste élevé » → bord net ;
+     « Réduire les animations » → pas de mouvement (règle globale plus bas). */
+@property --glass-blur {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 16px;
+}
+@property --glass-fill {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 62%;
+}
+
+:root {
+  --glass-base: #ffffff;
+  --glass-edge: rgb(255 255 255 / 0.75);
+  --glass-rim: rgb(0 0 0 / 0.07);
+  --glass-shine: rgb(255 255 255 / 0.55);
+  --glass-shadow: 0 10px 34px -8px rgb(0 0 0 / 0.18), 0 2px 6px -1px rgb(0 0 0 / 0.08);
+  --ambient-a: color-mix(in oklab, var(--color-accent) 9%, transparent);
+  --ambient-b: color-mix(in oklab, var(--color-record) 6%, transparent);
+}
+:root[data-theme='dark'] {
+  --glass-base: #2a2a2e;
+  --glass-edge: rgb(255 255 255 / 0.16);
+  --glass-rim: rgb(0 0 0 / 0.5);
+  --glass-shine: rgb(255 255 255 / 0.12);
+  --glass-shadow: 0 12px 36px -8px rgb(0 0 0 / 0.6), 0 2px 6px -1px rgb(0 0 0 / 0.35);
+  --ambient-a: color-mix(in oklab, var(--color-accent) 14%, transparent);
+  --ambient-b: color-mix(in oklab, var(--color-record) 9%, transparent);
+}
+
+/* Fond d'ambiance fixe : donne au verre de la matière à réfracter, même au-dessus du fond de page */
+body {
+  background: transparent;
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(80% 50% at 100% 0%, var(--ambient-a), transparent 70%), radial-gradient(70% 45% at 0% 100%, var(--ambient-b), transparent 70%);
+}
+
+@layer components {
+  /* Matériau « regular » : teinte adaptative, flou et saturation de ce qui passe dessous, reflet sur le bord haut */
+  .glass {
+    background: linear-gradient(to bottom, var(--glass-shine), transparent 55%), color-mix(in oklab, var(--glass-base) var(--glass-fill), transparent);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(185%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(185%);
+    box-shadow:
+      inset 0 1px 0 0 var(--glass-edge),
+      inset 0 0 0 0.5px var(--glass-rim),
+      var(--glass-shadow);
+  }
+  /* Matériau épais : feuilles, où le texte du contenu doit rester très lisible */
+  .glass-thick {
+    --glass-blur: 30px;
+    --glass-fill: 84%;
+  }
+  /* Surface qui répond au doigt (équivalent de interactive()) : le verre grossit un peu et s'éclaire */
+  .glass-interactive {
+    transition:
+      transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+      filter 0.18s ease-out;
+  }
+  .glass-interactive:active {
+    transform: scale(1.05);
+    filter: brightness(1.06);
+  }
+
+  /* Apparition du verre : la lentille et la teinte montent (pas de fondu d'opacité) */
+  .glass-materialize {
+    animation: glass-materialize 0.42s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+  .glass-materialize-pop {
+    animation: glass-materialize-pop 0.5s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  }
+
+  /* Actions de la barre de titre : une seule capsule de verre pour le groupe, boutons en pilule */
+  .bar-actions button {
+    border-radius: 9999px;
+  }
+  /* Bouton principal seul (« Enregistrer ») : il est déjà teinté (équivalent de glassProminent), pas de
+     capsule de verre autour qui ferait verre sur verre */
+  .bar-actions:has(> .bg-accent:only-child) {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .bar-actions > .bg-accent {
+    height: 2.5rem;
+    padding-inline: 1.1rem;
+    box-shadow: 0 6px 18px -6px color-mix(in oklab, var(--color-accent) 70%, transparent);
+  }
+
+  /* Bord de défilement : sous une barre de titre, le contenu se floute progressivement au lieu d'être coupé
+     par un bandeau opaque (équivalent de scrollEdgeEffectStyle). Ce n'est pas du verre : pas de teinte ni de bord. */
+  .scroll-edge {
+    position: relative;
+  }
+  .scroll-edge::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -26px;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(to bottom, color-mix(in oklab, var(--color-canvas) 94%, transparent) 62%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
+    mask-image: linear-gradient(to bottom, #000 70%, transparent);
+    transition: opacity 0.2s ease-out;
+  }
+  .scroll-edge[data-edge='off']::before {
+    opacity: 0;
+  }
+}
+
+@keyframes glass-materialize {
+  from {
+    --glass-blur: 0px;
+    --glass-fill: 0%;
+    transform: translateY(10px) scale(0.96);
+    filter: blur(4px);
+  }
+  /* Pas de valeur finale pour --glass-* : l'animation rejoint la valeur propre à chaque verre (épais, contraste…) */
+  to {
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes glass-materialize-pop {
+  from {
+    --glass-blur: 0px;
+    --glass-fill: 0%;
+    transform: scale(0.82);
+    filter: blur(6px);
+  }
+  /* Pas de valeur finale pour --glass-* : l'animation rejoint la valeur propre à chaque verre (épais, contraste…) */
+  to {
+    transform: none;
+    filter: none;
+  }
+}
+
+/* Navigateur sans backdrop-filter : surface pleine, comme avant */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--color-surface);
+  }
+}
+/* Réduire la transparence : verre givré, quasi opaque, sans ambiance */
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    --glass-fill: 97%;
+    background: color-mix(in oklab, var(--glass-base) 97%, transparent);
+  }
+  body::after {
+    display: none;
+  }
+}
+/* Contraste élevé : bord net et teinte plus dense pour garder le texte lisible */
+@media (prefers-contrast: more) {
+  .glass {
+    --glass-fill: 92%;
+    box-shadow:
+      inset 0 0 0 1px var(--color-fg-soft),
+      var(--glass-shadow);
+  }
+}
+
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;

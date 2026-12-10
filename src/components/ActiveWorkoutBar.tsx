@@ -4,7 +4,7 @@ import { useActiveWorkout, useNow } from '../lib/hooks'
 import { formatClock } from '../lib/utils'
 import { SolarSigil } from './SolarSigil'
 
-/** Bandeau « séance en cours » visible partout tant qu'une séance est ouverte. */
+/** Bandeau « séance en cours » visible partout tant qu'une séance est ouverte : verre flottant au-dessus de la barre d'onglets. */
 export function ActiveWorkoutBar() {
   const workout = useActiveWorkout()
   const now = useNow()
@@ -15,7 +15,7 @@ export function ActiveWorkoutBar() {
   return (
     <button
       onClick={() => navigate('/workout/active')}
-      className="press animate-rise fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+66px)] z-40 mx-auto flex max-w-[calc(36rem-1.5rem)] items-center gap-3 overflow-hidden rounded-2xl border border-accent/30 bg-raised px-4 py-3 text-left shadow-[0_8px_30px_rgba(0,0,0,0.22)]"
+      className="glass glass-interactive glass-materialize fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+80px)] z-40 mx-auto flex max-w-[calc(28rem-2rem)] items-center gap-3 overflow-hidden rounded-[22px] px-4 py-3 text-left"
     >
       <SolarSigil size={22} className="text-accent" />
       <div className="min-w-0 flex-1">

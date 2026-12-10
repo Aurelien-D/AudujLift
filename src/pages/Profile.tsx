@@ -4,6 +4,7 @@ import { ProfileAvatar, ProfileSwitcher } from '../components/ProfileSwitcher'
 import { Button, Card, Field, inputClass, NumberInput, Page, SectionTitle, Select, Tabs, Toggle } from '../components/ui'
 import { REST_OPTIONS } from '../components/workout-parts'
 import { importBackup, saveBackupFile } from '../lib/backup'
+import { downloadAndInstall, installStepLabel } from '../lib/app-install'
 import { APP_VERSION, checkForUpdate, IS_NATIVE } from '../lib/app-update'
 import { db, saveSettings } from '../lib/db'
 import { useLatestBodyweight, useSettings } from '../lib/hooks'
@@ -385,8 +386,13 @@ export default function Profile() {
               onClick={async () => {
                 setUpdateState('Vérification…')
                 const u = await checkForUpdate(true)
-                if (u) window.open(u.url, '_blank')
-                setUpdateState(u ? `Version ${u.version} disponible : téléchargement lancé.` : 'Tu as la dernière version (ou pas de connexion).')
+                if (!u) return setUpdateState('Tu as la dernière version (ou pas de connexion).')
+                try {
+                  await downloadAndInstall(u, (s) => setUpdateState(`Version ${u.version} : ${installStepLabel(s)}`))
+                } catch (e) {
+                  setUpdateState(`Téléchargement dans l'appli impossible (${(e as Error).message}) : ouverture du navigateur.`)
+                  window.open(u.url, '_blank')
+                }
               }}
             >
               Mettre à jour

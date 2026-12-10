@@ -2,7 +2,7 @@
 // et n'a pas navigator.share. On écrit le fichier dans le cache de l'appli, puis on ouvre la
 // feuille de partage Android (Drive, Fichiers, Gmail, WhatsApp…).
 
-function blobToBase64(blob: Blob): Promise<string> {
+export function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result).split(',', 2)[1] ?? '')

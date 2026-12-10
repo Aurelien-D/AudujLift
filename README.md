@@ -56,10 +56,62 @@ L'appli est ensuite disponible sur `https://<utilisateur>.github.io/<dépôt>/`.
 
 L'appli Android embarque le site compilé dans une coquille native (Capacitor, dossier `android/`). Contrairement au site, elle ne se met pas à jour toute seule : elle lit `android/version.json` sur le site et, si la version y est plus récente, propose de télécharger `android/AudujLift.apk`.
 
-Publier une version :
+### Prérequis (une seule fois par PC)
 
-1. Monter `version` dans `package.json` (elle donne le nom et le code de version de l'APK).
-2. `npm run android:sync` (Node 24), puis `cd android && ./gradlew assembleRelease`.
-3. Copier l'APK dans `public/android/AudujLift.apk` et mettre le même numéro dans `public/android/version.json`, puis fusionner : le site les publie.
+Le dépôt est cloné dans `outils\AudujLift`. À côté de lui, hors du dépôt :
 
-La signature se configure dans `android/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) ou par les variables `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Le fichier de clé ne doit jamais entrer dans le dépôt : sans lui, une mise à jour ne peut plus s'installer par-dessus l'appli.
+- `outils\_tools\node24` : Node 24 portable. Capacitor refuse les versions plus anciennes.
+- `outils\_tools\android-sdk` : SDK Android (platform-tools, build-tools 37, plateforme Android 36), licences acceptées.
+- Un JDK 21 ou plus, dans le `PATH`.
+- `outils\_cles\AudujLift-ancienne\` : la **clé d'origine** (`audujlift.jks` et `keystore.properties`).
+
+Dans `android/` (ces fichiers sont ignorés par git) :
+
+- `local.properties` contient `sdk.dir=C:/Users/<session>/outils/_tools/android-sdk`. Utilisez des barres `/`, pas `\`.
+- `keystore.properties` : copie de celui de `_cles\AudujLift-ancienne`, avec `storeFile` qui pointe vers `audujlift.jks`.
+
+### Clé de signature
+
+Signez toujours avec la clé d'origine. Son certificat (CN=AudujLift) a pour empreinte SHA-256 `39a53fa89826958e13b98a069c80a6ac22879c70d335e139ef2aa8efada32dfc`.
+
+Avec une autre clé, le téléphone refuse la mise à jour. Il faudrait alors désinstaller l'appli, et ses données seraient perdues.
+
+La clé ne doit jamais entrer dans le dépôt, qui est public. Ne la donnez pas non plus à une session dans le cloud.
+
+### Publier une version
+
+Lancez les étapes dans **Git Bash**. `npm run android:sync` échoue sous cmd et PowerShell, à cause de la syntaxe `NATIVE=1`.
+
+1. Dans `package.json`, montez `version`. Elle donne le nom et le code de version de l'APK.
+2. Compilez et synchronisez :
+
+   ```bash
+   export PATH=/c/Users/<session>/outils/_tools/node24:$PATH
+   npx tsc -b
+   NATIVE=1 npx vite build
+   node -e "require('fs').rmSync('dist-native/android',{recursive:true,force:true})"
+   npx cap sync android
+   git checkout -- android/capacitor.settings.gradle android/app/capacitor.build.gradle   # cap sync n'y change que des espaces
+   ```
+
+3. Fabriquez l'APK signé :
+
+   ```bash
+   cd android && ./gradlew clean assembleRelease --no-daemon -q && cd ..
+   ```
+
+   L'APK est créé dans `android/app/build/outputs/apk/release/app-release.apk`.
+4. Vérifiez la signature :
+
+   ```bash
+   ../_tools/android-sdk/build-tools/37.0.0/apksigner.bat verify --print-certs android/app/build/outputs/apk/release/app-release.apk
+   ```
+
+   Le `SHA-256 digest` affiché doit être l'empreinte ci-dessus. Sinon, ne publiez pas.
+5. Copiez l'APK dans `public/android/AudujLift.apk`.
+6. Dans `public/android/version.json`, mettez le même numéro de version et une phrase dans `notes`. La bannière de mise à jour affiche cette phrase.
+7. Ouvrez une pull request, puis fusionnez-la dans `main`.
+
+   Le workflow publie le site. Les téléphones voient la nouvelle version, puis téléchargent et installent la mise à jour dans l'appli.
+
+La signature peut aussi passer par des variables d'environnement, au lieu de `android/keystore.properties` : `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.

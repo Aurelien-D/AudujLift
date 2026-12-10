@@ -1,4 +1,4 @@
 {
-  "version": "1.0.4",
-  "notes": "Export des données réparé : la sauvegarde, les bilans et les séances se partagent de nouveau (Drive, Fichiers, Gmail…)."
+  "version": "1.0.5",
+  "notes": "Les mises à jour se téléchargent et s'installent désormais directement depuis l'appli, sans passer par le navigateur."
 }

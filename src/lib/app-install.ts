@@ -1,0 +1,51 @@
+// Mise à jour de l'appli Android sans passer par le navigateur : l'APK est téléchargé par l'appli,
+// rangé dans son cache, puis l'installeur Android s'ouvre dessus (plugin natif ApkInstaller).
+import { registerPlugin } from '@capacitor/core'
+import type { AppUpdate } from './app-update'
+import { blobToBase64 } from './native-file'
+
+interface ApkInstallerPlugin {
+  install(options: { path: string }): Promise<{ status: 'installer' | 'permission' }>
+}
+const ApkInstaller = registerPlugin<ApkInstallerPlugin>('ApkInstaller')
+
+export type InstallStep = { step: 'download'; percent?: number } | { step: 'installer' } | { step: 'permission' }
+
+/** Télécharge l'APK de la mise à jour, avec la progression si le serveur donne la taille. */
+async function downloadApk(url: string, onProgress: (percent?: number) => void): Promise<Blob> {
+  const res = await fetch(url, { cache: 'no-store' })
+  if (!res.ok || !res.body) throw new Error(`téléchargement refusé (${res.status})`)
+  const total = Number(res.headers.get('content-length')) || 0
+  const reader = res.body.getReader()
+  const chunks: Uint8Array<ArrayBuffer>[] = []
+  let received = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    chunks.push(value)
+    received += value.length
+    onProgress(total ? Math.min(100, Math.round((received / total) * 100)) : undefined)
+  }
+  return new Blob(chunks, { type: 'application/vnd.android.package-archive' })
+}
+
+/**
+ * Télécharge la mise à jour puis ouvre l'installeur Android. Si Android demande d'abord d'autoriser
+ * AudujLift à installer des applis, l'écran de réglage s'ouvre : il suffit ensuite de relancer.
+ */
+export async function downloadAndInstall(update: AppUpdate, onStep: (s: InstallStep) => void): Promise<void> {
+  onStep({ step: 'download' })
+  const blob = await downloadApk(update.url, (percent) => onStep({ step: 'download', percent }))
+  const path = `AudujLift-${update.version.replace(/[^\w.-]/g, '')}.apk`
+  const { Filesystem, Directory } = await import('@capacitor/filesystem')
+  await Filesystem.writeFile({ path, data: await blobToBase64(blob), directory: Directory.Cache })
+  const { status } = await ApkInstaller.install({ path })
+  onStep({ step: status })
+}
+
+/** Texte à afficher pour chaque étape. */
+export function installStepLabel(s: InstallStep): string {
+  if (s.step === 'download') return s.percent != null ? `Téléchargement… ${s.percent} %` : 'Téléchargement…'
+  if (s.step === 'permission') return 'Autorise AudujLift à installer des applis, puis touche de nouveau « Mettre à jour ».'
+  return 'Touche « Mettre à jour » dans la fenêtre d’Android : tes données sont conservées.'
+}

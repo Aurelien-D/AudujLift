@@ -9,6 +9,7 @@ import { useDoneWorkouts, useExerciseMap, useSettings } from '../../lib/hooks'
 import { renderWeekRecap, shareRecap } from '../../lib/recap'
 import { addDays, cn, formatDuration, formatNumber, formatShortDate, toISODate } from '../../lib/utils'
 import { weekLabel, weekStart, weekSummary } from '../../lib/weekly'
+import { alertDialog } from '../../lib/dialog'
 
 export default function WeeklyRecap() {
   const navigate = useNavigate()
@@ -66,7 +67,7 @@ export default function WeeklyRecap() {
       })
       await shareRecap(blob, `audujlift-bilan-${toISODate(start)}.png`, title)
     } catch (e) {
-      alert(`Partage impossible : ${(e as Error).message}`)
+      void alertDialog({ title: 'Partage impossible', message: (e as Error).message })
     } finally {
       setSharing(false)
     }

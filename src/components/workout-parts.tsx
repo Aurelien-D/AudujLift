@@ -1,23 +1,60 @@
 import { Minus, Plus, Timer, Trash2 } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import type { Exercise, SetType } from '../lib/types'
-import { cn, formatClock, formatNumber } from '../lib/utils'
+import { promptDialog, toast } from '../lib/dialog'
+import { cn, formatClock, formatNumber, parseDuration } from '../lib/utils'
 import { SET_TYPE_LABELS } from '../lib/workout'
-import { ActionList, Sheet } from './ui'
+import { ActionList, inputClass, Sheet } from './ui'
 
 export const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300]
 
-export function RestSelect({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+const MAX_REST = 3600
+
+/** Demande une durée de repos libre (« 100 » ou « 1:40 ») ; undefined si l'utilisateur annule. */
+async function askRest(current: number): Promise<number | undefined> {
+  const text = await promptDialog({
+    title: 'Durée du repos',
+    message: 'En secondes (100) ou en minutes:secondes (1:40).',
+    initial: current ? formatClock(current) : '',
+    placeholder: '1:40',
+    confirm: 'Valider',
+  })
+  if (text == null) return undefined
+  const v = parseDuration(text)
+  if (v == null || v > MAX_REST) return void toast('Durée non comprise : écris par exemple 100 ou 1:40 (1 heure au plus)')
+  return v
+}
+
+/**
+ * Choix du temps de repos : durées courantes, ou « Autre durée… » pour une valeur libre.
+ * `field` : présentation en champ de formulaire (réglages) ; sinon en pastille (séance, routine).
+ */
+export function RestSelect({ value, onChange, field }: { value: number; onChange: (v: number) => void; field?: boolean }) {
+  const options = REST_OPTIONS.includes(value) ? REST_OPTIONS : [...REST_OPTIONS, value].sort((a, b) => a - b)
+  const select = (
+    <select
+      value={value}
+      aria-label={field ? undefined : 'Temps de repos'}
+      onChange={async (e) => {
+        if (e.target.value !== 'custom') return onChange(Number(e.target.value))
+        const v = await askRest(value)
+        if (v != null) onChange(v)
+      }}
+      className={field ? cn(inputClass, 'appearance-none') : 'min-h-9 appearance-none bg-transparent outline-none'}
+    >
+      {options.map((s) => (
+        <option key={s} value={s}>
+          {field ? (s === 0 ? 'Aucun' : formatClock(s)) : s === 0 ? 'Pas de repos' : `Repos ${formatClock(s)}`}
+        </option>
+      ))}
+      <option value="custom">Autre durée…</option>
+    </select>
+  )
+  if (field) return select
   return (
     <label className="inline-flex items-center gap-1.5 rounded-lg bg-raised/80 px-2.5 text-xs text-fg-soft">
       <Timer size={14} className="text-accent" />
-      <select value={value} onChange={(e) => onChange(Number(e.target.value))} className="min-h-9 appearance-none bg-transparent outline-none">
-        {REST_OPTIONS.map((s) => (
-          <option key={s} value={s}>
-            {s === 0 ? 'Pas de repos' : `Repos ${formatClock(s)}`}
-          </option>
-        ))}
-      </select>
+      {select}
     </label>
   )
 }

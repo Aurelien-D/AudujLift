@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { BookOpen, Copy, Dumbbell, History as HistoryIcon, LayoutTemplate, MoreVertical, Pencil, Play, Plus, Share2, Trash2, Users } from 'lucide-react'
+import { Copy, Dumbbell, History as HistoryIcon, LayoutTemplate, MoreVertical, Pencil, Play, Plus, Share2, Trash2, Users } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ShareRoutineSheet } from '../../components/ShareRoutine'
@@ -12,12 +12,23 @@ import { formatShortDate, uid } from '../../lib/utils'
 import { estimateDurationMin } from '../../lib/progression'
 import { applyFolderOrder, sortRoutines } from '../../lib/routine-order'
 import { startWorkout } from '../../lib/workout'
+import { confirmDelete, confirmDialog } from '../../lib/dialog'
 
 export function useStartWorkout() {
   const navigate = useNavigate()
   const active = useActiveWorkout()
   return async (routine?: Routine) => {
-    if (active && !confirm(`Une séance est déjà en cours (« ${active.name} »). La reprendre ?`)) return
+    // Une seule séance à la fois : on ne peut que reprendre celle qui est ouverte (la terminer ou l'annuler d'abord)
+    if (active) {
+      const resume = await confirmDialog({
+        title: 'Une séance est déjà en cours',
+        message: `Termine ou annule « ${active.name} » avant d'en démarrer une autre.`,
+        confirm: 'Reprendre la séance',
+        cancel: 'Fermer',
+      })
+      if (resume) navigate('/workout/active')
+      return
+    }
     await startWorkout(routine)
     navigate('/workout/active')
   }
@@ -38,7 +49,7 @@ export default function Workouts() {
     setMenu(null)
   }
   const remove = async (r: Routine) => {
-    if (!confirm(`Supprimer la routine « ${r.name} » ?`)) return
+    if (!(await confirmDelete(`Supprimer la routine « ${r.name} » ?`))) return
     await db.routines.delete(r.id)
     setMenu(null)
   }
@@ -59,19 +70,11 @@ export default function Workouts() {
 
   return (
     <Page
-      title="Entraînement"
+      title="Séances"
       actions={
-        <>
-          <IconButton aria-label="Historique" onClick={() => navigate('/workouts/history')}>
-            <HistoryIcon size={22} />
-          </IconButton>
-          <IconButton aria-label="Exercices" onClick={() => navigate('/exercises')}>
-            <BookOpen size={22} />
-          </IconButton>
-          <IconButton aria-label="Amis" onClick={() => navigate('/friends')}>
-            <Users size={22} />
-          </IconButton>
-        </>
+        <IconButton aria-label="Amis" onClick={() => navigate('/friends')}>
+          <Users size={22} />
+        </IconButton>
       }
     >
       {active ? (
@@ -89,7 +92,7 @@ export default function Workouts() {
           { label: 'Nouvelle routine', icon: Plus, to: '/workouts/routine/new' },
           { label: 'Programmes', icon: LayoutTemplate, to: '/workouts/programs' },
           { label: 'Exercices', icon: Dumbbell, to: '/exercises' },
-          { label: 'Amis', icon: Users, to: '/friends' },
+          { label: 'Historique', icon: HistoryIcon, to: '/workouts/history' },
         ].map(({ label, icon: Icon, to }) => (
           <button
             key={to}

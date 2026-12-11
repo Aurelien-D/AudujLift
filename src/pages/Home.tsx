@@ -1,12 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, Clock, Download, Dumbbell, Flame, Play, Plus, Scale, Settings as SettingsIcon, Sparkles, TrendingUp, Trophy } from 'lucide-react'
+import { ChevronRight, Clock, Download, Dumbbell, Flame, Play, Plus, Scale, Sparkles, TrendingUp, Trophy } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ProfileAvatar, ProfileSwitcher } from '../components/ProfileSwitcher'
 import { UpdateBanner } from '../components/UpdateBanner'
 import { SolarSigil } from '../components/SolarSigil'
 import { Stagnations } from '../components/Stagnations'
-import { Button, Card, IconButton, SectionTitle } from '../components/ui'
+import { Button, Card, SectionTitle } from '../components/ui'
 import { saveBackupFile } from '../lib/backup'
 import { db, saveSettings } from '../lib/db'
 import { MUSCLE_LABELS } from '../lib/exercises-data'
@@ -99,9 +99,6 @@ export default function Home() {
           </h1>
         </div>
         <SolarSigil size={22} className="text-accent/70" title="AudujLift" />
-        <IconButton aria-label="Réglages" onClick={() => navigate('/profile')} className="text-muted">
-          <SettingsIcon size={20} />
-        </IconButton>
         <button aria-label="Changer de profil" onClick={() => setSwitcher(true)} className="press rounded-full ring-1 ring-line">
           <ProfileAvatar profile={profile} size="sm" />
         </button>

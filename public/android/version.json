@@ -1,4 +1,4 @@
 {
-  "version": "1.0.6",
-  "notes": "Nouveau look « verre liquide » : barre d'onglets flottante, barres et feuilles en verre, animations plus fluides."
+  "version": "1.0.7",
+  "notes": "Le repos s'affiche sur l'écran verrouillé (compte à rebours, son et vibration à la fin). Réglages enregistrés automatiquement, menus simplifiés, boîtes de dialogue au style de l'appli."
 }

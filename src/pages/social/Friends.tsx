@@ -10,6 +10,7 @@ import { extractShareCode } from '../../lib/share'
 import type { Routine } from '../../lib/types'
 import { cn, formatShortDate, normalize } from '../../lib/utils'
 import { sortRoutines } from '../../lib/routine-order'
+import { confirmDialog } from '../../lib/dialog'
 
 export default function Friends() {
   const navigate = useNavigate()
@@ -117,7 +118,14 @@ export default function Friends() {
                       <IconButton
                         aria-label={`Retirer ${f.name}`}
                         className={cn('text-muted')}
-                        onClick={() => confirm(`Retirer ${f.name} de tes amis ? Ses routines restent dans tes routines.`) && void db.friends.delete(f.id)}
+                        onClick={async () =>
+                          (await confirmDialog({
+                            title: `Retirer ${f.name} de tes amis ?`,
+                            message: 'Ses routines restent dans tes routines.',
+                            confirm: 'Retirer',
+                            danger: true,
+                          })) && void db.friends.delete(f.id)
+                        }
                       >
                         <Trash2 size={16} />
                       </IconButton>

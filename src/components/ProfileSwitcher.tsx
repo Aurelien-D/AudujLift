@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { activeProfileId, createProfile, deleteProfile, listProfiles, switchProfile, type Profile } from '../lib/profiles'
 import { cn } from '../lib/utils'
 import { Button, IconButton, inputClass, Sheet } from './ui'
+import { confirmDelete } from '../lib/dialog'
 
 export function ProfileAvatar({ profile, size = 'md' }: { profile: Profile; size?: 'sm' | 'md' }) {
   return (
@@ -26,7 +27,7 @@ export function ProfileSwitcher({ open, onClose }: { open: boolean; onClose: () 
     switchProfile(p.id)
   }
   const remove = async (p: Profile) => {
-    if (!confirm(`Supprimer le profil « ${p.name} » et TOUTES ses données (séances, journal, poids) ? C'est définitif.`)) return
+    if (!(await confirmDelete(`Supprimer le profil « ${p.name} » ?`, "Toutes ses données (séances, journal, poids) seront effacées. C'est définitif."))) return
     await deleteProfile(p.id)
     setProfiles(listProfiles())
   }

@@ -1,6 +1,4 @@
 import {
-  ArrowDown,
-  ArrowUp,
   ArrowUpDown,
   Calculator,
   Check,
@@ -38,8 +36,23 @@ import type { Exercise, Workout, WorkoutExercise, WorkoutSet } from '../../lib/t
 import { cn, formatClock, formatNumber, uid } from '../../lib/utils'
 import { useWakeLock } from '../../lib/wakeLock'
 import { finishWorkout, getActiveWorkout, newWorkoutExercise, SET_TYPE_LABELS } from '../../lib/workout'
+import { confirmDialog, toast } from '../../lib/dialog'
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+/** Ce qu'il manque à une série pour être validée (message à afficher), ou undefined si elle est complète. */
+function missingValues(s: Partial<WorkoutSet>, kind: Exercise['kind']): string | undefined {
+  switch (kind) {
+    case 'bodyweight':
+      return s.reps ? undefined : 'Renseigne le nombre de reps avant de valider'
+    case 'duration':
+      return s.duration ? undefined : 'Renseigne la durée avant de valider'
+    case 'cardio':
+      return s.distance || s.duration ? undefined : 'Renseigne la distance ou la durée avant de valider'
+    default:
+      return s.weight != null && s.reps ? undefined : 'Renseigne la charge et les reps avant de valider'
+  }
+}
 
 /** Prochaine série à faire après la série `idx` de `we` (en superset : l'exercice suivant du groupe). */
 function nextPending(w: Workout, we: WorkoutExercise, idx: number): { we: WorkoutExercise; idx: number } | undefined {
@@ -137,8 +150,10 @@ export default function ActiveWorkout() {
     const ex = exMap.get(target.we.exerciseId)
     const s = target.we.sets[target.idx]
     const label = s.type === 'warmup' ? 'Échauffement' : `Série ${setLabels(target.we.sets.map((x) => x.type))[target.idx] || target.idx + 1}`
-    const what = formatSet(s, ex?.kind ?? 'weight_reps')
-    return target.we.uid === from.uid ? `${label} · ${what}` : `${ex?.name ?? 'Exercice'} · ${what}`
+    // Série encore vide : on annonce la série (ou l'exercice) sans « 0 kg × 0 »
+    const empty = s.weight == null && !s.reps && !s.duration && !s.distance
+    const what = empty ? '' : ` · ${formatSet(s, ex?.kind ?? 'weight_reps')}`
+    return target.we.uid === from.uid ? `${label}${what}` : `${ex?.name ?? 'Exercice'}${what}`
   }
 
   /** Record en direct : la série bat le meilleur 1RM estimé (historique et séance en cours). */
@@ -174,6 +189,9 @@ export default function ActiveWorkout() {
     const patch: Partial<WorkoutSet> = { done: true, completedAt: Date.now() }
     // Valide avec la valeur précédente si le champ est vide
     for (const col of columnsFor(kind)) if (s[col.key] == null && prev?.[col.key] != null) patch[col.key] = prev[col.key]
+    // Une série vide n'est pas une série faite : elle fausserait le volume, les records et la progression
+    const missing = missingValues({ ...s, ...patch }, kind)
+    if (missing) return toast(missing)
     updateSet(we.uid, idx, patch)
     if (rpeHint?.ex === we.uid) setRpeHint(null)
     navigator.vibrate?.(15)
@@ -184,7 +202,9 @@ export default function ActiveWorkout() {
     // Repos : en superset, uniquement après le dernier exercice du groupe
     const i = w.exercises.findIndex((e) => e.uid === we.uid)
     const nextInSuperset = we.supersetId && w.exercises[i + 1]?.supersetId === we.supersetId
-    if (!nextInSuperset && we.restSec > 0) restTimer.start(we.restSec, next ? describe(next, we) : undefined)
+    // … et pas après la toute dernière série de la séance : il n'y a plus rien à attendre
+    const remaining = w.exercises.some((e) => e.sets.some((x, j) => !x.done && !(e.uid === we.uid && j === idx)))
+    if (!nextInSuperset && we.restSec > 0 && remaining) restTimer.start(we.restSec, next ? describe(next, we) : undefined)
     // Exercice terminé : on fait défiler jusqu'au suivant
     const finished = we.sets.every((x, j) => j === idx || x.done)
     if (finished && next && next.we.uid !== we.uid)
@@ -229,19 +249,10 @@ export default function ActiveWorkout() {
   const addWarmup = (we: WorkoutExercise) => {
     const ex = exMap.get(we.exerciseId)
     const work = we.sets.find((s) => s.type !== 'warmup' && s.weight)?.weight ?? previous.get(we.exerciseId)?.find((s) => s.type !== 'warmup')?.weight
-    if (!ex || !work) return alert("Renseigne d'abord la charge de ta première série de travail.")
+    if (!ex || !work) return toast("Renseigne d'abord la charge de ta première série de travail")
     const warm = warmupSets(work, settings.barWeight, usesBar(ex)).map((s): WorkoutSet => ({ ...s, done: false }))
-    if (!warm.length) return alert('Charge trop légère pour un échauffement progressif.')
+    if (!warm.length) return toast('Charge trop légère pour un échauffement progressif')
     updateEx(we.uid, (e) => ({ ...e, sets: [...warm, ...e.sets.filter((s) => s.type !== 'warmup' || s.done)] }))
-  }
-
-  const move = (exUid: string, dir: -1 | 1) => {
-    const list = [...w.exercises]
-    const i = list.findIndex((e) => e.uid === exUid)
-    const j = i + dir
-    if (j < 0 || j >= list.length) return
-    ;[list[i], list[j]] = [list[j], list[i]]
-    update({ exercises: list })
   }
 
   const toggleSuperset = (exUid: string) => {
@@ -264,11 +275,11 @@ export default function ActiveWorkout() {
   const finish = async () => {
     const pending = allSets - doneSets
     if (doneSets === 0) {
-      if (confirm('Aucune série validée. Annuler la séance ?')) return discard(true)
+      if (await confirmDialog({ title: 'Aucune série validée', message: 'Annuler la séance ?', confirm: 'Oui, annuler', cancel: 'Continuer', danger: true })) return discard(true)
       return
     }
     const pendingMsg = pending > 1 ? `${pending} séries non validées seront ignorées.` : '1 série non validée sera ignorée.'
-    if (pending > 0 && !confirm(`${pendingMsg} Terminer la séance ?`)) return
+    if (pending > 0 && !(await confirmDialog({ title: 'Terminer la séance ?', message: pendingMsg, confirm: 'Terminer' }))) return
     loaded.current = false
     restTimer.stop()
     const done = await finishWorkout(w)
@@ -276,7 +287,11 @@ export default function ActiveWorkout() {
   }
 
   const discard = async (skipConfirm = false) => {
-    if (!skipConfirm && !confirm('Annuler la séance ? Toutes les séries seront perdues.')) return
+    if (
+      !skipConfirm &&
+      !(await confirmDialog({ title: 'Annuler la séance ?', message: 'Toutes les séries seront perdues.', confirm: 'Oui, annuler', cancel: 'Continuer', danger: true }))
+    )
+      return
     loaded.current = false
     restTimer.stop()
     await db.workouts.delete(w.id)
@@ -483,7 +498,7 @@ export default function ActiveWorkout() {
                           </button>
                         </div>
                       )}
-                      {isActive && <SetStepper set={s} cols={cols} onChange={(key, v) => updateSet(we.uid, i, { [key]: v })} />}
+                      {isActive && rpeFor?.ex !== we.uid && <SetStepper set={s} cols={cols} onChange={(key, v) => updateSet(we.uid, i, { [key]: v })} />}
                       {rpeFor?.ex === we.uid && rpeFor.idx === i && s.done && (
                         <RpePicker
                           value={s.rpe}
@@ -601,8 +616,6 @@ export default function ActiveWorkout() {
               },
               { icon: <LineChart size={20} />, label: 'Historique et records', onClick: () => navigate(`/exercises/${menuEx.exerciseId}`) },
               { icon: <ArrowUpDown size={20} />, label: 'Réorganiser les exercices', onClick: () => (setReordering(true), setMenu(null)), hidden: w.exercises.length < 2 },
-              { icon: <ArrowUp size={20} />, label: 'Monter', onClick: () => (move(menuEx.uid, -1), setMenu(null)), hidden: menuIdx === 0 },
-              { icon: <ArrowDown size={20} />, label: 'Descendre', onClick: () => (move(menuEx.uid, 1), setMenu(null)), hidden: menuIdx === w.exercises.length - 1 },
               {
                 icon: linkedNext ? <Unlink size={20} /> : <Link2 size={20} />,
                 label: linkedNext ? 'Retirer le superset avec le suivant' : 'Superset avec le suivant',

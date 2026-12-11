@@ -7,6 +7,7 @@ import { db } from '../../lib/db'
 import { compressImage } from '../../lib/image'
 import type { Measurement, ProgressPhoto } from '../../lib/types'
 import { cn, formatNumber, formatShortDate, fromISODate, toISODate, uid } from '../../lib/utils'
+import { alertDialog, confirmDelete } from '../../lib/dialog'
 
 type MeasureKey = Exclude<keyof Measurement, 'id' | 'date'>
 
@@ -151,7 +152,7 @@ export function ProgressPhotos() {
       const dataUrl = await compressImage(file, 1080, 0.78)
       await db.photos.add({ id: uid(), date: toISODate(), pose, dataUrl, createdAt: Date.now() })
     } catch {
-      alert('Impossible de lire cette photo. Essaie avec une autre image (JPEG ou PNG).')
+      void alertDialog({ title: 'Impossible de lire cette photo', message: 'Essaie avec une autre image (JPEG ou PNG).' })
     } finally {
       setBusy(false)
     }
@@ -238,7 +239,7 @@ export function ProgressPhotos() {
                 aria-label="Supprimer la photo"
                 className="text-danger"
                 onClick={async () => {
-                  if (!confirm('Supprimer cette photo ?')) return
+                  if (!(await confirmDelete('Supprimer cette photo ?'))) return
                   await db.photos.delete(viewing.id)
                   setViewing(null)
                 }}

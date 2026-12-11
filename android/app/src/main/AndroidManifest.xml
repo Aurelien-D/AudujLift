@@ -24,6 +24,11 @@
 
         </activity>
 
+        <!-- Minuteur de repos : alarme de fin et boutons de la notification -->
+        <receiver
+            android:name=".RestTimerReceiver"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -43,4 +48,12 @@
     <!-- Lecteur de code-barres et photos (assiette, produit, physique) -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- Minuteur de repos sur l'écran verrouillé : notification (compte à rebours, puis « Repos terminé ») -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- Fin du repos à la seconde près, même écran éteint -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <!-- Vibrations de l'appli (série validée, fin du repos) : sans elle, la page ne peut pas faire vibrer le téléphone -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

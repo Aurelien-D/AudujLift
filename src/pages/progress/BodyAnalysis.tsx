@@ -14,6 +14,7 @@ import { ageFromBirthYear } from '../../lib/stats'
 import type { BodyAnalysis, ProgressPhoto } from '../../lib/types'
 import { cn, formatNumber, formatShortDate, fromISODate, toISODate, uid } from '../../lib/utils'
 import { AiKeySetup } from '../nutrition/PlatePhoto'
+import { confirmDelete } from '../../lib/dialog'
 
 const POSES: ProgressPhoto['pose'][] = ['front', 'side', 'back']
 const POSE_SHORT: Record<ProgressPhoto['pose'], string> = { front: 'Face', side: 'Profil', back: 'Dos' }
@@ -209,7 +210,7 @@ export default function BodyAnalysisPage() {
   }
 
   const remove = async (a: BodyAnalysis) => {
-    if (!confirm(`Supprimer l'analyse du ${formatShortDate(fromISODate(a.date))} ? Les photos sont conservées.`)) return
+    if (!(await confirmDelete(`Supprimer l'analyse du ${formatShortDate(fromISODate(a.date))} ?`, 'Les photos sont conservées.'))) return
     await db.bodyAnalyses.delete(a.id)
     setViewing(null)
     if (result?.id === a.id) setResult(null)

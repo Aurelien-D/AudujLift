@@ -4,6 +4,7 @@ import { Button, Chip, Field, inputClass, MacroLine, NumberInput, Sheet } from '
 import { db } from '../../lib/db'
 import { MEAL_LABELS, MEALS, rescaleNutrients } from '../../lib/nutrition'
 import type { FoodEntry, Meal } from '../../lib/types'
+import { confirmDelete } from '../../lib/dialog'
 
 /** Modifier une entrée du journal sans fiche d'aliment : estimation de l'IA (on ajuste les grammes, les valeurs
  *  suivent en proportion) ou ajout rapide (on corrige directement calories et macros). */
@@ -25,7 +26,7 @@ export function EntryEditor({ entry, onClose }: { entry: FoodEntry; onClose: () 
     onClose()
   }
   const remove = async () => {
-    if (!confirm(`Supprimer « ${entry.name} » ?`)) return
+    if (!(await confirmDelete(`Supprimer « ${entry.name} » ?`))) return
     await db.entries.delete(entry.id)
     onClose()
   }

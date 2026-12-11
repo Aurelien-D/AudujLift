@@ -97,3 +97,11 @@ export function cn(...classes: (string | false | null | undefined)[]) {
 
 /** « 1 série validée », « 3 séries validées » */
 export const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`
+
+/** Durée saisie librement : « 100 » (secondes) ou « 1:40 » (minutes:secondes). Renvoie des secondes, ou undefined si illisible. */
+export function parseDuration(text: string): number | undefined {
+  const t = text.trim().replace(/\s+/g, '')
+  const m = /^(\d{1,2})[:hm'](\d{1,2})?$/.exec(t)
+  if (m) return Number(m[1]) * 60 + Number(m[2] ?? 0)
+  return /^\d{1,4}$/.test(t) ? Number(t) : undefined
+}

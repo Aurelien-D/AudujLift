@@ -7,6 +7,7 @@ import { formatQuantity } from '../../lib/kitchen'
 import { addToShopping } from '../../lib/shopping'
 import type { ShoppingItem } from '../../lib/types'
 import { cn } from '../../lib/utils'
+import { confirmDialog } from '../../lib/dialog'
 
 function Row({ item }: { item: ShoppingItem }) {
   return (
@@ -103,7 +104,11 @@ export default function ShoppingList() {
       )}
 
       {items && items.length > 0 && (
-        <Button variant="ghost" className="mt-4 w-full" onClick={() => confirm('Vider toute la liste ?') && void db.shopping.clear()}>
+        <Button
+          variant="ghost"
+          className="mt-4 w-full"
+          onClick={async () => (await confirmDialog({ title: 'Vider toute la liste ?', confirm: 'Vider', danger: true })) && void db.shopping.clear()}
+        >
           Vider la liste
         </Button>
       )}

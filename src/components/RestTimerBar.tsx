@@ -45,7 +45,7 @@ function Adjust({ big }: { big?: boolean }) {
         onClick={() => restTimer.stop()}
         className={cn('press rounded-xl bg-accent font-semibold text-on-accent active:bg-accent-soft', big ? 'h-14 flex-[1.4] text-base' : 'h-10 px-3.5 text-sm')}
       >
-        {big ? 'Fin du repos' : 'Passer'}
+        Passer
       </button>
     </>
   )

@@ -10,6 +10,7 @@ import { useExerciseMap, useSettings } from '../../lib/hooks'
 import type { Routine, RoutineExercise } from '../../lib/types'
 import { cn, uid } from '../../lib/utils'
 import { newRoutineExercise, SET_TYPE_LABELS } from '../../lib/workout'
+import { confirmDelete } from '../../lib/dialog'
 
 export default function RoutineEditor() {
   const { id } = useParams()
@@ -80,7 +81,7 @@ export default function RoutineEditor() {
   }
 
   const remove = async () => {
-    if (!confirm('Supprimer cette routine ?')) return
+    if (!(await confirmDelete('Supprimer cette routine ?'))) return
     await db.routines.delete(routine.id)
     navigate('/workouts')
   }

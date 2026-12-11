@@ -10,6 +10,7 @@ import { searchPopularProducts } from '../../lib/offline-products'
 import type { Food, RecipeIngredient } from '../../lib/types'
 import { cn, formatNumber, normalize, uid } from '../../lib/utils'
 import { FoodRow } from './AddFood'
+import { confirmDelete } from '../../lib/dialog'
 
 export default function RecipeEditor() {
   const { id } = useParams()
@@ -54,7 +55,7 @@ export default function RecipeEditor() {
   }
 
   const remove = async () => {
-    if (!existing || !confirm('Supprimer cette recette ? Les entrées déjà dans ton journal sont conservées.')) return
+    if (!existing || !(await confirmDelete('Supprimer cette recette ?', 'Les entrées déjà dans ton journal sont conservées.'))) return
     await db.foods.delete(existing.id)
     navigate('/nutrition', { replace: true })
   }

@@ -18,6 +18,7 @@ import { rankSnapshot } from '../../lib/rank-standards'
 import { RANKS, workoutTotals } from '../../lib/stats'
 import type { MuscleGroup } from '../../lib/types'
 import { addDays, formatDuration, formatNumber, formatShortDate, fromISODate, startOfWeek, toISODate, uid } from '../../lib/utils'
+import { confirmDelete } from '../../lib/dialog'
 
 type Tab = 'body' | 'ranks' | 'stats'
 
@@ -141,7 +142,7 @@ function BodyTab() {
                   <span className="font-semibold">{formatNumber(e.weight)} kg</span>
                   <IconButton
                     aria-label="Supprimer"
-                    onClick={() => confirm(`Supprimer la pesée du ${formatShortDate(fromISODate(e.date))} ?`) && void db.bodyweights.delete(e.id)}
+                    onClick={async () => (await confirmDelete(`Supprimer la pesée du ${formatShortDate(fromISODate(e.date))} ?`)) && void db.bodyweights.delete(e.id)}
                     className="ml-2 text-muted"
                   >
                     <Trash2 size={16} />

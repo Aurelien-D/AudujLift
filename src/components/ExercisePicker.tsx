@@ -118,7 +118,8 @@ export function ExercisePicker({
                 setQuery(e.target.value)
                 setLimit(PAGE)
               }}
-              placeholder={`Rechercher parmi ${all?.length ?? ''} exercices`}
+              placeholder="Rechercher"
+              aria-label={`Rechercher parmi ${all?.length ?? ''} exercices`}
               className={cn(inputClass, 'pl-10')}
             />
           </div>

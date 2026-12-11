@@ -14,6 +14,7 @@ import { searchPopularProducts } from '../../lib/offline-products'
 import type { Food, Meal, SavedMeal } from '../../lib/types'
 import { cn, normalize, toISODate, uid } from '../../lib/utils'
 import { nutritionIssues } from '../../lib/nutrition-quality'
+import { alertDialog, confirmDelete, confirmDialog, toast } from '../../lib/dialog'
 
 export function defaultMeal(): Meal {
   const h = new Date().getHours()
@@ -157,9 +158,13 @@ export default function AddFood() {
       setScanStatus(null)
       if (res.status === 'found') navigate(`/nutrition/food/${res.food.id}?${ctx}`)
       else if (res.status === 'not_found') {
-        if (confirm(`Produit ${code} introuvable dans Open Food Facts.\nVeux-tu le créer avec une photo du paquet et ses valeurs nutritionnelles ?`))
-          navigate(`/nutrition/food/new?barcode=${code}&${ctx}`)
-      } else alert(`Impossible de joindre Open Food Facts : ${res.message}`)
+        const create = await confirmDialog({
+          title: 'Produit introuvable',
+          message: `Le code ${code} n'est pas dans Open Food Facts. Veux-tu le créer avec une photo du paquet et ses valeurs nutritionnelles ?`,
+          confirm: 'Créer',
+        })
+        if (create) navigate(`/nutrition/food/new?barcode=${code}&${ctx}`)
+      } else void alertDialog({ title: 'Open Food Facts injoignable', message: res.message })
     },
     [ctx, navigate],
   )
@@ -368,7 +373,7 @@ function SavedMealRow({ meal, onAdd }: { meal: SavedMeal; onAdd: () => void }) {
         className="text-muted"
         onClick={async () => {
           await addToShopping(meal.items.filter((i) => i.quantity > 0).map((i) => ({ foodId: i.foodId, name: i.name, quantity: i.quantity, unit: i.unit })))
-          alert(`Ingrédients de « ${meal.name} » ajoutés à la liste de courses.`)
+          toast(`Ingrédients de « ${meal.name} » ajoutés à la liste de courses`)
         }}
       >
         <ShoppingCart size={16} />
@@ -376,7 +381,7 @@ function SavedMealRow({ meal, onAdd }: { meal: SavedMeal; onAdd: () => void }) {
       <IconButton
         aria-label={`Supprimer ${meal.name}`}
         className="text-muted"
-        onClick={() => confirm(`Supprimer le repas favori « ${meal.name} » ?`) && void db.meals.delete(meal.id)}
+        onClick={async () => (await confirmDelete(`Supprimer le repas favori « ${meal.name} » ?`)) && void db.meals.delete(meal.id)}
       >
         <Trash2 size={16} />
       </IconButton>

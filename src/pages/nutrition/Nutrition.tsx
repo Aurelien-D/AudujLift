@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
   Apple,
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
   Coffee,
@@ -28,6 +29,7 @@ import { addDays, cn, formatDayLabel, formatNumber, toISODate, uid } from '../..
 import { DayQualityCard } from './DayQualityCard'
 import { EntryEditor } from './EntryEditor'
 import { SmartCalories } from './SmartCalories'
+import { confirmDialog, promptDialog, toast } from '../../lib/dialog'
 
 const MEAL_ICON: Record<Meal, typeof Coffee> = { breakfast: Coffee, lunch: UtensilsCrossed, snack: Apple, dinner: Moon }
 
@@ -89,6 +91,7 @@ export default function Nutrition() {
   const date = params.get('date') ?? toISODate()
   const setDate = (d: string) => setParams(d === toISODate() ? {} : { date: d }, { replace: true })
   const settings = useSettings()
+  const { training } = useDayType(date)
   const entries = useLiveQuery(() => db.entries.where('date').equals(date).sortBy('createdAt'), [date])
   const day = useLiveQuery(() => db.days.get(date), [date])
   const [mealMenu, setMealMenu] = useState<Meal | null>(null)
@@ -103,21 +106,21 @@ export default function Nutrition() {
       .equals(addDays(date, -1))
       .filter((e) => e.meal === meal)
       .toArray()
-    if (!prev.length) return alert(`Rien à copier : aucun aliment au ${MEAL_LABELS[meal].toLowerCase()} de la veille.`)
+    if (!prev.length) return toast(`Rien à copier : aucun aliment au ${MEAL_LABELS[meal].toLowerCase()} de la veille`)
     await db.entries.bulkAdd(prev.map((e) => ({ ...e, id: uid(), date, createdAt: Date.now() })))
     setMealMenu(null)
   }
   const saveFavorite = async (meal: Meal) => {
     const list = (entries ?? []).filter((e) => e.meal === meal)
-    if (!list.length) return alert('Ajoute d’abord des aliments à ce repas.')
-    const name = prompt('Nom du repas favori', `${MEAL_LABELS[meal]} habituel`)?.trim()
+    if (!list.length) return toast('Ajoute d’abord des aliments à ce repas')
+    const name = (await promptDialog({ title: 'Nom du repas favori', initial: `${MEAL_LABELS[meal]} habituel`, confirm: 'Enregistrer' }))?.trim()
     if (!name) return
     await saveMealFromEntries(name, list)
     setMealMenu(null)
-    alert(`« ${name} » est dans tes repas favoris : onglet « Repas » quand tu ajoutes un aliment.`)
+    toast(`« ${name} » est dans tes repas favoris : onglet « Repas » quand tu ajoutes un aliment`)
   }
   const clearMeal = async (meal: Meal) => {
-    if (!confirm(`Vider le ${MEAL_LABELS[meal].toLowerCase()} ?`)) return
+    if (!(await confirmDialog({ title: `Vider le ${MEAL_LABELS[meal].toLowerCase()} ?`, confirm: 'Vider', danger: true }))) return
     await db.entries.bulkDelete((entries ?? []).filter((e) => e.meal === meal).map((e) => e.id))
     setMealMenu(null)
   }
@@ -146,14 +149,23 @@ export default function Nutrition() {
         <IconButton aria-label="Jour précédent" onClick={() => setDate(addDays(date, -1))}>
           <ChevronLeft size={22} />
         </IconButton>
-        <label className="relative font-semibold">
+        <label className="press relative inline-flex min-h-11 items-center gap-2 rounded-full bg-raised px-4 font-semibold">
+          <CalendarDays size={17} className="text-accent" />
           {formatDayLabel(date)}
-          <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="absolute inset-0 opacity-0" />
+          <input type="date" aria-label="Choisir un jour" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="absolute inset-0 opacity-0" />
         </label>
         <IconButton aria-label="Jour suivant" onClick={() => setDate(addDays(date, 1))}>
           <ChevronRight size={22} />
         </IconButton>
       </div>
+
+      {date !== toISODate() && (
+        <div className="-mt-1 mb-2 text-center">
+          <button onClick={() => setDate(toISODate())} className="press min-h-9 rounded-full px-3 text-sm font-medium text-accent active:bg-accent/10">
+            Revenir à aujourd'hui
+          </button>
+        </div>
+      )}
 
       <NutritionSummary date={date} />
       {date === toISODate() && <SmartCalories />}
@@ -245,7 +257,7 @@ export default function Nutrition() {
         </div>
       </Card>
 
-      <DayQualityCard date={date} kcalGoal={settings.goals.kcal} />
+      <DayQualityCard date={date} kcalGoal={goalsForDay(settings, training).kcal} />
 
       <Sheet open={!!mealMenu} onClose={() => setMealMenu(null)} title={mealMenu ? MEAL_LABELS[mealMenu] : ''}>
         {mealMenu && (

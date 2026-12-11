@@ -8,6 +8,7 @@ import { buildSharePayload, encodeShare, shareUrl } from '../lib/share'
 import { recordFriend } from '../lib/friends'
 import type { Routine } from '../lib/types'
 import { Button, Chip, Field, inputClass, Sheet } from './ui'
+import { alertDialog } from '../lib/dialog'
 
 /** Feuille « Partager une routine » : lien, feuille de partage du téléphone, QR code. */
 export function ShareRoutineSheet({ routine, onClose }: { routine: Routine; onClose: () => void }) {
@@ -64,7 +65,7 @@ export function ShareRoutineSheet({ routine, onClose }: { routine: Routine; onCl
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      prompt('Copie ce lien :', url)
+      void alertDialog({ title: 'Copie ce lien', copy: url, confirm: 'Fermer' })
     }
   }
   const showQr = async () => {

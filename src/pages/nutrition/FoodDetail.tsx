@@ -14,6 +14,7 @@ import { cn, formatNumber, toISODate } from '../../lib/utils'
 import { defaultMeal, NutriScore } from './AddFood'
 import { OffContribute } from './OffContribute'
 import { nutritionIssues } from '../../lib/nutrition-quality'
+import { toast } from '../../lib/dialog'
 
 const ROWS: { key: keyof Nutrients; label: string; unit: string; indent?: boolean }[] = [
   { key: 'kcal', label: 'Énergie', unit: 'kcal' },
@@ -273,7 +274,7 @@ function RecipeCard({ food }: { food: Food }) {
         className="mt-3 w-full"
         onClick={async () => {
           await addToShopping(recipe.ingredients.map((i) => ({ foodId: i.foodId, name: i.name, quantity: Math.round(i.quantity * factor), unit: i.unit })))
-          alert(`Ingrédients pour ${portions} portion${portions > 1 ? 's' : ''} ajoutés à la liste de courses.`)
+          toast(`Ingrédients pour ${portions} portion${portions > 1 ? 's' : ''} ajoutés à la liste de courses`)
         }}
       >
         <ShoppingCart size={16} /> Ajouter à la liste de courses

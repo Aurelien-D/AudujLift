@@ -9,6 +9,7 @@ import { recordFriend } from '../../lib/friends'
 import { activeProfile } from '../../lib/profiles'
 import { decodeShare, planImport, sharedRoutineExercises, type SharePayload } from '../../lib/share'
 import { uid } from '../../lib/utils'
+import { alertDialog } from '../../lib/dialog'
 
 /** L'appli tourne-t-elle comme appli installée (écran d'accueil) ? */
 const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
@@ -88,7 +89,7 @@ export default function ShareImport() {
                 size="sm"
                 className="mt-2"
                 onClick={async () => {
-                  await navigator.clipboard?.writeText(location.href).catch(() => prompt('Copie ce lien :', location.href))
+                  await navigator.clipboard?.writeText(location.href).catch(() => alertDialog({ title: 'Copie ce lien', copy: location.href, confirm: 'Fermer' }))
                   setCopied(true)
                 }}
               >

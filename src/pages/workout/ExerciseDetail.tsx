@@ -16,6 +16,7 @@ import { standardFor, unrankedReason } from '../../lib/rank-standards'
 import { ageFromBirthYear, bodyRegion, computeRank, e1rmForLevel, exerciseHistory, personalRecords, RANKS } from '../../lib/stats'
 import { cn, formatDate, formatNumber, formatShortDate } from '../../lib/utils'
 import { SET_TYPE_LABELS } from '../../lib/workout'
+import { confirmDelete } from '../../lib/dialog'
 
 type Metric = 'e1rm' | 'weight' | 'volume' | 'reps'
 
@@ -55,7 +56,7 @@ export default function ExerciseDetail() {
     .filter((p) => p.value > 0)
 
   const remove = async () => {
-    if (!confirm('Supprimer cet exercice personnalisé ? Il restera visible dans les anciennes séances sous « Exercice supprimé ».')) return
+    if (!(await confirmDelete('Supprimer cet exercice personnalisé ?', 'Il restera visible dans les anciennes séances sous « Exercice supprimé ».'))) return
     await db.exercises.delete(exercise.id)
     navigate('/exercises', { replace: true })
   }

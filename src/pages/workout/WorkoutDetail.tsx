@@ -16,6 +16,7 @@ import { detectPRs, e1rm, weeklyStreak, workoutTotals } from '../../lib/stats'
 import type { Exercise, Workout, WorkoutSet } from '../../lib/types'
 import { cn, formatDate, formatDuration, formatNumber, formatTime, uid } from '../../lib/utils'
 import { SET_TYPE_LABELS, workoutToRoutineExercises } from '../../lib/workout'
+import { alertDialog, confirmDelete } from '../../lib/dialog'
 
 /** Meilleure série d'un exercice (1RM estimé le plus haut, sinon la plus longue / la plus lointaine). */
 function bestSet(sets: WorkoutSet[], kind: Exercise['kind']): WorkoutSet | undefined {
@@ -92,7 +93,7 @@ export default function WorkoutDetail() {
   const number = (all ?? []).filter((x) => x.startedAt <= workout.startedAt).length
 
   const remove = async () => {
-    if (!confirm('Supprimer définitivement cette séance ?')) return
+    if (!(await confirmDelete('Supprimer définitivement cette séance ?'))) return
     await db.workouts.delete(workout.id)
     navigate('/workouts/history', { replace: true })
   }
@@ -121,7 +122,7 @@ export default function WorkoutDetail() {
       })
       await shareRecap(blob, `audujlift-${new Date(workout.startedAt).toISOString().slice(0, 10)}.png`, workout.name)
     } catch (e) {
-      alert(`Partage impossible : ${(e as Error).message}`)
+      void alertDialog({ title: 'Partage impossible', message: (e as Error).message })
     } finally {
       setSharing(false)
     }

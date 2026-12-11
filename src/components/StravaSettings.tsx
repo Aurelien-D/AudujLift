@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { authorizeUrl, connectStrava, disconnectStrava, isStravaConnected, saveStravaConfig, stravaConfig, type StravaConfig } from '../lib/strava'
 import { Button, Field, inputClass, Toggle } from './ui'
+import { confirmDialog } from '../lib/dialog'
 
 /** Couleur de la marque Strava, utilisée seulement pour les boutons qui y mènent. */
 export const STRAVA_ORANGE = '#FC4C02'
@@ -101,7 +102,15 @@ export function StravaSettings() {
             variant="tertiary"
             size="sm"
             onClick={async () => {
-              if (!confirm('Déconnecter Strava de ce téléphone ? Les activités déjà publiées restent sur Strava.')) return
+              if (
+                !(await confirmDialog({
+                  title: 'Déconnecter Strava de ce téléphone ?',
+                  message: 'Les activités déjà publiées restent sur Strava.',
+                  confirm: 'Déconnecter',
+                  danger: true,
+                }))
+              )
+                return
               await disconnectStrava()
               setCfg(null)
               setClientId('')

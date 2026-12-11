@@ -9,6 +9,7 @@ import { readNutritionLabel } from '../../lib/ocr'
 import type { Food, Nutrients } from '../../lib/types'
 import { cn, uid } from '../../lib/utils'
 import { nutritionIssues } from '../../lib/nutrition-quality'
+import { confirmDelete } from '../../lib/dialog'
 
 const FIELDS: { key: keyof Nutrients; label: string; indent?: boolean }[] = [
   { key: 'kcal', label: 'Énergie (kcal)' },
@@ -163,7 +164,7 @@ export default function FoodEditor() {
   }
 
   const remove = async () => {
-    if (!confirm('Supprimer cet aliment ? Les entrées déjà dans ton journal sont conservées.')) return
+    if (!(await confirmDelete('Supprimer cet aliment ?', 'Les entrées déjà dans ton journal sont conservées.'))) return
     await db.foods.delete(food.id)
     navigate('/nutrition', { replace: true })
   }

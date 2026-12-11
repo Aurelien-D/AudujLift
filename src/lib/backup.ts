@@ -1,4 +1,5 @@
 import { db } from './db'
+import { alertDialog } from './dialog'
 
 const TABLES = [
   'exercises',
@@ -62,7 +63,7 @@ export async function saveBackupFile(filename: string): Promise<boolean> {
   try {
     return await downloadBlob(await exportBackup(), filename)
   } catch (e) {
-    alert(`Export impossible : ${(e as Error).message}`)
+    void alertDialog({ title: 'Export impossible', message: (e as Error).message })
     return false
   }
 }

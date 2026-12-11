@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { ActiveWorkoutBar } from './components/ActiveWorkoutBar'
 import { BottomNav } from './components/BottomNav'
+import { Dialogs } from './components/Dialogs'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { RestTimerBar } from './components/RestTimerBar'
 import { syncDefaultExercises } from './lib/db'
@@ -86,6 +87,7 @@ function Shell() {
       {!inWorkout && pathname !== '/' && <ActiveWorkoutBar />}
       <RestTimerBar raised={!inWorkout} aboveWorkoutBar={!inWorkout && pathname !== '/'} />
       {!inWorkout && <BottomNav />}
+      <Dialogs />
     </div>
   )
 }

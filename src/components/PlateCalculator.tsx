@@ -11,6 +11,8 @@ const PLATE_STYLE: Record<number, { h: number; color: string }> = {
   5: { h: 56, color: '#f4f4f5' },
   2.5: { h: 44, color: '#ef4444' },
   1.25: { h: 36, color: '#a1a1aa' },
+  1: { h: 32, color: '#a1a1aa' },
+  0.5: { h: 28, color: '#a1a1aa' },
 }
 
 export function PlateCalculator({ open, onClose, initial }: { open: boolean; onClose: () => void; initial?: number }) {
@@ -50,7 +52,12 @@ export function PlateCalculator({ open, onClose, initial }: { open: boolean; onC
           'Barre seule'
         )}
       </p>
-      {remainder > 0 && <p className="mt-1 text-center text-xs text-warn">{remainder} kg ne peuvent pas être chargés avec tes disques.</p>}
+      {remainder > 0 && (
+        <p className="mt-1 text-center text-xs text-warn">
+          {remainder} kg ne peuvent pas être chargés avec tes disques ({settings.availablePlates.join(' · ').replaceAll('.', ',')} kg). Tu peux les changer dans Profil →
+          Entraînement.
+        </p>
+      )}
     </Sheet>
   )
 }

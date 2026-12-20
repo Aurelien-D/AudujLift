@@ -1,4 +1,4 @@
 {
-  "version": "1.0.7",
-  "notes": "Le repos s'affiche sur l'écran verrouillé (compte à rebours, son et vibration à la fin). Réglages enregistrés automatiquement, menus simplifiés, boîtes de dialogue au style de l'appli."
+  "version": "1.0.8",
+  "notes": "L'analyse de photos (assiette, produit, physique) passe par Gemini de Google : crée une clé d'API gratuite et saisis-la dans Profil."
 }

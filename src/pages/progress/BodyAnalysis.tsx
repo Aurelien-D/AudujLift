@@ -334,8 +334,8 @@ export default function BodyAnalysisPage() {
                 <Sparkles size={20} /> Analyser mon physique
               </Button>
               <p className="mt-2 px-1 text-xs text-muted">
-                Tes photos{withData ? ' et ces données' : ''} sont envoyées à l'IA (Anthropic) avec ta clé d'API pour être analysées, environ 5 à 15 centimes par analyse. Les
-                photos sont enregistrées dans tes photos de progression, sur ce téléphone.
+                Tes photos{withData ? ' et ces données' : ''} sont envoyées à l'IA (Google Gemini) avec ta clé d'API pour être analysées. Les photos sont enregistrées dans tes
+                photos de progression, sur ce téléphone.
               </p>
             </>
           )}

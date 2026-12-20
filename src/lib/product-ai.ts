@@ -1,4 +1,4 @@
-// Reconnaissance d'un produit emballé sur une photo : Claude lit la marque, le nom et, s'il est visible, le
+// Reconnaissance d'un produit emballé sur une photo : Gemini lit la marque, le nom et, s'il est visible, le
 // tableau nutritionnel ; l'appli cherche ensuite le produit dans la base hors ligne et dans Open Food Facts.
 import { askVision } from './plate-ai'
 import type { Food, Nutrients } from './types'
@@ -75,7 +75,7 @@ export function parseProductResponse(text: string): ProductIdentity {
   }
 }
 
-/** Envoie la photo du paquet à Claude (effort bas : lecture de texte, pas de raisonnement long). */
+/** Envoie la photo du paquet à Gemini (effort bas : lecture de texte, pas de raisonnement long). */
 export async function identifyProduct(dataUrl: string, apiKey: string, signal?: AbortSignal): Promise<ProductIdentity> {
   return parseProductResponse(await askVision(dataUrl, apiKey, { system: SYSTEM, schema: PRODUCT_SCHEMA, prompt: 'Quel est ce produit ?', effort: 'low' }, signal))
 }

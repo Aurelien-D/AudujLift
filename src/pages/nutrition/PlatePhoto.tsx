@@ -8,33 +8,33 @@ import { db } from '../../lib/db'
 import { ensureFood, logFood } from '../../lib/foods'
 import { compressImage } from '../../lib/image'
 import { MEAL_LABELS, MEAL_TO, MEALS, scaleNutrients, sumNutrients } from '../../lib/nutrition'
-import { aiKey, analyzePlate, pickCandidate, saveAiKey, type PlateItem } from '../../lib/plate-ai'
+import { aiKey, analyzePlate, looksLikeAiKey, pickCandidate, saveAiKey, type PlateItem } from '../../lib/plate-ai'
 import type { Food, Meal } from '../../lib/types'
 import { cn, toISODate, uid } from '../../lib/utils'
 import { defaultMeal } from './AddFood'
 
-/** Saisie de la clé d'API Anthropic (réutilisée dans le profil). */
+/** Saisie de la clé d'API Gemini (réutilisée dans le profil). */
 export function AiKeySetup({ onSaved }: { onSaved: () => void }) {
   const [key, setKey] = useState('')
-  const valid = /^sk-ant-[\w-]{20,}$/.test(key.trim())
+  const valid = looksLikeAiKey(key)
   return (
     <div className="space-y-3 text-sm">
       <p className="text-muted">
-        L'analyse de photo utilise Claude Opus 5.5 (Anthropic). Il te faut une clé d'API : compte gratuit, crédit prépayé à partir de quelques euros, environ 2 à 3 centimes par
-        photo.
+        L'analyse de photo utilise Gemini (Google). Il te faut une clé d'API : elle est gratuite, sans carte bancaire, avec un nombre limité d'analyses par jour.
       </p>
       <ol className="list-decimal space-y-1 pl-5 text-muted">
         <li>
-          Crée un compte sur{' '}
-          <a href="https://console.anthropic.com" target="_blank" rel="noreferrer" className="text-accent underline">
-            console.anthropic.com
-          </a>
+          Ouvre{' '}
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="text-accent underline">
+            aistudio.google.com/apikey
+          </a>{' '}
+          et connecte-toi avec ton compte Google.
         </li>
-        <li>Ajoute du crédit dans Billing (5 à 10 $ suffisent pour des centaines de photos).</li>
-        <li>Crée une clé dans API Keys et colle-la ci-dessous.</li>
+        <li>Appuie sur « Create API key » (Créer une clé d'API).</li>
+        <li>Copie la clé et colle-la ci-dessous.</li>
       </ol>
-      <Field label="Clé d'API (commence par sk-ant-)">
-        <input value={key} onChange={(e) => setKey(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="sk-ant-…" className={inputClass} />
+      <Field label="Clé d'API Gemini">
+        <input value={key} onChange={(e) => setKey(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="AIza…" className={inputClass} />
       </Field>
       <p className="text-xs text-faint">La clé reste uniquement sur ce téléphone (jamais dans les sauvegardes). Tu peux l'effacer à tout moment depuis Profil.</p>
       <Button
@@ -334,8 +334,8 @@ export default function PlatePhoto() {
           </Button>
           <p className="mt-3 text-center text-xs text-faint">
             Estimation par IA (marge d'environ 20 à 30 %) : huiles et sauces cachées sont difficiles à voir.{' '}
-            <a href="https://console.anthropic.com/settings/usage" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-muted underline">
-              Consommation <ExternalLink size={10} />
+            <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-muted underline">
+              Quota gratuit <ExternalLink size={10} />
             </a>
           </p>
         </>

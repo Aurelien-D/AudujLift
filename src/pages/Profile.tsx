@@ -367,7 +367,7 @@ export default function Profile() {
             <div className="space-y-2 text-sm">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-muted">
-                  Clé Anthropic : <span className="text-fg-soft">{maskKey(aiKeyValue)}</span>
+                  Clé Gemini : <span className="text-fg-soft">{maskKey(aiKeyValue)}</span>
                 </span>
                 <Button
                   variant="tertiary"
@@ -383,7 +383,7 @@ export default function Profile() {
               </div>
               <p className="text-xs text-muted">
                 Sert à la photo d'assiette, à la photo de produit et à l'analyse du physique. Ce mois-ci : {usage.photos} photo{usage.photos > 1 ? 's' : ''} analysée
-                {usage.photos > 1 ? 's' : ''} · environ {usage.costUsd.toFixed(2).replace('.', ',')} $ (estimation ; le montant exact est dans la console Anthropic).
+                {usage.photos > 1 ? 's' : ''}, sans frais avec le palier gratuit de Google.
               </p>
             </div>
           ) : (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { estimateCostUsd, maskKey, parsePlateResponse, pickCandidate } from './plate-ai'
+import { geminiErrorMessage, looksLikeAiKey, maskKey, parsePlateResponse, pickCandidate, readGeminiResponse } from './plate-ai'
 
 describe('analyse d’assiette', () => {
   it('lit et borne la réponse structurée', () => {
@@ -24,12 +24,41 @@ describe('analyse d’assiette', () => {
     expect(parsePlateResponse('{"items":[],"note":"Pas de nourriture visible."}')).toEqual({ items: [], note: 'Pas de nourriture visible.' })
   })
 
-  it('estime le coût (Opus 5.5 : 4 $ / 20 $ par million de tokens)', () => {
-    expect(estimateCostUsd({ input_tokens: 2000, output_tokens: 1000 })).toBeCloseTo(0.028, 6)
+  it('masque la clé', () => {
+    expect(maskKey('AIzaSyAbcdefghijklmnopqrstuvwxyz0121234')).toBe('AIza…1234')
   })
 
-  it('masque la clé', () => {
-    expect(maskKey('sk-ant-api03-abcdefghijklmnop1234')).toBe('sk-ant-…1234')
+  it('reconnaît une clé plausible, quel que soit son préfixe', () => {
+    expect(looksLikeAiKey(' AIzaSyAbcdefghijklmnopqrstuvwxyz0121234 ')).toBe(true)
+    expect(looksLikeAiKey('trop-court')).toBe(false)
+    expect(looksLikeAiKey('une clé avec des espaces dedans')).toBe(false)
+  })
+})
+
+describe('réponse de l’API Gemini', () => {
+  const answer = (parts: object[], finishReason = 'STOP') => ({ candidates: [{ content: { parts, role: 'model' }, finishReason }] })
+
+  it('renvoie le texte sans la réflexion du modèle', () => {
+    expect(readGeminiResponse(answer([{ text: 'je réfléchis', thought: true }, { text: '{"items":' }, { text: '[]}' }]))).toBe('{"items":[]}')
+  })
+
+  it('signale une réponse bloquée, tronquée ou vide', () => {
+    expect(() => readGeminiResponse({ promptFeedback: { blockReason: 'SAFETY' } })).toThrow('autre photo')
+    expect(() => readGeminiResponse(answer([], 'PROHIBITED_CONTENT'))).toThrow('autre photo')
+    expect(() => readGeminiResponse(answer([{ text: '{"items":[' }], 'MAX_TOKENS'))).toThrow('incomplète')
+    expect(() => readGeminiResponse(answer([{ text: '  ' }]))).toThrow('vide')
+    expect(() => readGeminiResponse(null)).toThrow('vide')
+  })
+
+  it('traduit les erreurs de l’API', () => {
+    // Forme réellement renvoyée pour une clé invalide : HTTP 400, corps enveloppé dans un tableau
+    const badKey = [{ error: { code: 400, message: 'API key not valid.', status: 'INVALID_ARGUMENT', details: [{ reason: 'API_KEY_INVALID' }] } }]
+    expect(geminiErrorMessage(400, badKey)).toContain('Clé d’API refusée')
+    expect(geminiErrorMessage(429, { error: { code: 429, status: 'RESOURCE_EXHAUSTED' } })).toContain('Quota gratuit atteint')
+    expect(geminiErrorMessage(400, { error: { status: 'FAILED_PRECONDITION' } })).toContain('palier gratuit')
+    expect(geminiErrorMessage(400, { error: { status: 'INVALID_ARGUMENT', message: 'Invalid schema' } })).toBe('Demande refusée par l’API : Invalid schema')
+    expect(geminiErrorMessage(403, null)).toContain('n’a pas accès')
+    expect(geminiErrorMessage(503, null)).toContain('indisponible (503)')
   })
 })
 

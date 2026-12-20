@@ -1,13 +1,14 @@
-// Analyse d'une photo d'assiette par Claude (vision) : aliments visibles + poids estimés.
+// Analyse d'une photo d'assiette par Gemini (vision) : aliments visibles + poids estimés.
 // Les calories et macros sont ensuite calculées par l'appli à partir de la table Ciqual.
-import type Anthropic from '@anthropic-ai/sdk'
 
-export const PLATE_MODEL = 'claude-opus-5-5'
-/** Tarif Claude Opus 5.5 (USD par million de tokens) — pour l'estimation affichée */
-const PRICE_IN = 4
-const PRICE_OUT = 20
+/** Modèle Gemini du palier gratuit ; le second prend le relais si le quota du premier est atteint. */
+export const PLATE_MODEL = 'gemini-helium'
+const FALLBACK_MODEL = 'gemini-3.5-flash-lite'
+const API = 'https://generativelanguage.googleapis.com/v1beta/models'
 
-const KEY = 'audujlift.anthropicKey'
+const KEY = 'audujlift.geminiKey'
+/** Ancienne clé Anthropic : plus utilisée, effacée de l'appareil dès qu'on enregistre ou efface une clé. */
+const OLD_KEY = 'audujlift.anthropicKey'
 const USAGE_KEY = 'audujlift.aiUsage'
 
 // ---------- Clé d'API (sur l'appareil uniquement, hors sauvegardes) ----------
@@ -19,17 +20,24 @@ export function aiKey(): string | null {
     return null
   }
 }
-export const saveAiKey = (k: string) => localStorage.setItem(KEY, k.trim())
-export const forgetAiKey = () => localStorage.removeItem(KEY)
-/** « sk-ant-…a1b2 » */
-export const maskKey = (k: string) => (k.length > 12 ? `${k.slice(0, 7)}…${k.slice(-4)}` : '…')
+/** Une clé Google AI Studio : une suite de lettres, chiffres, tirets, sans espace (le format a changé en 2026, on ne vérifie pas le préfixe). */
+export const looksLikeAiKey = (k: string) => /^[\w.-]{20,}$/.test(k.trim())
+export const saveAiKey = (k: string) => {
+  localStorage.setItem(KEY, k.trim())
+  localStorage.removeItem(OLD_KEY)
+}
+export const forgetAiKey = () => {
+  localStorage.removeItem(KEY)
+  localStorage.removeItem(OLD_KEY)
+}
+/** « AIza…a1b2 » */
+export const maskKey = (k: string) => (k.length > 12 ? `${k.slice(0, 4)}…${k.slice(-4)}` : '…')
 
-// ---------- Suivi de la dépense (estimation) ----------
+// ---------- Suivi de l'usage (le palier gratuit ne facture rien : on compte seulement les analyses) ----------
 
 export interface AiUsage {
   month: string
   photos: number
-  costUsd: number
 }
 
 const thisMonth = () => new Date().toISOString().slice(0, 7)
@@ -37,27 +45,16 @@ const thisMonth = () => new Date().toISOString().slice(0, 7)
 export function aiUsage(): AiUsage {
   try {
     const u = JSON.parse(localStorage.getItem(USAGE_KEY) ?? 'null') as AiUsage | null
-    if (u && u.month === thisMonth()) return u
+    if (u && u.month === thisMonth()) return { month: u.month, photos: u.photos }
   } catch {
     /* rien */
   }
-  return { month: thisMonth(), photos: 0, costUsd: 0 }
+  return { month: thisMonth(), photos: 0 }
 }
 
-/** Coût estimé d'une requête (tokens de réflexion inclus dans output_tokens). */
-export function estimateCostUsd(usage: {
-  input_tokens: number
-  output_tokens: number
-  cache_read_input_tokens?: number | null
-  cache_creation_input_tokens?: number | null
-}): number {
-  const input = usage.input_tokens + (usage.cache_creation_input_tokens ?? 0) * 1.25 + (usage.cache_read_input_tokens ?? 0) * 0.1
-  return (input * PRICE_IN + usage.output_tokens * PRICE_OUT) / 1e6
-}
-
-function recordUsage(cost: number) {
+function recordUsage() {
   const u = aiUsage()
-  localStorage.setItem(USAGE_KEY, JSON.stringify({ month: u.month, photos: u.photos + 1, costUsd: u.costUsd + cost }))
+  localStorage.setItem(USAGE_KEY, JSON.stringify({ month: u.month, photos: u.photos + 1 }))
 }
 
 // ---------- Réponse structurée ----------
@@ -149,7 +146,51 @@ export function parsePlateResponse(text: string): PlateAnalysis {
   return { items, note: raw.note?.trim() ?? '' }
 }
 
-/** Envoie une ou plusieurs photos (data URL) à Claude avec une consigne et un schéma JSON ; renvoie le JSON de
+// ---------- Appel de l'API Gemini ----------
+
+interface GeminiError {
+  code?: number
+  message?: string
+  status?: string
+  details?: { reason?: string }[]
+}
+
+/** Message affiché pour une réponse d'erreur de l'API (corps JSON `{ error }`, parfois enveloppé dans un tableau). */
+export function geminiErrorMessage(httpStatus: number, body: unknown): string {
+  const first = Array.isArray(body) ? (body[0] as unknown) : body
+  const err = ((first as { error?: GeminiError } | null)?.error ?? {}) as GeminiError
+  const reasons = (err.details ?? []).map((d) => d.reason)
+  if (httpStatus === 401 || reasons.includes('API_KEY_INVALID')) return 'Clé d’API refusée : vérifie-la dans Profil.'
+  if (httpStatus === 429) return 'Quota gratuit atteint : réessaie dans une minute, ou demain si la limite du jour est dépassée.'
+  if (httpStatus === 402) return 'Le crédit prépayé de ce compte Google est épuisé.'
+  if (httpStatus === 403) return 'Cette clé n’a pas accès à Gemini (clé bloquée ou restreinte, ou compte à vérifier). Regarde sur aistudio.google.com.'
+  if (httpStatus === 404) return 'Modèle d’IA introuvable : mets l’appli à jour.'
+  if (httpStatus === 400 && err.status === 'FAILED_PRECONDITION')
+    return 'Le palier gratuit de Gemini n’est pas disponible pour ce compte : active la facturation sur aistudio.google.com.'
+  if (httpStatus >= 400 && httpStatus < 500) return `Demande refusée par l’API : ${err.message ?? httpStatus}`
+  return `Service d’IA indisponible (${httpStatus}). Réessaie plus tard.`
+}
+
+/** Texte de la réponse de `generateContent` (hors réflexion du modèle) ; lève une erreur lisible si elle est bloquée, tronquée ou vide. */
+export function readGeminiResponse(body: unknown): string {
+  const res = (body ?? {}) as {
+    promptFeedback?: { blockReason?: string }
+    candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[]
+  }
+  const cand = res.candidates?.[0]
+  const reason = cand?.finishReason
+  if (res.promptFeedback?.blockReason || (reason && reason !== 'STOP' && reason !== 'MAX_TOKENS'))
+    throw new Error('L’IA n’a pas pu analyser cette photo. Essaie avec une autre photo.')
+  if (reason === 'MAX_TOKENS') throw new Error('Réponse incomplète : réessaie.')
+  const text = (cand?.content?.parts ?? [])
+    .filter((p) => !p.thought && typeof p.text === 'string')
+    .map((p) => p.text)
+    .join('')
+  if (!text.trim()) throw new Error('Réponse vide : réessaie.')
+  return text
+}
+
+/** Envoie une ou plusieurs photos (data URL) à Gemini avec une consigne et un schéma JSON ; renvoie le JSON de
  *  la réponse. Partagé par l'analyse d'assiette, la reconnaissance de produit et l'analyse du physique.
  *  Avec plusieurs photos, chacune peut porter une légende (« Vue de face »). */
 export async function askVision(
@@ -158,56 +199,50 @@ export async function askVision(
   opts: { system: string; schema: Record<string, unknown>; prompt: string; effort: 'low' | 'medium' },
   signal?: AbortSignal,
 ): Promise<string> {
-  const { default: AnthropicSDK } = await import('@anthropic-ai/sdk')
-  // Appel direct depuis le navigateur : la clé appartient à l'utilisateur et reste sur son appareil
-  const client = new AnthropicSDK({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 1 })
-  const blocks = (typeof images === 'string' ? [{ dataUrl: images }] : images).flatMap((img: { dataUrl: string; label?: string }) => {
+  const parts = (typeof images === 'string' ? [{ dataUrl: images }] : images).flatMap((img: { dataUrl: string; label?: string }) => {
     const [head, data] = img.dataUrl.split(',')
-    const media_type = (/image\/(png|webp|gif)/.exec(head)?.[0] ?? 'image/jpeg') as 'image/jpeg'
-    const image = { type: 'image' as const, source: { type: 'base64' as const, media_type, data } }
-    return img.label ? [{ type: 'text' as const, text: img.label }, image] : [image]
+    const mime_type = /image\/(png|webp|heic|heif)/.exec(head)?.[0] ?? 'image/jpeg'
+    const image = { inline_data: { mime_type, data } }
+    return img.label ? [{ text: img.label }, image] : [image]
+  })
+  const request = JSON.stringify({
+    system_instruction: { parts: [{ text: opts.system }] },
+    contents: [{ role: 'user', parts: [...parts, { text: opts.prompt }] }],
+    generationConfig: {
+      thinkingConfig: { thinkingLevel: opts.effort },
+      responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: opts.schema } },
+    },
   })
 
-  let res: Anthropic.Beta.BetaMessage
-  try {
-    res = await client.beta.messages.create(
-      {
-        model: PLATE_MODEL,
-        max_tokens: 16000,
-        // En cas de refus par un filtre de sécurité, l'API relance la requête sur le modèle de secours conseillé
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
-        output_config: { effort: opts.effort, format: { type: 'json_schema', schema: opts.schema } },
-        system: opts.system,
-        messages: [
-          {
-            role: 'user',
-            content: [...blocks, { type: 'text', text: opts.prompt }],
-          },
-        ],
-      },
-      { signal },
-    )
-  } catch (e) {
-    if (signal?.aborted) throw e
-    if (e instanceof AnthropicSDK.AuthenticationError) throw new Error('Clé d’API refusée : vérifie-la dans Profil.')
-    if (e instanceof AnthropicSDK.PermissionDeniedError) throw new Error('Cette clé n’a pas accès au modèle. Vérifie ton compte sur console.anthropic.com.')
-    if (e instanceof AnthropicSDK.RateLimitError) throw new Error('Trop de demandes d’un coup : réessaie dans une minute.')
-    if (e instanceof AnthropicSDK.BadRequestError) throw new Error(`Demande refusée par l’API (crédit épuisé ?) : ${e.message}`)
-    if (e instanceof AnthropicSDK.APIConnectionError) throw new Error('Pas de connexion : l’analyse de photo nécessite Internet.')
-    if (e instanceof AnthropicSDK.APIError) throw new Error(`Service d’IA indisponible (${e.status ?? 'erreur'}). Réessaie plus tard.`)
-    throw e
+  // Appel direct depuis le navigateur : la clé appartient à l'utilisateur et reste sur son appareil.
+  // Chaque modèle a son propre quota gratuit : si le premier est saturé ou indisponible, on tente le second.
+  const models = [PLATE_MODEL, FALLBACK_MODEL]
+  for (const [i, model] of models.entries()) {
+    let res: Response
+    try {
+      res = await fetch(`${API}/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: request,
+        signal,
+      })
+    } catch (e) {
+      if (signal?.aborted) throw e
+      throw new Error('Pas de connexion : l’analyse de photo nécessite Internet.', { cause: e })
+    }
+    const body: unknown = await res.json().catch(() => null)
+    if (!res.ok) {
+      const retry = res.status === 429 || res.status === 404 || res.status >= 500
+      if (retry && i < models.length - 1) continue
+      throw new Error(geminiErrorMessage(res.status, body))
+    }
+    recordUsage()
+    return readGeminiResponse(body)
   }
-
-  recordUsage(estimateCostUsd(res.usage))
-  if (res.stop_reason === 'refusal') throw new Error('L’IA n’a pas pu analyser cette photo. Essaie avec une autre photo.')
-  if (res.stop_reason === 'max_tokens') throw new Error('Réponse incomplète : réessaie.')
-  const text = res.content.find((b) => b.type === 'text')
-  if (!text || text.type !== 'text') throw new Error('Réponse vide : réessaie.')
-  return text.text
+  throw new Error('Service d’IA indisponible. Réessaie plus tard.')
 }
 
-/** Envoie la photo (data URL JPEG) à Claude et renvoie les aliments reconnus. */
+/** Envoie la photo (data URL JPEG) à Gemini et renvoie les aliments reconnus. */
 export async function analyzePlate(dataUrl: string, apiKey: string, signal?: AbortSignal): Promise<PlateAnalysis> {
   return parsePlateResponse(await askVision(dataUrl, apiKey, { system: SYSTEM, schema: PLATE_SCHEMA, prompt: 'Analyse ce repas.', effort: 'medium' }, signal))
 }

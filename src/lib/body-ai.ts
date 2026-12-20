@@ -1,4 +1,4 @@
-// Analyse du physique sur photos par Claude (vision) : estimation visuelle de la masse grasse, développement
+// Analyse du physique sur photos par Gemini (vision) : estimation visuelle de la masse grasse, développement
 // musculaire zone par zone, posture, conseils. Ce n'est ni une mesure ni un avis médical.
 import { askVision } from './plate-ai'
 import type { BodyAnalysis, BodyAreaNote, Goal, ProgressPhoto, Sex } from './types'
@@ -124,7 +124,7 @@ export function parseBodyResponse(json: string): BodyResult {
   }
 }
 
-/** Envoie les photos (une par vue) à Claude et renvoie l'analyse. */
+/** Envoie les photos (une par vue) à Gemini et renvoie l'analyse. */
 export async function analyzeBody(photos: Pick<ProgressPhoto, 'pose' | 'dataUrl'>[], ctx: BodyContext, apiKey: string, signal?: AbortSignal): Promise<BodyResult> {
   const images = photos.map((p) => ({ dataUrl: p.dataUrl, label: POSE_CAPTION[p.pose] }))
   return parseBodyResponse(await askVision(images, apiKey, { system: SYSTEM, schema: BODY_SCHEMA, prompt: bodyPrompt(ctx), effort: 'medium' }, signal))

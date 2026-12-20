@@ -200,7 +200,7 @@ export default function ProductPhoto() {
         <Card className="mt-3">
           <p className="mb-3 text-sm text-fg">Aucun code-barres lisible sur cette photo.</p>
           <p className="mb-4 text-sm text-muted">
-            Pour reconnaître le produit sans code-barres, l'appli utilise l'IA (environ 1 centime la photo). Sinon, scanne le code-barres ou cherche le produit par son nom.
+            Pour reconnaître le produit sans code-barres, l'appli utilise l'IA (gratuite, avec une clé Google). Sinon, scanne le code-barres ou cherche le produit par son nom.
           </p>
           <div className="mb-4 flex items-center gap-2 text-accent">
             <Sparkles size={18} />

@@ -1,0 +1,141 @@
+# Fabrique l'APK Android, sans ordinateur : onglet Actions → APK Android → Run workflow, sur la branche de la version.
+# La clé de signature vit dans l'environnement GitHub « signature-apk » : elle n'est remise qu'à la tâche « signer »,
+# après l'accord du propriétaire, et jamais à celles qui exécutent les dépendances (npm, Gradle).
+name: APK Android
+
+on:
+  workflow_dispatch:
+  # Sur une pull request qui touche à la partie Android : fabrication et essai de signature avec une clé jetable
+  pull_request:
+    paths:
+      - android/**
+      - scripts/android/**
+      - capacitor.config.ts
+      - package-lock.json
+      - .github/workflows/apk.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fabriquer:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        name: Contrôler le numéro de version
+        env:
+          DEMANDE: ${{ github.event_name == 'workflow_dispatch' }}
+          BRANCHE: ${{ github.ref_name }}
+        run: |
+          version=$(jq -r .version package.json)
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Version illisible dans package.json : $version"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          [ "$DEMANDE" = true ] || exit 0
+          [ "$BRANCHE" != main ] || { echo "::error::Lance la fabrication sur la branche de la nouvelle version, pas sur main"; exit 1; }
+          annoncee=$(jq -r .version public/android/version.json)
+          [ "$annoncee" = "$version" ] || { echo "::error::package.json ($version) et public/android/version.json ($annoncee) n'ont pas le même numéro"; exit 1; }
+          git fetch --depth=1 origin main
+          publiee=$(git show FETCH_HEAD:public/android/version.json | jq -r .version)
+          [ "$publiee" != "$version" ] && [ "$(printf '%s\n' "$publiee" "$version" | sort -V | tail -1)" = "$version" ] ||
+            { echo "::error::La version $version n'est pas plus récente que celle déjà publiée ($publiee)"; exit 1; }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm test
+      - run: npm run android:sync
+      - name: Fabriquer l'APK (non signé)
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-non-signe
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 3
+      - name: Essayer la signature avec une clé jetable
+        if: github.event_name == 'pull_request'
+        env:
+          ANDROID_KEYSTORE_PASSWORD: essai-jetable
+          ANDROID_KEY_ALIAS: essai
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          keytool -genkeypair -keystore "$RUNNER_TEMP/essai.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 2 -dname CN=Essai
+          ANDROID_KEYSTORE_BASE64=$(base64 -w0 "$RUNNER_TEMP/essai.jks")
+          export ANDROID_KEYSTORE_BASE64
+          empreinte=$(keytool -exportcert -keystore "$RUNNER_TEMP/essai.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | sha256sum | cut -d' ' -f1)
+          EMPREINTE_ATTENDUE=$empreinte scripts/android/signer-apk.sh "$apk" "$RUNNER_TEMP/essai.apk" "$VERSION"
+          # Une clé qui n'est pas celle d'AudujLift, ou un mauvais numéro de version, doivent être refusés
+          refuse() {
+            if sortie=$("${@:2}" 2>&1); then echo "::error::Aurait dû être refusé : $1"; exit 1; fi
+            grep -q "$1" <<<"$sortie" || { echo "$sortie"; exit 1; }
+            echo "Refusé comme prévu : $1"
+          }
+          refuse "pas la clé d'origine" scripts/android/signer-apk.sh "$apk" "$RUNNER_TEMP/refus.apk" "$VERSION"
+          refuse "pas celui de la version 9.9.9" env EMPREINTE_ATTENDUE="$empreinte" scripts/android/signer-apk.sh "$apk" "$RUNNER_TEMP/refus.apk" 9.9.9
+
+  signer:
+    if: github.event_name == 'workflow_dispatch'
+    needs: fabriquer
+    runs-on: ubuntu-latest
+    environment: signature-apk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk-non-signe
+      - name: Signer et contrôler
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION: ${{ needs.fabriquer.outputs.version }}
+        run: scripts/android/signer-apk.sh app-release-unsigned.apk AudujLift.apk "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AudujLift
+          path: AudujLift.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  ajouter:
+    needs: [fabriquer, signer]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: AudujLift
+          path: public/android
+      - name: Ajouter l'APK à la branche
+        env:
+          BRANCHE: ${{ github.ref_name }}
+          VERSION: ${{ needs.fabriquer.outputs.version }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/android/AudujLift.apk
+          git commit -m "APK Android $VERSION"
+          git push origin "HEAD:refs/heads/$BRANCHE"
+          {
+            echo "### AudujLift $VERSION est signé et ajouté à la branche"
+            echo
+            echo "1. [Télécharger l'APK]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/raw/$(git rev-parse HEAD)/public/android/AudujLift.apk) et l'installer par-dessus l'appli pour l'essayer."
+            echo "2. Si tout va bien, fusionner la pull request : les téléphones se verront proposer la mise à jour."
+          } >> "$GITHUB_STEP_SUMMARY"

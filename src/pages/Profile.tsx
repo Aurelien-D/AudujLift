@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ProfileAvatar, ProfileSwitcher } from '../components/ProfileSwitcher'
 import { Button, Card, Chip, Field, inputClass, NumberInput, Page, SectionTitle, Select, Tabs, Toggle } from '../components/ui'
 import { RestSelect } from '../components/workout-parts'
-import { importBackup, saveBackupFile } from '../lib/backup'
+import { AUTO_BACKUP_FOLDER, AUTO_BACKUP_KEEP, runAutoBackup, setAutoBackup, useAutoBackup } from '../lib/auto-backup'
+import { describeRestore, readBackup, restoreBackup, saveBackupFile } from '../lib/backup'
 import { downloadAndInstall, installStepLabel } from '../lib/app-install'
 import { APP_VERSION, checkForUpdate, IS_NATIVE } from '../lib/app-update'
 import { db, saveSettings } from '../lib/db'
@@ -19,7 +20,7 @@ import { stravaConfig } from '../lib/strava'
 import { activeProfile, listProfiles, renameProfile } from '../lib/profiles'
 import { setThemePref, themePref, type ThemePref } from '../lib/theme'
 import type { Activity, Goal, Settings } from '../lib/types'
-import { formatShortDate, toISODate, uid } from '../lib/utils'
+import { cn, formatShortDate, toISODate, uid } from '../lib/utils'
 
 /** Disques proposés dans « Disques disponibles » (kg, un disque = un côté de la barre). */
 const PLATE_CHOICES = [25, 20, 15, 10, 5, 2.5, 1.25, 1, 0.5]
@@ -43,6 +44,8 @@ export default function Profile() {
   const [suggestion, setSuggestion] = useState<ReturnType<typeof suggestGoals> | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const [switcher, setSwitcher] = useState(false)
+  /** Change après une restauration : la liste des profils est relue */
+  const [restored, setRestored] = useState(0)
   const [updateState, setUpdateState] = useState('')
   const [theme, setTheme] = useState<ThemePref>(themePref)
   const [offUser, setOffUser] = useState(() => offAccount()?.userId)
@@ -152,7 +155,7 @@ export default function Profile() {
           <Users size={18} /> {listProfiles().length > 1 ? 'Changer' : 'Ajouter un profil'}
         </span>
       </Card>
-      <ProfileSwitcher open={switcher} onClose={() => setSwitcher(false)} />
+      <ProfileSwitcher key={restored} open={switcher} onClose={() => setSwitcher(false)} />
 
       {/* Page longue : accès direct à chaque partie */}
       <nav aria-label="Parties des réglages" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
@@ -427,15 +430,17 @@ export default function Profile() {
       <Section id="donnees" title="Mes données">
         <Card className="space-y-2">
           <p className="text-sm text-muted">
-            Tes données restent sur cet appareil (aucun compte, aucun serveur). Pense à faire une sauvegarde de temps en temps, ou pour passer sur un autre téléphone.
+            Tes données restent sur cet appareil (aucun compte, aucun serveur). Exporte-les de temps en temps ailleurs (Drive, mail…), et avant de changer de téléphone. Le fichier
+            contient tous les profils.
           </p>
-          <p className="text-xs text-faint">{stored.lastBackupAt ? `Dernière sauvegarde : ${formatShortDate(stored.lastBackupAt)}` : 'Aucune sauvegarde pour le moment.'}</p>
+          {IS_NATIVE && <AutoBackup />}
+          <p className="text-xs text-faint">{stored.lastBackupAt ? `Dernier export : ${formatShortDate(stored.lastBackupAt)}` : 'Aucun export pour le moment.'}</p>
           <div className="grid grid-cols-2 gap-2">
             <Button
               variant="secondary"
               onClick={async () => {
                 await flush()
-                if (await saveBackupFile(`audujlift-${toISODate()}.json`)) await saveSettings({ lastBackupAt: Date.now() })
+                await saveBackupFile(`audujlift-${toISODate()}.json`)
               }}
             >
               <Download size={18} /> Exporter
@@ -453,9 +458,12 @@ export default function Profile() {
               const f = e.target.files?.[0]
               e.target.value = ''
               if (!f) return
-              if (!(await confirmDialog({ title: 'Importer cette sauvegarde ?', message: 'Les données actuelles seront remplacées.', confirm: 'Importer', danger: true }))) return
               try {
-                await importBackup(f)
+                await flush()
+                const backup = await readBackup(f)
+                if (!(await confirmDialog({ title: 'Importer cette sauvegarde ?', message: describeRestore(backup), confirm: 'Importer', danger: true }))) return
+                await restoreBackup(backup)
+                setRestored((n) => n + 1)
                 toast('Sauvegarde restaurée ✓')
               } catch (err) {
                 void alertDialog({ title: 'Import impossible', message: (err as Error).message })
@@ -576,6 +584,37 @@ function LockScreenRest() {
         <Button variant="primary" size="sm" onClick={() => void allow()}>
           Autoriser
         </Button>
+      )}
+    </div>
+  )
+}
+
+/** Appli Android : sauvegarde hebdomadaire de tous les profils dans le dossier Documents. */
+function AutoBackup() {
+  const auto = useAutoBackup()
+  const [busy, setBusy] = useState(false)
+  const run = async () => {
+    setBusy(true)
+    if (await runAutoBackup(true)) toast('Sauvegarde enregistrée ✓')
+    setBusy(false)
+  }
+  return (
+    <div className="border-y border-line/60 py-1">
+      <Toggle
+        checked={!auto.off}
+        onChange={setAutoBackup}
+        label="Sauvegarde automatique"
+        hint={`Chaque semaine, tous les profils dans Documents/${AUTO_BACKUP_FOLDER} (les ${AUTO_BACKUP_KEEP} dernières sont gardées).`}
+      />
+      {!auto.off && (
+        <div className="flex items-center gap-3 pb-1">
+          <span className={cn('min-w-0 flex-1 text-xs', auto.error ? 'text-danger' : 'text-faint')}>
+            {auto.error ? `Échec : ${auto.error}` : auto.at ? `Dernière : ${formatShortDate(auto.at)}` : 'La première se fera après tes premières données.'}
+          </span>
+          <Button variant="tertiary" size="sm" disabled={busy} onClick={() => void run()}>
+            {auto.error ? 'Réessayer' : 'Maintenant'}
+          </Button>
+        </div>
       )}
     </div>
   )

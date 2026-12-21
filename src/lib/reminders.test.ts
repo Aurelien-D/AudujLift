@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { needsBackup } from './reminders'
+import { COPY_EVERY_DAYS, needsBackup } from './reminders'
 
 const DAY = 86400000
 const now = Date.UTC(2026, 5, 1)
@@ -15,5 +15,9 @@ describe('needsBackup', () => {
   it('rappelle quand le dernier export a plus de 2 semaines', () => {
     expect(needsBackup(now - 15 * DAY, now - 60 * DAY, now)).toBe(true)
     expect(needsBackup(now - 5 * DAY, now - 60 * DAY, now)).toBe(false)
+  })
+  it('espace le rappel quand la sauvegarde automatique fonctionne', () => {
+    expect(needsBackup(now - 20 * DAY, now - 60 * DAY, now, COPY_EVERY_DAYS)).toBe(false)
+    expect(needsBackup(now - 31 * DAY, now - 60 * DAY, now, COPY_EVERY_DAYS)).toBe(true)
   })
 })

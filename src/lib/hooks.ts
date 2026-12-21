@@ -6,7 +6,7 @@ import type { Exercise, Settings } from './types'
 import { fromISODate } from './utils'
 
 export function useSettings(): Settings {
-  return useLiveQuery(getSettings, [], DEFAULT_SETTINGS)
+  return useLiveQuery(() => getSettings(), [], DEFAULT_SETTINGS)
 }
 
 export function useExercises(): Exercise[] | undefined {

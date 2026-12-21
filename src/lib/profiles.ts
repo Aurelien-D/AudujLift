@@ -79,6 +79,13 @@ export function createProfile(name: string): Profile {
   return profile
 }
 
+/** Ajoute un profil restauré d'une sauvegarde, ou met à jour celui qui a le même identifiant. */
+export function putProfile(profile: Profile) {
+  const p: Profile = { id: profile.id, name: profile.name, color: profile.color }
+  const list = listProfiles()
+  saveProfiles(list.some((x) => x.id === p.id) ? list.map((x) => (x.id === p.id ? p : x)) : [...list, p])
+}
+
 export function renameProfile(id: string, name: string) {
   if (!name.trim()) return
   saveProfiles(listProfiles().map((p) => (p.id === id ? { ...p, name: name.trim() } : p)))

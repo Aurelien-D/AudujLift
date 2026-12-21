@@ -90,7 +90,12 @@ export function newRoutineExercise(exercise: Exercise, restSec: number): Routine
   }
 }
 
-/** Convertit une séance terminée en routine (séries réalisées comme cibles). */
+/**
+ * Convertit une séance terminée en routine (séries réalisées comme cibles).
+ * Les charges de travail ne sont pas reprises : une charge fixée dans la routine bloque la progression automatique,
+ * et la prochaine séance les retrouve de toute façon dans l'historique. Celles de l'échauffement sont gardées,
+ * car l'historique ne les contient pas.
+ */
 export function workoutToRoutineExercises(w: Workout): RoutineExercise[] {
   return w.exercises.map((e) => ({
     uid: uid(),
@@ -98,14 +103,29 @@ export function workoutToRoutineExercises(w: Workout): RoutineExercise[] {
     restSec: e.restSec,
     notes: e.notes,
     supersetId: e.supersetId,
-    sets: (e.sets.some((s) => s.done) ? e.sets.filter((s) => s.done) : e.sets).map(({ type, weight, reps, duration, distance }) => ({ type, weight, reps, duration, distance })),
+    sets: (e.sets.some((s) => s.done) ? e.sets.filter((s) => s.done) : e.sets).map(({ type, weight, reps, duration, distance }) => ({
+      type,
+      weight: type === 'warmup' ? weight : undefined,
+      reps,
+      duration,
+      distance,
+    })),
   }))
 }
 
+/** Au-delà de ce délai sans série validée, la séance a sans doute été oubliée. */
+const FORGOTTEN_AFTER_MS = 30 * 60_000
+
+/** Heure de la dernière série validée si elle est ancienne (« Terminer » oublié), sinon undefined. */
+export function forgottenEnd(w: Workout, now = Date.now()): number | undefined {
+  const last = Math.max(0, ...w.exercises.flatMap((e) => e.sets.map((s) => (s.done ? (s.completedAt ?? 0) : 0))))
+  return last > w.startedAt && now - last > FORGOTTEN_AFTER_MS ? last : undefined
+}
+
 /** Supprime les séries non validées et les exercices vides, puis clôt la séance. */
-export async function finishWorkout(w: Workout): Promise<Workout> {
+export async function finishWorkout(w: Workout, endedAt = Date.now()): Promise<Workout> {
   const exercises = w.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })).filter((e) => e.sets.length)
-  const done: Workout = { ...w, exercises, status: 'done', endedAt: Date.now() }
+  const done: Workout = { ...w, exercises, status: 'done', endedAt }
   await db.workouts.put(done)
   return done
 }

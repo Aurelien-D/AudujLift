@@ -9,14 +9,22 @@ function DialogCard({ dialog }: { dialog: DialogRequest }) {
   const [text, setText] = useState(dialog.kind === 'prompt' ? (dialog.initial ?? '') : '')
   const input = useRef<HTMLInputElement>(null)
 
-  const cancel = () => {
+  /** Fermeture sans répondre (Échap, appui à côté) */
+  const dismiss = () => {
     if (dialog.kind === 'confirm') dialog.resolve(false)
+    else if (dialog.kind === 'choice') dialog.resolve(null)
     else if (dialog.kind === 'prompt') dialog.resolve(null)
     else dialog.resolve()
     closeDialog()
   }
+  const cancel = () => {
+    if (dialog.kind !== 'choice') return dismiss()
+    dialog.resolve('cancel')
+    closeDialog()
+  }
   const confirm = () => {
     if (dialog.kind === 'confirm') dialog.resolve(true)
+    else if (dialog.kind === 'choice') dialog.resolve('confirm')
     else if (dialog.kind === 'prompt') dialog.resolve(text)
     else dialog.resolve()
     closeDialog()
@@ -30,7 +38,7 @@ function DialogCard({ dialog }: { dialog: DialogRequest }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       e.stopPropagation()
-      cancel()
+      dismiss()
     }
     window.addEventListener('keydown', onKey, true)
     return () => {
@@ -43,7 +51,7 @@ function DialogCard({ dialog }: { dialog: DialogRequest }) {
   const button = 'press h-12 flex-1 rounded-[14px] px-3 text-[15px]'
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center px-6">
-      <div className="animate-fade absolute inset-0 bg-black/45" onClick={cancel} />
+      <div className="animate-fade absolute inset-0 bg-black/45" onClick={dismiss} />
       <form
         role="alertdialog"
         aria-modal="true"

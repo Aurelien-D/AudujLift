@@ -16,6 +16,7 @@ export interface DialogOptions {
 
 type Request =
   | ({ kind: 'confirm'; resolve: (ok: boolean) => void } & DialogOptions)
+  | ({ kind: 'choice'; resolve: (choice: 'confirm' | 'cancel' | null) => void } & DialogOptions)
   | ({ kind: 'alert'; copy?: string; resolve: () => void } & DialogOptions)
   | ({ kind: 'prompt'; initial?: string; placeholder?: string; numeric?: boolean; resolve: (value: string | null) => void } & DialogOptions)
 export type DialogRequest = Request & { id: number }
@@ -52,6 +53,11 @@ export function closeDialog() {
 /** Question à deux réponses : vrai si l'utilisateur confirme. */
 export function confirmDialog(options: DialogOptions): Promise<boolean> {
   return new Promise((resolve) => open({ kind: 'confirm', ...options, resolve }))
+}
+
+/** Choix entre deux actions : null si l'utilisateur ferme la boîte sans choisir (le second bouton n'est pas une annulation). */
+export function choiceDialog(options: DialogOptions): Promise<'confirm' | 'cancel' | null> {
+  return new Promise((resolve) => open({ kind: 'choice', ...options, resolve }))
 }
 
 /** Confirmation d'une suppression (bouton rouge « Supprimer »). */

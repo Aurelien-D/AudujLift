@@ -56,6 +56,30 @@ L'appli est ensuite disponible sur `https://<utilisateur>.github.io/<dépôt>/`.
 
 L'appli Android embarque le site compilé dans une coquille native (Capacitor, dossier `android/`). Contrairement au site, elle ne se met pas à jour toute seule : elle lit `android/version.json` sur le site et, si la version y est plus récente, propose de télécharger `android/AudujLift.apk`.
 
+### Publier une version depuis GitHub (sans PC)
+
+1. Sur une branche, montez `version` dans `package.json` et `package-lock.json`, mettez le même numéro dans `public/android/version.json` avec une phrase dans `notes`, puis ouvrez une pull request.
+2. **Actions → APK Android → Run workflow**, en choisissant cette branche (pas `main`).
+3. Quand GitHub demande l'accord pour `signature-apk`, vérifiez que c'est bien vous qui avez lancé la fabrication, puis acceptez.
+4. L'APK signé et contrôlé est ajouté à la branche. Installez-le par-dessus l'appli pour l'essayer (lien dans le résumé de l'exécution).
+5. Fusionnez la pull request : les téléphones se voient proposer la mise à jour.
+
+L'APK est refusé s'il n'est pas signé avec la clé d'origine ou si les numéros de version ne concordent pas.
+
+### Clé de signature sur GitHub (une seule fois)
+
+1. **Settings → Environments → New environment** : `signature-apk`. Cochez **Required reviewers** et ajoutez-vous ; laissez **Prevent self-review** décoché.
+2. Dans cet environnement (et non dans les secrets du dépôt), ajoutez quatre **Environment secrets** :
+
+   | Nom | Valeur |
+   |---|---|
+   | `ANDROID_KEYSTORE_BASE64` | la clé en texte : `base64 -w0 audujlift.jks \| clip` dans Git Bash, puis coller |
+   | `ANDROID_KEYSTORE_PASSWORD` | `storePassword` de `keystore.properties` |
+   | `ANDROID_KEY_ALIAS` | `keyAlias` |
+   | `ANDROID_KEY_PASSWORD` | `keyPassword` |
+
+La suite décrit la fabrication sur un PC, qui reste possible.
+
 ### Prérequis (une seule fois par PC)
 
 Le dépôt est cloné dans `outils\AudujLift`. À côté de lui, hors du dépôt :
@@ -76,7 +100,7 @@ Signez toujours avec la clé d'origine. Son certificat (CN=AudujLift) a pour emp
 
 Avec une autre clé, le téléphone refuse la mise à jour. Il faudrait alors désinstaller l'appli, et ses données seraient perdues.
 
-La clé ne doit jamais entrer dans le dépôt, qui est public. Ne la donnez pas non plus à une session dans le cloud.
+La clé ne doit jamais entrer dans le dépôt, qui est public. Sur GitHub, sa seule place est l'environnement `signature-apk`. Ne la donnez pas non plus à une session dans le cloud.
 
 ### Publier une version
 

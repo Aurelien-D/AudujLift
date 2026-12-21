@@ -7,13 +7,14 @@ import { UpdateBanner } from '../components/UpdateBanner'
 import { SolarSigil } from '../components/SolarSigil'
 import { Stagnations } from '../components/Stagnations'
 import { Button, Card, SectionTitle } from '../components/ui'
+import { autoBackupHealthy, useAutoBackup } from '../lib/auto-backup'
 import { saveBackupFile } from '../lib/backup'
-import { db, saveSettings } from '../lib/db'
+import { db } from '../lib/db'
 import { MUSCLE_LABELS } from '../lib/exercises-data'
 import { useActiveWorkout, useDoneWorkouts, useExerciseMap, useLatestBodyweight, useNow, useSettings } from '../lib/hooks'
 import { activeProfile } from '../lib/profiles'
 import { estimateDurationMin } from '../lib/progression'
-import { needsBackup } from '../lib/reminders'
+import { BACKUP_EVERY_DAYS, COPY_EVERY_DAYS, needsBackup } from '../lib/reminders'
 import { recentPRs, volumeBetween, weeklyStreak, workoutTotals } from '../lib/stats'
 import type { MuscleGroup } from '../lib/types'
 import { cn, formatClock, plural, formatDate, formatDuration, formatNumber, formatShortDate, fromISODate, startOfWeek, toISODate } from '../lib/utils'
@@ -39,6 +40,7 @@ export default function Home() {
   const routines = useLiveQuery(() => db.routines.toArray(), [])
   const oldestEntry = useLiveQuery(async () => (await db.entries.orderBy('createdAt').first())?.createdAt, [])
   const start = useStartWorkout()
+  const autoState = useAutoBackup()
   const now = useNow(30000)
   const [switcher, setSwitcher] = useState(false)
   const profile = activeProfile()
@@ -82,7 +84,8 @@ export default function Home() {
   const hello = hour < 5 ? 'Bonne nuit' : hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir'
   const today = toISODate()
   const oldestData = Math.min(list.at(-1)?.startedAt ?? Infinity, oldestEntry ?? Infinity)
-  const backupDue = needsBackup(settings.lastBackupAt, Number.isFinite(oldestData) ? oldestData : undefined)
+  const autoBackup = autoBackupHealthy(autoState)
+  const backupDue = needsBackup(settings.lastBackupAt, Number.isFinite(oldestData) ? oldestData : undefined, Date.now(), autoBackup ? COPY_EVERY_DAYS : BACKUP_EVERY_DAYS)
   // Bilan proposé le dimanche soir (semaine en cours) et le lundi (semaine écoulée)
   const day = new Date(now).getDay()
   const recapReady = day === 0 && new Date(now).getHours() >= 17 ? 0 : day === 1 ? 1 : undefined
@@ -128,19 +131,19 @@ export default function Home() {
               <div className="flex items-center gap-3">
                 <Download size={20} className="shrink-0 text-warn" />
                 <div className="min-w-0 flex-1 text-sm">
-                  <div className="font-semibold text-fg">Pense à sauvegarder</div>
+                  <div className="font-semibold text-fg">{autoBackup ? 'Garde une copie ailleurs' : 'Pense à sauvegarder'}</div>
                   <div className="text-muted">
-                    {settings.lastBackupAt ? `Dernière sauvegarde le ${formatShortDate(settings.lastBackupAt)}.` : 'Aucune sauvegarde pour le moment.'} Tes données ne vivent que
-                    sur ce téléphone.
+                    {autoBackup ? (
+                      'Les sauvegardes automatiques restent sur ce téléphone : exporte-en une sur Drive ou par mail, au cas où tu le perdrais.'
+                    ) : (
+                      <>
+                        {settings.lastBackupAt ? `Dernière sauvegarde le ${formatShortDate(settings.lastBackupAt)}.` : 'Aucune sauvegarde pour le moment.'} Tes données ne vivent
+                        que sur ce téléphone.
+                      </>
+                    )}
                   </div>
                 </div>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={async () => {
-                    if (await saveBackupFile(`audujlift-${toISODate()}.json`)) await saveSettings({ lastBackupAt: Date.now() })
-                  }}
-                >
+                <Button size="sm" variant="secondary" onClick={() => void saveBackupFile(`audujlift-${toISODate()}.json`)}>
                   Exporter
                 </Button>
               </div>

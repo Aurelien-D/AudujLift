@@ -3,6 +3,7 @@
 
     <application
         android:allowBackup="true"
+        android:requestLegacyExternalStorage="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -54,6 +55,9 @@
     <!-- Fin du repos à la seconde près, même écran éteint -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <!-- Sauvegarde automatique dans Documents : autorisation nécessaire jusqu'à Android 10 seulement -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <!-- Vibrations de l'appli (série validée, fin du repos) : sans elle, la page ne peut pas faire vibrer le téléphone -->
     <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

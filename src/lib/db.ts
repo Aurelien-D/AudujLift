@@ -100,8 +100,8 @@ export async function syncDefaultExercises() {
   localStorage.setItem(key, LIBRARY_VERSION)
 }
 
-export async function getSettings(): Promise<Settings> {
-  const row = await db.settings.get('settings')
+export async function getSettings(d: AudujLiftDB = db): Promise<Settings> {
+  const row = await d.settings.get('settings')
   return {
     ...DEFAULT_SETTINGS,
     ...row?.value,
@@ -110,7 +110,7 @@ export async function getSettings(): Promise<Settings> {
   }
 }
 
-export async function saveSettings(patch: Partial<Settings>) {
-  const current = await getSettings()
-  await db.settings.put({ key: 'settings', value: { ...current, ...patch } })
+export async function saveSettings(patch: Partial<Settings>, d: AudujLiftDB = db) {
+  const current = await getSettings(d)
+  await d.settings.put({ key: 'settings', value: { ...current, ...patch } })
 }

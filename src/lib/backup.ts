@@ -1,5 +1,8 @@
-import { db } from './db'
+import { AudujLiftDB, db, saveSettings } from './db'
 import { alertDialog } from './dialog'
+import { shareNativeFile } from './native-file'
+import { activeProfileId, dbNameFor, listProfiles, putProfile, type Profile } from './profiles'
+import { formatShortDate } from './utils'
 
 const TABLES = [
   'exercises',
@@ -18,37 +21,109 @@ const TABLES = [
   'bodyAnalyses',
 ] as const
 
-export async function exportBackup(): Promise<Blob> {
-  const data: Record<string, unknown[]> = {}
-  for (const t of TABLES) data[t] = await db.table(t).toArray()
-  const payload = { app: 'AudujLift', version: 1, exportedAt: new Date().toISOString(), data }
-  return new Blob([JSON.stringify(payload)], { type: 'application/json' })
+type ProfileData = Partial<Record<(typeof TABLES)[number], unknown[]>>
+
+/** Contenu d'une sauvegarde. Version 1 : un seul profil, sans son nom (`profile` absent). Version 2 : tous les profils. */
+export interface Backup {
+  exportedAt?: string
+  profiles: { profile?: Profile; data: ProfileData }[]
 }
 
-export async function importBackup(file: File) {
-  const payload = JSON.parse(await file.text())
-  if (payload?.app !== 'AudujLift' || typeof payload.data !== 'object') throw new Error("Ce fichier n'est pas une sauvegarde AudujLift")
-  await db.transaction(
-    'rw',
-    TABLES.map((t) => db.table(t)),
-    async () => {
-      for (const t of TABLES) {
-        const rows = payload.data[t]
-        if (!Array.isArray(rows)) continue
-        await db.table(t).clear()
-        await db.table(t).bulkPut(rows)
-      }
-    },
-  )
+/** Ouvre la base d'un profil le temps d'une opération (celle du profil actif reste ouverte). */
+async function withProfileDb<T>(id: string, fn: (d: AudujLiftDB) => Promise<T>): Promise<T> {
+  if (id === activeProfileId()) return fn(db)
+  const other = new AudujLiftDB(dbNameFor(id))
+  try {
+    return await fn(other)
+  } finally {
+    other.close()
+  }
+}
+
+/** Sauvegarde de tous les profils de l'appareil. */
+export async function exportBackup(): Promise<Blob> {
+  // Un morceau de texte par profil : le fichier entier n'a jamais à tenir dans une seule chaîne
+  const parts: string[] = [`{"app":"AudujLift","version":2,"exportedAt":${JSON.stringify(new Date().toISOString())},"profiles":[`]
+  for (const [i, profile] of listProfiles().entries()) {
+    const data = await withProfileDb(profile.id, async (d) => {
+      const out: ProfileData = {}
+      for (const t of TABLES) out[t] = await d.table(t).toArray()
+      return out
+    })
+    parts.push(i ? ',' : '', JSON.stringify({ profile, data }))
+  }
+  parts.push(']}')
+  return new Blob(parts, { type: 'application/json' })
+}
+
+/** Au moins un profil contient-il quelque chose à protéger (séance, repas ou pesée) ? */
+export async function hasUserData(): Promise<boolean> {
+  for (const { id } of listProfiles())
+    if (await withProfileDb(id, async (d) => (await d.workouts.count()) + (await d.entries.count()) + (await d.bodyweights.count()) > 0)) return true
+  return false
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+function isProfile(v: unknown): v is Profile {
+  return isObject(v) && typeof v.id === 'string' && /^[\w-]{1,64}$/.test(v.id) && typeof v.name === 'string' && typeof v.color === 'string'
+}
+
+/** Lit et contrôle un fichier de sauvegarde, sans rien modifier. */
+export async function readBackup(file: Blob): Promise<Backup> {
+  let payload: unknown
+  try {
+    payload = JSON.parse(await file.text())
+  } catch {
+    payload = null
+  }
+  if (!isObject(payload) || payload.app !== 'AudujLift') throw new Error("Ce fichier n'est pas une sauvegarde AudujLift")
+  const exportedAt = typeof payload.exportedAt === 'string' ? payload.exportedAt : undefined
+  if (payload.version === 1 && isObject(payload.data)) return { exportedAt, profiles: [{ data: payload.data }] }
+  if (typeof payload.version === 'number' && payload.version > 2) throw new Error("Cette sauvegarde vient d'une version plus récente de l'appli : mets-la à jour.")
+  const list = payload.profiles
+  if (!Array.isArray(list) || !list.length || !list.every((p) => isObject(p) && isProfile(p.profile) && isObject(p.data)))
+    throw new Error('Cette sauvegarde est abîmée ou incomplète')
+  return { exportedAt, profiles: list as Backup['profiles'] }
+}
+
+/** Ce que la restauration va changer, à faire confirmer. */
+export function describeRestore(b: Backup, current: Profile[] = listProfiles()): string {
+  const date = b.exportedAt ? `Sauvegarde du ${formatShortDate(new Date(b.exportedAt))} :\n` : ''
+  const lines = b.profiles.map(({ profile }) => {
+    if (!profile) return 'Les données du profil actif seront remplacées.'
+    const mine = current.find((p) => p.id === profile.id)
+    if (!mine) return `« ${profile.name} » sera ajouté.`
+    return mine.name === profile.name ? `« ${mine.name} » sera remplacé.` : `« ${mine.name} » sera remplacé par « ${profile.name} ».`
+  })
+  return date + lines.join('\n')
+}
+
+/** Restaure chaque profil de la sauvegarde. Les autres profils de l'appareil ne sont pas touchés. */
+export async function restoreBackup(b: Backup) {
+  for (const { profile, data } of b.profiles) {
+    await withProfileDb(profile?.id ?? activeProfileId(), (d) =>
+      d.transaction(
+        'rw',
+        TABLES.map((t) => d.table(t)),
+        async () => {
+          for (const t of TABLES) {
+            const rows = data[t]
+            if (!Array.isArray(rows)) continue
+            await d.table(t).clear()
+            await d.table(t).bulkPut(rows)
+          }
+        },
+      ),
+    )
+    if (profile) putProfile(profile)
+  }
 }
 
 /** Télécharge le fichier sur le site ; dans l'appli Android, ouvre la feuille de partage (Drive, Fichiers…).
  *  Renvoie false si l'utilisateur a annulé le partage. */
 export async function downloadBlob(blob: Blob, filename: string, title = 'Sauvegarde AudujLift'): Promise<boolean> {
-  if (__NATIVE__) {
-    const { shareNativeFile } = await import('./native-file')
-    return shareNativeFile(blob, filename, title)
-  }
+  if (__NATIVE__) return shareNativeFile(blob, filename, title)
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -58,10 +133,13 @@ export async function downloadBlob(blob: Blob, filename: string, title = 'Sauveg
   return true
 }
 
-/** Exporte la sauvegarde complète. Renvoie true si le fichier a été enregistré ou partagé. */
+/** Exporte tous les profils et note la date dans chacun, pour le rappel. Renvoie true si le fichier a été enregistré ou partagé. */
 export async function saveBackupFile(filename: string): Promise<boolean> {
   try {
-    return await downloadBlob(await exportBackup(), filename)
+    if (!(await downloadBlob(await exportBackup(), filename))) return false
+    const lastBackupAt = Date.now()
+    for (const { id } of listProfiles()) await withProfileDb(id, (d) => saveSettings({ lastBackupAt }, d))
+    return true
   } catch (e) {
     void alertDialog({ title: 'Export impossible', message: (e as Error).message })
     return false

@@ -5,6 +5,7 @@ import { BottomNav } from './components/BottomNav'
 import { Dialogs } from './components/Dialogs'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { RestTimerBar } from './components/RestTimerBar'
+import { startAutoBackup } from './lib/auto-backup'
 import { syncDefaultExercises } from './lib/db'
 import Home from './pages/Home'
 
@@ -96,6 +97,7 @@ export default function App() {
   useEffect(() => {
     void syncDefaultExercises()
     void navigator.storage?.persist?.()
+    if (__NATIVE__) return startAutoBackup()
   }, [])
   return (
     <HashRouter>

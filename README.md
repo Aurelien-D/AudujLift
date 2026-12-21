@@ -29,7 +29,7 @@ Application web (PWA installable sur téléphone) de suivi **musculation** et **
 Plusieurs personnes peuvent utiliser l'appli sur le même appareil : avatar en haut de l'accueil (ou Profil → Profil actif) pour **ajouter / changer de profil**. Chaque profil a sa propre base de données (séances, routines, journal, poids, objectifs) : aucun risque d'écraser les données de l'autre. Sur deux téléphones différents, les données sont de toute façon séparées.
 
 ## Données & confidentialité
-Tout est stocké **localement sur l'appareil** (IndexedDB) : pas de compte ni de serveur. **Export/import JSON** depuis l'onglet Profil pour sauvegarder ou changer de téléphone. L'appli fonctionne hors connexion (sauf recherche/scan Open Food Facts).
+Tout est stocké **localement sur l'appareil** (IndexedDB) : pas de compte ni de serveur. **Export/import JSON** de tous les profils depuis l'onglet Profil, pour sauvegarder ou changer de téléphone. L'appli Android enregistre aussi une **sauvegarde automatique** chaque semaine dans `Documents/AudujLift` (les 3 dernières sont gardées). L'appli fonctionne hors connexion (sauf recherche/scan Open Food Facts).
 
 ## Développement
 

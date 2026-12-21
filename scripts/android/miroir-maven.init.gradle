@@ -1,0 +1,9 @@
+// Utilisé seulement par .github/workflows/apk.yml : Maven Central refuse parfois les serveurs de GitHub
+// (429, trop de requêtes). On demande d'abord à la copie tenue par Google ; ce qui n'y est pas est cherché
+// dans les dépôts habituels du projet.
+def miroir = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+allprojects {
+    buildscript.repositories { maven { url = uri(miroir) } }
+    repositories { maven { url = uri(miroir) } }
+}

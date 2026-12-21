@@ -1,4 +1,4 @@
 {
-  "version": "1.0.8",
-  "notes": "L'analyse de photos (assiette, produit, physique) passe par Gemini de Google : crée une clé d'API gratuite et saisis-la dans Profil."
+  "version": "1.0.9",
+  "notes": "Sauvegarde automatique chaque semaine, avec tous les profils. La progression ne se bloque plus après la mise à jour d'une routine, et une séance oubliée garde sa vraie durée."
 }

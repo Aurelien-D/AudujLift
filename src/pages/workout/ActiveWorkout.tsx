@@ -33,10 +33,10 @@ import { usesBar, warmupSets } from '../../lib/progression'
 import { restTimer, unlockAudio } from '../../lib/restTimer'
 import { e1rm, effectiveLoad, exerciseHistory, personalRecords, workoutTotals } from '../../lib/stats'
 import type { Exercise, Workout, WorkoutExercise, WorkoutSet } from '../../lib/types'
-import { cn, formatClock, formatNumber, uid } from '../../lib/utils'
+import { cn, formatClock, formatDuration, formatNumber, formatTime, uid } from '../../lib/utils'
 import { useWakeLock } from '../../lib/wakeLock'
-import { finishWorkout, getActiveWorkout, newWorkoutExercise, SET_TYPE_LABELS } from '../../lib/workout'
-import { confirmDialog, toast } from '../../lib/dialog'
+import { finishWorkout, forgottenEnd, getActiveWorkout, newWorkoutExercise, SET_TYPE_LABELS } from '../../lib/workout'
+import { choiceDialog, confirmDialog, toast } from '../../lib/dialog'
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
@@ -280,9 +280,22 @@ export default function ActiveWorkout() {
     }
     const pendingMsg = pending > 1 ? `${pending} séries non validées seront ignorées.` : '1 série non validée sera ignorée.'
     if (pending > 0 && !(await confirmDialog({ title: 'Terminer la séance ?', message: pendingMsg, confirm: 'Terminer' }))) return
+    // « Terminer » oublié : la fin réelle est plutôt celle de la dernière série (durée de la séance, Strava)
+    let endedAt = Date.now()
+    const forgotten = forgottenEnd(w, endedAt)
+    if (forgotten) {
+      const choice = await choiceDialog({
+        title: 'Séance oubliée ?',
+        message: `Ta dernière série a été validée il y a ${formatDuration(endedAt - forgotten)}. À quelle heure terminer la séance ?`,
+        confirm: `À ${formatTime(forgotten)}`,
+        cancel: 'Maintenant',
+      })
+      if (!choice) return
+      endedAt = choice === 'confirm' ? forgotten : Date.now()
+    }
     loaded.current = false
     restTimer.stop()
-    const done = await finishWorkout(w)
+    const done = await finishWorkout(w, endedAt)
     navigate(`/workouts/history/${done.id}?summary=1`, { replace: true })
   }
 

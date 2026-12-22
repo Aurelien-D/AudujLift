@@ -159,8 +159,10 @@ export interface Food {
   name: string
   brand?: string
   imageUrl?: string
-  /** Photos prises par l'utilisateur (data URL JPEG compressées) */
+  /** Photos prises par l'utilisateur (data URL JPEG) : dans la table `images`, présentes ici seulement à l'édition et dans les sauvegardes */
   photos?: string[]
+  /** Miniature de la première photo (data URL), affichée dans les listes */
+  thumb?: string
   /** Valeurs pour 100 g / 100 ml */
   per100: Nutrients
   unit: 'g' | 'ml'
@@ -262,6 +264,9 @@ export interface ProgressPhoto {
   dataUrl: string
   createdAt: number
 }
+
+/** Photo de progression telle qu'enregistrée : miniature seulement, l'original est dans la table `images`. */
+export type StoredPhoto = Omit<ProgressPhoto, 'dataUrl'> & { thumb?: string }
 
 /** Appréciation visuelle d'un groupe musculaire par l'IA */
 export interface BodyAreaNote {

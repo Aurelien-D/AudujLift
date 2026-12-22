@@ -4,6 +4,7 @@ import { ProfileAvatar, ProfileSwitcher } from '../components/ProfileSwitcher'
 import { Button, Card, Chip, Field, inputClass, NumberInput, Page, SectionTitle, Select, Tabs, Toggle } from '../components/ui'
 import { RestSelect } from '../components/workout-parts'
 import { AUTO_BACKUP_FOLDER, AUTO_BACKUP_KEEP, runAutoBackup, setAutoBackup, useAutoBackup } from '../lib/auto-backup'
+import { tidyPhotos } from '../lib/photos'
 import { describeRestore, readBackup, restoreBackup, saveBackupFile } from '../lib/backup'
 import { downloadAndInstall, installStepLabel } from '../lib/app-install'
 import { APP_VERSION, checkForUpdate, IS_NATIVE } from '../lib/app-update'
@@ -463,6 +464,7 @@ export default function Profile() {
                 const backup = await readBackup(f)
                 if (!(await confirmDialog({ title: 'Importer cette sauvegarde ?', message: describeRestore(backup), confirm: 'Importer', danger: true }))) return
                 await restoreBackup(backup)
+                void tidyPhotos().catch(() => {}) // miniatures des photos restaurées
                 setRestored((n) => n + 1)
                 toast('Sauvegarde restaurée ✓')
               } catch (err) {

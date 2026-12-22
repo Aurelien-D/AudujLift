@@ -2,7 +2,7 @@ import { Camera, Loader2, ScanText, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button, Card, Field, inputClass, NumberInput, Page, Tabs } from '../../components/ui'
-import { db } from '../../lib/db'
+import { deleteFood, loadFood, saveFood } from '../../lib/photos'
 import { compressImage } from '../../lib/image'
 import { kcalFromMacros } from '../../lib/nutrition'
 import { readNutritionLabel } from '../../lib/ocr'
@@ -77,7 +77,7 @@ export default function FoodEditor() {
 
   useEffect(() => {
     const num = (k: string) => Math.max(0, Number(params.get(k)) || 0)
-    if (id) db.foods.get(id).then((f) => setFood(f ?? null))
+    if (id) loadFood(id).then((f) => setFood(f ?? null))
     else
       setFood({
         id: uid(),
@@ -162,7 +162,7 @@ export default function FoodEditor() {
   const save = async () => {
     const per100 = { ...food.per100, kcal: food.per100.kcal || computedKcal }
     const saved: Food = { ...food, name: food.name.trim(), brand: food.brand?.trim() || undefined, per100, photos: photos.some(Boolean) ? photos : undefined }
-    await db.foods.put(saved)
+    await saveFood(saved)
     const date = params.get('date')
     const meal = params.get('meal')
     if (!id && date && meal) navigate(`/nutrition/food/${saved.id}?date=${date}&meal=${meal}`, { replace: true })
@@ -171,7 +171,7 @@ export default function FoodEditor() {
 
   const remove = async () => {
     if (!(await confirmDelete('Supprimer cet aliment ?', 'Les entrées déjà dans ton journal sont conservées.'))) return
-    await db.foods.delete(food.id)
+    await deleteFood(food.id)
     navigate('/nutrition', { replace: true })
   }
 

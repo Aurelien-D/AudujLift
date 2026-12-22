@@ -1,5 +1,6 @@
 // Plusieurs profils sur le même appareil : chaque profil a sa propre base IndexedDB,
 // les données des uns ne peuvent donc jamais écraser celles des autres.
+import { setSecret } from './secrets'
 import Dexie from 'dexie'
 import { uid } from './utils'
 
@@ -103,7 +104,8 @@ export async function deleteProfile(id: string) {
   if (id === activeProfileId() || list.length <= 1) throw new Error('Impossible de supprimer ce profil')
   const name = dbNameFor(id)
   await Dexie.delete(name)
-  // Accès Strava et repère de la bibliothèque : hors de la base, mais propres au profil
-  for (const key of ['strava', 'exerciseLibrary']) localStorage.removeItem(`audujlift.${key}.${name}`)
+  // Accès Strava et repères de mise à jour : hors de la base, mais propres au profil
+  setSecret(`audujlift.strava.${name}`, null)
+  for (const key of ['exerciseLibrary', 'photosMoved']) localStorage.removeItem(`audujlift.${key}.${name}`)
   saveProfiles(list.filter((p) => p.id !== id))
 }

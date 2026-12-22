@@ -1,6 +1,7 @@
 // Publication des séances sur Strava (API v3), sans serveur. Chacun déclare sa propre application Strava
 // (gratuite) et colle son Client ID / Client Secret dans le profil : les jetons sont échangés directement depuis
 // le téléphone (Strava autorise ces appels depuis un navigateur). Tout reste sur l'appareil, hors sauvegardes.
+import { getSecret, setSecret } from './secrets'
 import { db } from './db'
 import { e1rm, workoutTotals, type PRHit } from './stats'
 import type { Exercise, Workout, WorkoutSet } from './types'
@@ -25,13 +26,13 @@ export const OAUTH_STATE = 'audujlift-strava'
 
 export function stravaConfig(): StravaConfig | null {
   try {
-    return JSON.parse(localStorage.getItem(storageKey()) ?? 'null') as StravaConfig | null
+    return JSON.parse(getSecret(storageKey()) ?? 'null') as StravaConfig | null
   } catch {
     return null
   }
 }
 export function saveStravaConfig(c: StravaConfig) {
-  localStorage.setItem(storageKey(), JSON.stringify(c))
+  setSecret(storageKey(), JSON.stringify(c))
 }
 export const isStravaConnected = (c: StravaConfig | null): c is StravaConfig & { refreshToken: string } => !!c?.refreshToken
 
@@ -118,7 +119,7 @@ async function validToken(): Promise<string> {
 export async function disconnectStrava() {
   const c = stravaConfig()
   if (c?.accessToken) await fetch('https://www.strava.com/oauth/deauthorize', { method: 'POST', body: new URLSearchParams({ access_token: c.accessToken }) }).catch(() => {})
-  localStorage.removeItem(storageKey())
+  setSecret(storageKey(), null)
 }
 
 /** Date locale sans fuseau, attendue par Strava (start_date_local). */

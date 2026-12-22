@@ -1,6 +1,8 @@
 // Contribution à Open Food Facts : ajoute un produit créé dans l'appli à la base collaborative.
 // L'écriture exige un compte Open Food Facts (gratuit) ; les identifiants restent sur l'appareil.
 import { productExists } from './off'
+import { dataUrlToBlob } from './image'
+import { getSecret, setSecret } from './secrets'
 import type { Food } from './types'
 import { timeoutSignal } from './utils'
 
@@ -15,7 +17,7 @@ export interface OffAccount {
 /** Compte mémorisé sur cet appareil (hors des sauvegardes, partagé entre profils). */
 export function offAccount(): OffAccount | null {
   try {
-    const a = JSON.parse(localStorage.getItem(KEY) ?? 'null') as OffAccount | null
+    const a = JSON.parse(getSecret(KEY) ?? 'null') as OffAccount | null
     return a?.userId && a.password ? a : null
   } catch {
     return null
@@ -23,11 +25,11 @@ export function offAccount(): OffAccount | null {
 }
 
 export function saveOffAccount(a: OffAccount) {
-  localStorage.setItem(KEY, JSON.stringify(a))
+  setSecret(KEY, JSON.stringify(a))
 }
 
 export function forgetOffAccount() {
-  localStorage.removeItem(KEY)
+  setSecret(KEY, null)
 }
 
 /** Un code EAN/UPC plausible (8 à 14 chiffres). */
@@ -71,15 +73,6 @@ async function post(path: string, form: FormData): Promise<{ status?: number; st
   if (res.status === 403 || res.status === 401) throw new Error('Identifiant ou mot de passe Open Food Facts incorrect.')
   if (!res.ok) throw new Error(`Open Food Facts indisponible (${res.status}). Réessaie plus tard.`)
   return res.json().catch(() => ({}))
-}
-
-function dataUrlToBlob(dataUrl: string): Blob {
-  const [head, b64] = dataUrl.split(',')
-  const mime = /data:([^;]+)/.exec(head)?.[1] ?? 'image/jpeg'
-  const bin = atob(b64)
-  const bytes = new Uint8Array(bin.length)
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
-  return new Blob([bytes], { type: mime })
 }
 
 export type ContributeResult = { status: 'sent'; photos: number; photoErrors: number } | { status: 'exists' }

@@ -1,5 +1,6 @@
 // Analyse d'une photo d'assiette par Gemini (vision) : aliments visibles + poids estimés.
 // Les calories et macros sont ensuite calculées par l'appli à partir de la table Ciqual.
+import { getSecret, setSecret } from './secrets'
 import { timeoutSignal } from './utils'
 
 /** Modèle Gemini du palier gratuit ; le second prend le relais si le quota du premier est atteint. */
@@ -16,7 +17,7 @@ const USAGE_KEY = 'audujlift.aiUsage'
 
 export function aiKey(): string | null {
   try {
-    return localStorage.getItem(KEY) || null
+    return getSecret(KEY) || null
   } catch {
     return null
   }
@@ -24,12 +25,12 @@ export function aiKey(): string | null {
 /** Une clé Google AI Studio : une suite de lettres, chiffres, tirets, sans espace (le format a changé en 2026, on ne vérifie pas le préfixe). */
 export const looksLikeAiKey = (k: string) => /^[\w.-]{20,}$/.test(k.trim())
 export const saveAiKey = (k: string) => {
-  localStorage.setItem(KEY, k.trim())
-  localStorage.removeItem(OLD_KEY)
+  setSecret(KEY, k.trim())
+  setSecret(OLD_KEY, null)
 }
 export const forgetAiKey = () => {
-  localStorage.removeItem(KEY)
-  localStorage.removeItem(OLD_KEY)
+  setSecret(KEY, null)
+  setSecret(OLD_KEY, null)
 }
 /** « AIza…a1b2 » */
 export const maskKey = (k: string) => (k.length > 12 ? `${k.slice(0, 4)}…${k.slice(-4)}` : '…')

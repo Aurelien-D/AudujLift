@@ -35,7 +35,7 @@ export function NutriScore({ grade }: { grade?: string }) {
 export function FoodRow({ food, onClick }: { food: Food; onClick: () => void }) {
   // Photo injoignable (hors connexion) : icône neutre plutôt qu'une image cassée
   const [broken, setBroken] = useState(false)
-  const img = broken ? undefined : food.imageUrl || food.photos?.find(Boolean)
+  const img = broken ? undefined : food.imageUrl || food.thumb
   return (
     <button onClick={onClick} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left active:bg-raised">
       <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-raised">

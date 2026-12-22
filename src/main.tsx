@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App.tsx'
 import { reloadForNewVersion } from './components/ErrorBoundary'
+import { initSecrets } from './lib/secrets'
 import { consumeStravaRedirect } from './lib/strava'
 import { initTheme } from './lib/theme'
 import '@fontsource-variable/inter'
@@ -44,8 +45,11 @@ initTheme()
 // Retour de l'autorisation Strava : l'adresse est réécrite vers le profil avant le démarrage du routeur
 consumeStravaRedirect()
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+const start = () =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+if (__NATIVE__) void initSecrets().finally(start)
+else start()

@@ -10,6 +10,7 @@ Application web (PWA installable sur téléphone) de suivi **musculation** et **
 - **Séance en direct** : chrono, colonne « Précédent » (valeurs de la dernière séance, un tap pour les reprendre), types de séries (échauffement, normale, dégressive, échec), validation d'une série → **minuteur de repos** automatique (±15 s ou durée libre, vibration, son, notification ; dans l'appli Android, le compte à rebours reste visible sur l'écran verrouillé), supersets, remplacement/réorganisation d'exercices, **calculateur de disques**. La séance est sauvegardée en continu (rien n'est perdu si l'appli est fermée).
 - **Fin de séance** : récap (durée, volume, séries), **records personnels battus** 🏆, mise à jour de la routine en un tap.
 - **Historique** avec calendrier mensuel, modification des séances passées.
+- **Progression automatique** : la charge monte quand toutes les reps visées sont réussies, d'un palier propre à chaque exercice (1 kg pour une charge légère sans barre, sinon 2,5 kg, ou un palier au choix). Avec une **fourchette de reps** (8 à 12), les reps montent d'abord, puis la charge.
 - **Fiche exercice** : 1RM estimé (Epley), charge max, meilleur volume, tableau des RM 1→12, courbes de progression.
 - **Rangs façon Liftoff** (Fer → Bronze → … → Titan → Légende) par exercice, par groupe musculaire et global, basés sur le ratio force / poids de corps.
 - **Régularité** : objectif de séances par semaine et série de semaines 🔥.
@@ -29,7 +30,7 @@ Application web (PWA installable sur téléphone) de suivi **musculation** et **
 Plusieurs personnes peuvent utiliser l'appli sur le même appareil : avatar en haut de l'accueil (ou Profil → Profil actif) pour **ajouter / changer de profil**. Chaque profil a sa propre base de données (séances, routines, journal, poids, objectifs) : aucun risque d'écraser les données de l'autre. Sur deux téléphones différents, les données sont de toute façon séparées.
 
 ## Données & confidentialité
-Tout est stocké **localement sur l'appareil** (IndexedDB) : pas de compte ni de serveur. **Export/import JSON** de tous les profils depuis l'onglet Profil, pour sauvegarder ou changer de téléphone. L'appli Android enregistre aussi une **sauvegarde automatique** chaque semaine dans `Documents/AudujLift` (les 3 dernières sont gardées). L'appli fonctionne hors connexion (sauf recherche/scan Open Food Facts).
+Tout est stocké **localement sur l'appareil** (IndexedDB) : pas de compte ni de serveur. **Export/import JSON** de tous les profils depuis l'onglet Profil, pour sauvegarder ou changer de téléphone. L'appli Android enregistre aussi une **sauvegarde automatique** chaque semaine dans `Documents/AudujLift` (les 3 dernières sont gardées). L'appli fonctionne hors connexion (sauf recherche/scan Open Food Facts) ; les photos des exercices de tes routines sont téléchargées d'avance, hors réseau mobile.
 
 ## Développement
 
@@ -60,15 +61,14 @@ L'appli Android embarque le site compilé dans une coquille native (Capacitor, d
 
 1. Sur une branche, montez `version` dans `package.json` et `package-lock.json`, mettez le même numéro dans `public/android/version.json` avec une phrase dans `notes`, puis ouvrez une pull request.
 2. **Actions → APK Android → Run workflow**, en choisissant cette branche (pas `main`).
-3. Quand GitHub demande l'accord pour `signature-apk`, vérifiez que c'est bien vous qui avez lancé la fabrication, puis acceptez.
-4. L'APK signé et contrôlé est ajouté à la branche. Installez-le par-dessus l'appli pour l'essayer (lien dans le résumé de l'exécution).
-5. Fusionnez la pull request : les téléphones se voient proposer la mise à jour.
+3. L'APK signé et contrôlé est ajouté à la branche. Installez-le par-dessus l'appli pour l'essayer (lien dans le résumé de l'exécution).
+4. Fusionnez la pull request : les téléphones se voient proposer la mise à jour.
 
 L'APK est refusé s'il n'est pas signé avec la clé d'origine ou si les numéros de version ne concordent pas.
 
 ### Clé de signature sur GitHub (une seule fois)
 
-1. **Settings → Environments → New environment** : `signature-apk`. Cochez **Required reviewers** et ajoutez-vous ; laissez **Prevent self-review** décoché.
+1. **Settings → Environments → New environment** : `signature-apk`. Facultatif : cochez **Required reviewers** et ajoutez-vous (en laissant **Prevent self-review** décoché) pour que chaque signature attende votre accord. Sans cela, toute personne qui peut écrire dans le dépôt peut faire signer un APK.
 2. Dans cet environnement (et non dans les secrets du dépôt), ajoutez quatre **Environment secrets** :
 
    | Nom | Valeur |

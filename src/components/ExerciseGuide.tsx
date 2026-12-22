@@ -1,11 +1,18 @@
 import { ChevronDown } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { CATEGORY_LABELS, exerciseImages, LEVEL_LABELS } from '../lib/exercises-data'
+import { keepPhotos, usePhoto } from '../lib/exercise-photos'
 import type { Exercise } from '../lib/types'
 import { Card, SectionTitle } from './ui'
 
 let guides: Promise<Record<string, string[]>> | undefined
 const loadGuides = () => (guides ??= import('../data/exercise-guides.json').then((m) => m.default as Record<string, string[]>))
+
+function GuidePhoto({ url, alt, visible, onError }: { url: string; alt: string; visible: boolean; onError: () => void }) {
+  const src = usePhoto(url)
+  if (!src) return null
+  return <img src={src} alt={alt} onError={onError} className="absolute inset-0 size-full object-contain transition-opacity duration-300" style={{ opacity: visible ? 1 : 0 }} />
+}
 
 /** Photos de l'exercice (alternance départ / arrivée pour suggérer le mouvement) et consignes d'exécution. */
 export function ExerciseGuide({ exercise, collapsed }: { exercise: Exercise; collapsed?: boolean }) {
@@ -19,6 +26,10 @@ export function ExerciseGuide({ exercise, collapsed }: { exercise: Exercise; col
     const t = setInterval(() => setFrame((f) => (f + 1) % 2), 1100)
     return () => clearInterval(t)
   }, [images.length])
+
+  // Fiche consultée : ses photos resteront disponibles hors connexion
+  const urls = images.join(' ')
+  useEffect(() => void keepPhotos(urls.split(' ')), [urls])
 
   useEffect(() => {
     let cancelled = false
@@ -34,13 +45,12 @@ export function ExerciseGuide({ exercise, collapsed }: { exercise: Exercise; col
       {images.length > 0 && !failed && (
         <div className="relative mt-4 aspect-[4/3] overflow-hidden rounded-2xl bg-white">
           {images.map((src, i) => (
-            <img
+            <GuidePhoto
               key={src}
-              src={src}
+              url={src}
               alt={i === 0 ? `${exercise.name} : position de départ` : `${exercise.name} : position d'arrivée`}
+              visible={frame === i}
               onError={() => setFailed(true)}
-              className="absolute inset-0 size-full object-contain transition-opacity duration-300"
-              style={{ opacity: frame === i ? 1 : 0 }}
             />
           ))}
         </div>

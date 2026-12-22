@@ -7,6 +7,7 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { RestTimerBar } from './components/RestTimerBar'
 import { startAutoBackup } from './lib/auto-backup'
 import { syncDefaultExercises } from './lib/db'
+import { keepRoutinePhotos } from './lib/exercise-photos'
 import Home from './pages/Home'
 
 // Pages chargées à la demande pour alléger le premier affichage
@@ -97,7 +98,13 @@ export default function App() {
   useEffect(() => {
     void syncDefaultExercises()
     void navigator.storage?.persist?.()
-    if (__NATIVE__) return startAutoBackup()
+    // Après le démarrage, pour ne pas le ralentir
+    const photos = setTimeout(() => void keepRoutinePhotos(), 5000)
+    const stopBackup = __NATIVE__ ? startAutoBackup() : undefined
+    return () => {
+      clearTimeout(photos)
+      stopBackup?.()
+    }
   }, [])
   return (
     <HashRouter>

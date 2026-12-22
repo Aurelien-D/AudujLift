@@ -29,7 +29,7 @@ import { db } from '../../lib/db'
 import { MUSCLE_LABELS } from '../../lib/exercises-data'
 import { useDoneWorkouts, useExerciseMap, useNow, useSettings } from '../../lib/hooks'
 import { rpeLoadSuggestion } from '../../lib/insights'
-import { usesBar, warmupSets } from '../../lib/progression'
+import { formatRange, loadStep, usesBar, warmupSets } from '../../lib/progression'
 import { restTimer, unlockAudio } from '../../lib/restTimer'
 import { e1rm, effectiveLoad, exerciseHistory, personalRecords, workoutTotals } from '../../lib/stats'
 import type { Exercise, Workout, WorkoutExercise, WorkoutSet } from '../../lib/types'
@@ -220,7 +220,7 @@ export default function ActiveWorkout() {
     if (j < 0) return
     const next = we.sets[j]
     const planned = next.weight ?? s.weight
-    const weight = rpeLoadSuggestion({ weight: s.weight, reps: s.reps, rpe }, { weight: planned, reps: next.reps ?? s.reps })
+    const weight = rpeLoadSuggestion({ weight: s.weight, reps: s.reps, rpe }, { weight: planned, reps: next.reps ?? s.reps }, loadStep(exMap.get(we.exerciseId), planned))
     if (weight != null) setRpeHint({ ex: we.uid, idx: j, weight, planned, rpe })
   }
 
@@ -374,13 +374,13 @@ export default function ActiveWorkout() {
           {w.exercises.map((we) => {
             const ex = exMap.get(we.exerciseId)
             const kind = ex?.kind ?? 'weight_reps'
-            const cols = columnsFor(kind)
+            const activeIdx = we.sets.findIndex((s) => !s.done)
+            const cols = columnsFor(kind, loadStep(ex, we.sets[activeIdx]?.weight ?? 0))
             const labels = setLabels(we.sets.map((s) => s.type))
             const prev = previous.get(we.exerciseId)
             const color = supersetColor(we.supersetId, allSuperset)
             const doneCount = we.sets.filter((s) => s.done).length
             const allDone = we.sets.length > 0 && doneCount === we.sets.length
-            const activeIdx = we.sets.findIndex((s) => !s.done)
             return (
               <section key={we.uid} id={`ex-${we.uid}`} className={cn('scroll-mt-20 rounded-2xl bg-surface p-3 transition-shadow', allDone && 'ring-1 ring-accent/35')}>
                 <div className="border-l-2 pl-2" style={{ borderColor: color ?? 'transparent' }}>
@@ -421,7 +421,10 @@ export default function ActiveWorkout() {
                     <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-accent/10 px-2 py-1.5 text-xs text-accent-soft">
                       <TrendingUp size={14} className="shrink-0 text-accent" />
                       <span>
-                        +{formatNumber(we.progression.to - we.progression.from)} kg : toutes tes reps réussies à {formatNumber(we.progression.from)} kg la dernière fois
+                        +{formatNumber(we.progression.to - we.progression.from, 2)} kg :{' '}
+                        {we.repRange
+                          ? `toutes tes séries à ${we.repRange.max} reps la dernière fois, repars à ${we.repRange.min}`
+                          : `toutes tes reps réussies à ${formatNumber(we.progression.from, 2)} kg la dernière fois`}
                       </span>
                     </div>
                   )}
@@ -434,8 +437,9 @@ export default function ActiveWorkout() {
                       className="mt-2 w-full resize-none rounded-lg bg-canvas/60 px-2 py-1.5 text-sm text-accent-soft/90 outline-none placeholder:text-faint"
                     />
                   )}
-                  <div className="mt-2">
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
                     <RestSelect value={we.restSec} onChange={(v) => updateEx(we.uid, (e) => ({ ...e, restSec: v }))} />
+                    {we.repRange && <span className="text-xs text-muted">Objectif {formatRange(we.repRange)} reps</span>}
                   </div>
                 </div>
 
@@ -472,7 +476,7 @@ export default function ActiveWorkout() {
                             disabled={!p}
                             onClick={() => p && updateSet(we.uid, i, { weight: p.weight, reps: p.reps, duration: p.duration, distance: p.distance })}
                           >
-                            {p ? (kind === 'weight_reps' ? `${formatNumber(p.weight ?? 0)}×${p.reps ?? 0}` : formatSet(p, kind)) : '—'}
+                            {p ? (kind === 'weight_reps' ? `${formatNumber(p.weight ?? 0, 2)}×${p.reps ?? 0}` : formatSet(p, kind)) : '—'}
                           </button>
                           {cols.map((col) => (
                             <NumberInput
@@ -501,7 +505,7 @@ export default function ActiveWorkout() {
                         <div className="animate-fade mt-1.5 flex items-center gap-2 rounded-xl border border-accent/30 bg-accent/8 px-3 py-2 text-xs">
                           <Gauge size={16} className="shrink-0 text-accent" />
                           <span className="min-w-0 flex-1 text-fg-soft">
-                            Effort {rpeHint.rpe}/10 : vise <b className="text-accent">{formatNumber(rpeHint.weight)} kg</b> (prévu {formatNumber(rpeHint.planned)} kg)
+                            Effort {rpeHint.rpe}/10 : vise <b className="text-accent">{formatNumber(rpeHint.weight, 2)} kg</b> (prévu {formatNumber(rpeHint.planned, 2)} kg)
                           </span>
                           <button onClick={() => applyRpeHint(we.uid)} className="press rounded-lg bg-accent px-2.5 py-1.5 font-semibold text-on-accent">
                             Appliquer
@@ -604,7 +608,7 @@ export default function ActiveWorkout() {
           if (picker?.replace) {
             const target = picker.replace
             const fresh = await newWorkoutExercise(list[0])
-            updateEx(target, (e) => ({ ...e, exerciseId: list[0].id, progression: undefined, sets: fresh.sets.slice(0, Math.max(1, e.sets.length)) }))
+            updateEx(target, (e) => ({ ...e, exerciseId: list[0].id, progression: undefined, repRange: undefined, sets: fresh.sets.slice(0, Math.max(1, e.sets.length)) }))
           } else {
             const added = await Promise.all(list.map(newWorkoutExercise))
             setW((cur) => (cur ? { ...cur, exercises: [...cur.exercises, ...added] } : cur))

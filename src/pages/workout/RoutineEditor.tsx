@@ -4,9 +4,10 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { ExercisePicker } from '../../components/ExercisePicker'
 import { ReorderExercises } from '../../components/ReorderExercises'
 import { ActionList, Button, Card, EmptyState, IconButton, inputClass, NumberInput, Page, Sheet } from '../../components/ui'
-import { columnsFor, readCol, RestSelect, setLabels, SetTypeSheet, supersetColor, writeCol } from '../../components/workout-parts'
+import { columnsFor, readCol, RepRangeSelect, RestSelect, setLabels, SetTypeSheet, supersetColor, writeCol } from '../../components/workout-parts'
 import { db } from '../../lib/db'
 import { useExerciseMap, useSettings } from '../../lib/hooks'
+import { formatRange, supportsRepRange, withRange } from '../../lib/progression'
 import type { Routine, RoutineExercise } from '../../lib/types'
 import { cn, uid } from '../../lib/utils'
 import { newRoutineExercise, SET_TYPE_LABELS } from '../../lib/workout'
@@ -76,7 +77,8 @@ export default function RoutineEditor() {
 
   const save = async () => {
     const name = routine.name.trim() || 'Ma routine'
-    await db.routines.put({ ...routine, name, updatedAt: Date.now() })
+    const exercises = routine.exercises.map((e) => ({ ...e, sets: withRange(e.sets, e.repRange) }))
+    await db.routines.put({ ...routine, name, exercises, updatedAt: Date.now() })
     navigate('/workouts')
   }
 
@@ -126,7 +128,9 @@ export default function RoutineEditor() {
         {routine.exercises.length === 0 && <EmptyState title="Aucun exercice">Ajoute les exercices de ta séance, puis définis séries, répétitions et temps de repos.</EmptyState>}
         {routine.exercises.map((re) => {
           const ex = exMap.get(re.exerciseId)
-          const cols = columnsFor(ex?.kind ?? 'weight_reps')
+          const kind = ex?.kind ?? 'weight_reps'
+          const cols = columnsFor(kind)
+          const range = supportsRepRange(kind) ? re.repRange : undefined
           const labels = setLabels(re.sets.map((s) => s.type))
           const color = supersetColor(re.supersetId, allSuperset)
           return (
@@ -143,8 +147,15 @@ export default function RoutineEditor() {
                     <MoreVertical size={18} />
                   </IconButton>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <RestSelect value={re.restSec} onChange={(v) => updateEx(re.uid, (e) => ({ ...e, restSec: v }))} />
+                  {supportsRepRange(kind) && (
+                    <RepRangeSelect
+                      value={range}
+                      reps={re.sets.find((s) => s.type === 'normal')?.reps}
+                      onChange={(repRange) => updateEx(re.uid, (e) => ({ ...e, repRange, sets: withRange(e.sets, repRange) }))}
+                    />
+                  )}
                 </div>
                 <input
                   value={re.notes ?? ''}
@@ -163,17 +174,23 @@ export default function RoutineEditor() {
                   <button onClick={() => setSetMenuTarget({ ex: re.uid, idx: i })} className={cn('h-9 rounded-lg bg-raised text-sm font-bold', SET_TYPE_LABELS[s.type].color)}>
                     {labels[i]}
                   </button>
-                  {cols.map((col) => (
-                    <NumberInput
-                      key={col.key}
-                      aria-label={col.label}
-                      decimals={col.decimals}
-                      value={readCol(s, col)}
-                      placeholder="—"
-                      onChange={(v) => updateEx(re.uid, (e) => ({ ...e, sets: e.sets.map((x, j) => (j === i ? { ...x, [col.key]: writeCol(v, col) } : x)) }))}
-                      className="h-9 py-1 text-center"
-                    />
-                  ))}
+                  {cols.map((col) =>
+                    range && col.key === 'reps' && s.type === 'normal' ? (
+                      <span key={col.key} className="text-center text-sm text-fg-soft">
+                        {formatRange(range)}
+                      </span>
+                    ) : (
+                      <NumberInput
+                        key={col.key}
+                        aria-label={col.label}
+                        decimals={col.decimals}
+                        value={readCol(s, col)}
+                        placeholder="—"
+                        onChange={(v) => updateEx(re.uid, (e) => ({ ...e, sets: e.sets.map((x, j) => (j === i ? { ...x, [col.key]: writeCol(v, col) } : x)) }))}
+                        className="h-9 py-1 text-center"
+                      />
+                    ),
+                  )}
                 </div>
               ))}
               <Button

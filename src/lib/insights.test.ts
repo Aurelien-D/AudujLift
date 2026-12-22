@@ -58,6 +58,12 @@ describe('stagnation', () => {
     const s = detectStagnation('bench', exerciseHistory(bench, ws))
     expect(s).toMatchObject({ sessions: 3, lastWeight: 77.5, deloadWeight: 70 })
   })
+  it('allège vraiment une charge légère', () => {
+    const ws = [w('1', 1, [[10, 12]]), w('2', 4, [[10, 12]]), w('3', 8, [[10, 12]]), w('4', 11, [[10, 12]])]
+    const light = { ...bench, equipment: 'halteres' as const }
+    expect(detectStagnation('bench', exerciseHistory(bench, ws), 3, light)?.deloadWeight).toBe(9)
+    expect(detectStagnation('bench', exerciseHistory(bench, ws))?.deloadWeight).toBe(7.5)
+  })
   it('pas de stagnation quand ça progresse ou sans historique suffisant', () => {
     const ws = [w('1', 1, [[80, 8]]), w('2', 4, [[80, 8]]), w('3', 8, [[80, 8]]), w('4', 11, [[82.5, 8]])]
     expect(detectStagnation('bench', exerciseHistory(bench, ws))).toBeUndefined()

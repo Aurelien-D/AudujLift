@@ -1,7 +1,7 @@
 import { db, getSettings } from './db'
-import { progressedWeight } from './progression'
+import { nextReps, progressedWeight, supportsRepRange, withRange } from './progression'
 import { exerciseHistory } from './stats'
-import type { Exercise, Routine, RoutineExercise, SetData, Workout, WorkoutExercise, WorkoutSet } from './types'
+import type { Exercise, RepRange, Routine, RoutineExercise, SetData, Workout, WorkoutExercise } from './types'
 import { uid } from './utils'
 
 export const SET_TYPE_LABELS: Record<SetData['type'], { short: string; label: string; color: string }> = {
@@ -22,31 +22,38 @@ async function latestBodyweight() {
 
 /**
  * Séries préremplies avec les valeurs de la dernière séance pour cet exercice,
- * avec +2,5 kg si toutes les reps visées avaient été réussies.
+ * avec un palier de charge en plus si toutes les reps visées avaient été réussies.
+ * Avec une fourchette (8 à 12), les reps montent d'abord ; la charge suit quand toutes les séries ont atteint le haut,
+ * et les reps repartent du bas.
  */
-async function prefillFromHistory(exerciseId: string, template: SetData[]): Promise<{ sets: WorkoutSet[]; progression?: { from: number; to: number }; deload?: number }> {
+async function prefillFromHistory(exerciseId: string, template: SetData[], repRange?: RepRange): Promise<Pick<WorkoutExercise, 'sets' | 'progression' | 'deload' | 'repRange'>> {
   const ex = await db.exercises.get(exerciseId)
   const settings = await getSettings()
   const done = await db.workouts.where('status').equals('done').reverse().sortBy('startedAt')
   const last = ex ? exerciseHistory(ex, done.slice(0, 60))[0] : undefined
   const plan = settings.deloads?.[exerciseId]
   const deload = plan && plan.until > Date.now() ? plan.weight : undefined
-  const progression = !deload && settings.autoProgression && ex?.kind === 'weight_reps' ? progressedWeight(template, last?.sets) : undefined
+  const range = ex && supportsRepRange(ex.kind) ? repRange : undefined
+  const auto = !deload && settings.autoProgression
+  const goal = range ? withRange(template, { min: range.max, max: range.max }) : template
+  const progression = auto && ex?.kind === 'weight_reps' ? progressedWeight(goal, last?.sets, ex) : undefined
   const sets = template.map((s, i) => {
     const prev = last?.sets.filter((p) => p.type === s.type)[template.slice(0, i).filter((t) => t.type === s.type).length]
     let weight = s.weight ?? prev?.weight
     if (progression && s.type === 'normal' && weight === progression.from) weight = progression.to
     if (deload != null && s.type !== 'warmup' && weight != null && weight > deload) weight = deload
+    let reps = s.reps ?? prev?.reps
+    if (range && s.type === 'normal') reps = progression || deload != null ? range.min : nextReps(range, prev?.reps, auto ? 1 : 0)
     return {
       type: s.type,
       weight,
-      reps: s.reps ?? prev?.reps,
+      reps,
       duration: s.duration ?? prev?.duration,
       distance: s.distance ?? prev?.distance,
       done: false,
     }
   })
-  return { sets, progression, deload }
+  return { sets, progression, deload, repRange: range }
 }
 
 export async function startWorkout(routine?: Routine): Promise<string> {
@@ -54,8 +61,8 @@ export async function startWorkout(routine?: Routine): Promise<string> {
   if (existing) return existing.id
   const exercises: WorkoutExercise[] = []
   for (const re of routine?.exercises ?? []) {
-    const { sets, progression, deload } = await prefillFromHistory(re.exerciseId, re.sets.length ? re.sets : [{ type: 'normal' }])
-    exercises.push({ uid: uid(), exerciseId: re.exerciseId, restSec: re.restSec, notes: re.notes, supersetId: re.supersetId, sets, progression, deload })
+    const prefill = await prefillFromHistory(re.exerciseId, re.sets.length ? re.sets : [{ type: 'normal' }], re.repRange)
+    exercises.push({ uid: uid(), exerciseId: re.exerciseId, restSec: re.restSec, notes: re.notes, supersetId: re.supersetId, ...prefill })
   }
   const now = new Date()
   const hour = now.getHours()
@@ -103,10 +110,11 @@ export function workoutToRoutineExercises(w: Workout): RoutineExercise[] {
     restSec: e.restSec,
     notes: e.notes,
     supersetId: e.supersetId,
+    repRange: e.repRange,
     sets: (e.sets.some((s) => s.done) ? e.sets.filter((s) => s.done) : e.sets).map(({ type, weight, reps, duration, distance }) => ({
       type,
       weight: type === 'warmup' ? weight : undefined,
-      reps,
+      reps: e.repRange && type === 'normal' ? e.repRange.min : reps,
       duration,
       distance,
     })),

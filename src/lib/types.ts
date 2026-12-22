@@ -47,6 +47,8 @@ export interface Exercise {
   photo?: string
   /** Exercice dont on reprend les consignes (variante créée à partir d'un exercice de la bibliothèque) */
   guideId?: string
+  /** Palier de charge choisi (kg). Absent : automatique, selon le matériel et la charge */
+  loadStep?: number
 }
 
 export type SetType = 'warmup' | 'normal' | 'drop' | 'failure'
@@ -65,6 +67,12 @@ export interface WorkoutSet extends SetData {
   completedAt?: number
 }
 
+/** Fourchette de reps (« 8 à 12 ») : les reps montent d'abord, puis la charge */
+export interface RepRange {
+  min: number
+  max: number
+}
+
 export interface RoutineExercise {
   uid: string
   exerciseId: string
@@ -72,6 +80,8 @@ export interface RoutineExercise {
   restSec: number
   notes?: string
   supersetId?: string
+  /** Objectif des séries normales ; `reps` y vaut alors le bas de la fourchette */
+  repRange?: RepRange
 }
 
 export interface Routine {
@@ -109,6 +119,7 @@ export interface WorkoutExercise {
   supersetId?: string
   /** Charge augmentée automatiquement (toutes les reps réussies la dernière fois) */
   progression?: { from: number; to: number }
+  repRange?: RepRange
   /** Semaine allégée en cours : charge plafonnée (kg) */
   deload?: number
 }
@@ -314,7 +325,7 @@ export interface Settings {
   keepAwake: boolean
   /** Proposer de noter l'effort (RPE) après chaque série */
   askRpe: boolean
-  /** Surcharge progressive automatique (+2,5 kg) */
+  /** Surcharge progressive automatique */
   autoProgression: boolean
   /** Objectifs distincts les jours de repos (les objectifs principaux valent pour les jours d'entraînement) */
   splitGoals: boolean

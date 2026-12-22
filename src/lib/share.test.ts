@@ -51,6 +51,12 @@ describe('partage de routine', () => {
     expect(p.routine.exercises[1].notes).toBe('Siège cran 3')
   })
 
+  it('transmet la fourchette de reps, sauf si elle est incohérente', () => {
+    const withRange = (max: number) => ({ ...routine, exercises: routine.exercises.map((e) => ({ ...e, repRange: { min: 8, max } })) })
+    const received = (max: number) => sharedRoutineExercises(buildSharePayload(withRange(max), map, 'Aurel'), new Map(), () => 'u')[0].repRange
+    expect(received(12)).toEqual({ min: 8, max: 12 })
+    expect(received(2)).toBeUndefined()
+  })
   it('encode et décode un lien compact', async () => {
     const p = buildSharePayload(routine, map, 'Aurélien')
     const code = await encodeShare(p)

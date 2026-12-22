@@ -35,7 +35,7 @@ export default function WorkoutDetail() {
   const exMap = useExerciseMap()
   const settings = useSettings()
   const all = useDoneWorkouts()
-  const workout = useLiveQuery(() => (id ? db.workouts.get(id) : undefined), [id])
+  const workout = useLiveQuery(() => (id ? db.workouts.get(id).then((w) => w ?? null) : null), [id])
   const routine = useLiveQuery(() => (workout?.routineId ? db.routines.get(workout.routineId) : undefined), [workout?.routineId])
   const [edit, setEdit] = useState<Workout | null>(null)
   const [routineSaved, setRoutineSaved] = useState(false)
@@ -99,7 +99,8 @@ export default function WorkoutDetail() {
   }
   const saveAsRoutine = async () => {
     const now = Date.now()
-    if (routine) {
+    // La mise à jour n'est proposée qu'en fin de séance ; depuis l'historique, « Créer une routine » n'écrase rien
+    if (routine && summary) {
       await db.routines.update(routine.id, { exercises: workoutToRoutineExercises(workout), updatedAt: now })
     } else {
       await db.routines.add({ id: uid(), name: workout.name, exercises: workoutToRoutineExercises(workout), createdAt: now, updatedAt: now })

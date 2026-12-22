@@ -3,10 +3,10 @@ import { useEffect, useState } from 'react'
 import { CATEGORY_LABELS, exerciseImages, LEVEL_LABELS } from '../lib/exercises-data'
 import { keepPhotos, usePhoto } from '../lib/exercise-photos'
 import type { Exercise } from '../lib/types'
+import { loadOnce } from '../lib/utils'
 import { Card, SectionTitle } from './ui'
 
-let guides: Promise<Record<string, string[]>> | undefined
-const loadGuides = () => (guides ??= import('../data/exercise-guides.json').then((m) => m.default as Record<string, string[]>))
+const loadGuides = loadOnce(() => import('../data/exercise-guides.json').then((m) => m.default as Record<string, string[]>))
 
 function GuidePhoto({ url, alt, visible, onError }: { url: string; alt: string; visible: boolean; onError: () => void }) {
   const src = usePhoto(url)

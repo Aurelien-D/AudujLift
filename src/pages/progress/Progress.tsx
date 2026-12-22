@@ -58,7 +58,8 @@ function BodyTab() {
     setWeight(undefined)
   }
 
-  const list = entries ?? []
+  // Une date effacée pouvait être enregistrée vide, et l'écran ne s'ouvrait plus
+  const list = (entries ?? []).filter((e) => e.date)
   const from = range === 'all' ? '' : addDays(toISODate(), -Number(range))
   const data = list.filter((e) => e.date >= from).map((e) => ({ date: fromISODate(e.date).getTime(), value: e.weight }))
   const last = list.at(-1)
@@ -88,7 +89,7 @@ function BodyTab() {
                 aria-label="Date de la pesée"
                 value={date}
                 max={toISODate()}
-                onChange={(e) => setDate(e.target.value)}
+                onChange={(e) => e.target.value && setDate(e.target.value)}
                 className="h-[46px] rounded-xl bg-raised px-2 text-sm text-fg"
               />
               <Button variant="primary" className="h-[46px]" disabled={!weight} onClick={add}>

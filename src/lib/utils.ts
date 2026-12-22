@@ -1,5 +1,11 @@
 export const uid = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36))
 
+/**
+ * Adresse publique de l'appli, pour ce qui part vers l'extérieur (liens de partage, retour de Strava).
+ * L'appli Android tourne sur https://localhost : cette adresse n'ouvre rien chez les autres.
+ */
+export const appUrl = () => (__NATIVE__ ? 'https://aurelien-d.github.io/AudujLift/' : `${location.origin}${location.pathname}`)
+
 /** Date locale au format YYYY-MM-DD */
 export function toISODate(d: Date = new Date()): string {
   const y = d.getFullYear()
@@ -69,8 +75,10 @@ export function round(n: number, decimals = 1): number {
   return Math.round(n * f) / f
 }
 
+const numberFmt = new Intl.NumberFormat('fr-FR')
+
 export function formatNumber(n: number, decimals = 1): string {
-  return round(n, decimals).toLocaleString('fr-FR')
+  return numberFmt.format(round(n, decimals))
 }
 
 /** Parse un nombre saisi en français ("72,5") */
@@ -85,6 +93,31 @@ export function normalize(s: string): string {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/œ/g, 'oe')
+    .replace(/æ/g, 'ae')
+}
+
+/** Garde le résultat d'un chargement ; un échec (réseau coupé) n'est pas retenu : le prochain appel réessaie. */
+export function loadOnce<T>(load: () => Promise<T>): () => Promise<T> {
+  let cached: Promise<T> | undefined
+  return () =>
+    (cached ??= load().catch((e: unknown) => {
+      cached = undefined
+      throw e
+    }))
+}
+
+/** Signal qui s'annule après `ms`, ou avec `signal` (AbortSignal.any n'existe pas sur les anciens téléphones). */
+export function timeoutSignal(ms: number, signal?: AbortSignal): AbortSignal {
+  const c = new AbortController()
+  const timer = setTimeout(() => c.abort(new DOMException('Délai dépassé', 'TimeoutError')), ms)
+  const cancel = () => {
+    clearTimeout(timer)
+    c.abort(signal?.reason)
+  }
+  if (signal?.aborted) cancel()
+  else signal?.addEventListener('abort', cancel, { once: true })
+  return c.signal
 }
 
 export function clamp(n: number, min: number, max: number) {

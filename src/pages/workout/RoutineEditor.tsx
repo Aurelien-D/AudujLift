@@ -10,7 +10,7 @@ import { useExerciseMap, useSettings } from '../../lib/hooks'
 import { formatRange, supportsRepRange, withRange } from '../../lib/progression'
 import type { Routine, RoutineExercise } from '../../lib/types'
 import { cn, uid } from '../../lib/utils'
-import { newRoutineExercise, SET_TYPE_LABELS } from '../../lib/workout'
+import { newRoutineExercise, normalizeSupersets, SET_TYPE_LABELS } from '../../lib/workout'
 import { confirmDelete } from '../../lib/dialog'
 
 export default function RoutineEditor() {
@@ -54,7 +54,7 @@ export default function RoutineEditor() {
     const j = i + dir
     if (j < 0 || j >= list.length) return
     ;[list[i], list[j]] = [list[j], list[i]]
-    update({ exercises: list })
+    update({ exercises: normalizeSupersets(list) })
   }
 
   const toggleSuperset = (uidEx: string) => {
@@ -222,7 +222,14 @@ export default function RoutineEditor() {
         onClose={() => setPicker(null)}
         onPick={(list) => {
           if (picker?.replace) {
-            updateEx(picker.replace, (e) => ({ ...e, exerciseId: list[0].id }))
+            const next = list[0]
+            const same = exMap.get(routine.exercises.find((e) => e.uid === picker.replace)?.exerciseId ?? '')?.kind === next.kind
+            // Les charges de l'ancien exercice ne valent pas pour le nouveau
+            updateEx(picker.replace, (e) =>
+              same
+                ? { ...e, exerciseId: next.id, sets: e.sets.map((s) => ({ ...s, weight: undefined })) }
+                : { ...newRoutineExercise(next, e.restSec), uid: e.uid, supersetId: e.supersetId },
+            )
           } else {
             update({ exercises: [...routine.exercises, ...list.map((e) => newRoutineExercise(e, settings.defaultRestSec))] })
           }

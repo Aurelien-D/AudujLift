@@ -1,4 +1,4 @@
-import { AudujLiftDB, db, saveSettings } from './db'
+import { AudujLiftDB, db, forgetLibrarySync, saveSettings, syncDefaultExercises } from './db'
 import { alertDialog } from './dialog'
 import { shareNativeFile } from './native-file'
 import { activeProfileId, dbNameFor, listProfiles, putProfile, type Profile } from './profiles'
@@ -56,10 +56,12 @@ export async function exportBackup(): Promise<Blob> {
   return new Blob(parts, { type: 'application/json' })
 }
 
-/** Au moins un profil contient-il quelque chose à protéger (séance, repas ou pesée) ? */
+/** Ce que l'utilisateur crée lui-même (la bibliothèque d'exercices et les réglages n'en font pas partie). */
+const USER_TABLES = ['workouts', 'entries', 'bodyweights', 'routines', 'foods', 'measurements', 'photos', 'meals', 'bodyAnalyses'] as const
+
+/** Au moins un profil contient-il quelque chose à protéger ? */
 export async function hasUserData(): Promise<boolean> {
-  for (const { id } of listProfiles())
-    if (await withProfileDb(id, async (d) => (await d.workouts.count()) + (await d.entries.count()) + (await d.bodyweights.count()) > 0)) return true
+  for (const { id } of listProfiles()) if (await withProfileDb(id, async (d) => (await Promise.all(USER_TABLES.map((t) => d.table(t).count()))).some((n) => n > 0))) return true
   return false
 }
 
@@ -67,6 +69,16 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 
 function isProfile(v: unknown): v is Profile {
   return isObject(v) && typeof v.id === 'string' && /^[\w-]{1,64}$/.test(v.id) && typeof v.name === 'string' && typeof v.color === 'string'
+}
+
+/** Chaque table présente est une liste de lignes avec leur clé : une ligne invalide arrêterait la restauration en cours de route. */
+function isProfileData(v: unknown): v is ProfileData {
+  if (!isObject(v)) return false
+  return TABLES.every((t) => {
+    const rows = v[t]
+    const key = t === 'settings' ? 'key' : t === 'days' ? 'date' : 'id'
+    return rows === undefined || (Array.isArray(rows) && rows.every((r) => isObject(r) && typeof r[key] === 'string'))
+  })
 }
 
 /** Lit et contrôle un fichier de sauvegarde, sans rien modifier. */
@@ -79,10 +91,10 @@ export async function readBackup(file: Blob): Promise<Backup> {
   }
   if (!isObject(payload) || payload.app !== 'AudujLift') throw new Error("Ce fichier n'est pas une sauvegarde AudujLift")
   const exportedAt = typeof payload.exportedAt === 'string' ? payload.exportedAt : undefined
-  if (payload.version === 1 && isObject(payload.data)) return { exportedAt, profiles: [{ data: payload.data }] }
+  if (payload.version === 1 && isProfileData(payload.data)) return { exportedAt, profiles: [{ data: payload.data }] }
   if (typeof payload.version === 'number' && payload.version > 2) throw new Error("Cette sauvegarde vient d'une version plus récente de l'appli : mets-la à jour.")
   const list = payload.profiles
-  if (!Array.isArray(list) || !list.length || !list.every((p) => isObject(p) && isProfile(p.profile) && isObject(p.data)))
+  if (!Array.isArray(list) || !list.length || !list.every((p) => isObject(p) && isProfile(p.profile) && isProfileData(p.data)))
     throw new Error('Cette sauvegarde est abîmée ou incomplète')
   return { exportedAt, profiles: list as Backup['profiles'] }
 }
@@ -102,7 +114,8 @@ export function describeRestore(b: Backup, current: Profile[] = listProfiles()):
 /** Restaure chaque profil de la sauvegarde. Les autres profils de l'appareil ne sont pas touchés. */
 export async function restoreBackup(b: Backup) {
   for (const { profile, data } of b.profiles) {
-    await withProfileDb(profile?.id ?? activeProfileId(), (d) =>
+    const id = profile?.id ?? activeProfileId()
+    await withProfileDb(id, (d) =>
       d.transaction(
         'rw',
         TABLES.map((t) => d.table(t)),
@@ -116,8 +129,10 @@ export async function restoreBackup(b: Backup) {
         },
       ),
     )
+    forgetLibrarySync(dbNameFor(id))
     if (profile) putProfile(profile)
   }
+  await syncDefaultExercises()
 }
 
 /** Télécharge le fichier sur le site ; dans l'appli Android, ouvre la feuille de partage (Drive, Fichiers…).

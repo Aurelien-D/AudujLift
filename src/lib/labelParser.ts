@@ -48,8 +48,15 @@ export function parseNutritionLabel(raw: string): ParsedLabel {
   const out: ParsedLabel = {}
 
   // Énergie : on cherche explicitement la valeur en kcal
+  // « kJ/kcal 1569 / 375 » ou « kJ 1569, kcal 375 » : deux nombres dans le rapport kJ/kcal (4,184), le second est le bon
+  const pair =
+    text.match(new RegExp(`kj\\s*[/(]?\\s*kcal\\D{0,6}${NUM}\\s*(?:kj)?\\s*[/(]?\\s*${NUM}`)) ?? text.match(new RegExp(`kj\\s*:?\\s*${NUM}\\s*[/(]?\\s*kcal\\s*:?\\s*${NUM}`))
+  const ratio = pair ? toNum(pair[1])! / toNum(pair[2])! : 0
   const kcalMatch = text.match(new RegExp(`${NUM}\\s*kcal`)) ?? text.match(new RegExp(`kcal\\s*[:/]?\\s*${NUM}`))
-  if (kcalMatch) out.kcal = toNum(kcalMatch[1])
+  if (ratio > 3.8 && ratio < 4.6) out.kcal = toNum(pair![2])
+  else if (kcalMatch) out.kcal = toNum(kcalMatch[1])
+  // Même l'huile ne dépasse pas 900 kcal pour 100 g : au-delà, c'est la valeur en kJ
+  if (out.kcal != null && out.kcal > 900) out.kcal = Math.round(out.kcal / 4.184)
   if (out.kcal == null) {
     const kj = text.match(new RegExp(`${NUM}\\s*kj`))
     if (kj) out.kcal = Math.round(toNum(kj[1])! / 4.184)

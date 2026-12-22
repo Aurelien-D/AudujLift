@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { AiExportSheet } from '../../components/AiExportSheet'
 import { Button, Card, EmptyState, IconButton, Page, SectionTitle } from '../../components/ui'
 import { useDoneWorkouts, useExerciseMap } from '../../lib/hooks'
-import { detectPRs, workoutTotals } from '../../lib/stats'
+import { allPRs, workoutTotals } from '../../lib/stats'
 import type { Workout } from '../../lib/types'
 import { capitalize, cn, formatDuration, formatNumber, formatTime, toISODate } from '../../lib/utils'
 
@@ -73,10 +73,14 @@ export function MonthCalendar({ workouts, onDay }: { workouts: Workout[]; onDay?
   )
 }
 
+/** Séances affichées d'emblée, puis à chaque « Afficher plus » (mois complets) */
+const PAGE = 40
+
 const weekdayFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' })
 
 export default function History() {
   const [aiExport, setAiExport] = useState(false)
+  const [limit, setLimit] = useState(PAGE)
   const navigate = useNavigate()
   const workouts = useDoneWorkouts()
   const exMap = useExerciseMap()
@@ -90,16 +94,17 @@ export default function History() {
     return [...m.entries()]
   }, [workouts])
 
-  /** Nombre de records battus par séance */
-  const prCount = useMemo(() => {
-    const m = new Map<string, number>()
-    if (!workouts || !exMap.size) return m
-    for (const w of workouts) {
-      const n = detectPRs(w, workouts, exMap, w.bodyweight).length
-      if (n) m.set(w.id, n)
-    }
-    return m
-  }, [workouts, exMap])
+  const visible = useMemo(() => {
+    let shown = 0
+    return groups.filter(([, list]) => {
+      const show = shown < limit
+      shown += list.length
+      return show
+    })
+  }, [groups, limit])
+  const hidden = groups.slice(visible.length).reduce((n, [, list]) => n + list.length, 0)
+
+  const prs = useMemo(() => allPRs(workouts ?? [], exMap), [workouts, exMap])
 
   return (
     <Page title="Historique" back="/workouts">
@@ -115,7 +120,7 @@ export default function History() {
           <EmptyState title="Aucune séance enregistrée">Tes séances terminées apparaîtront ici, avec leurs records.</EmptyState>
         </div>
       )}
-      {groups.map(([month, list]) => (
+      {visible.map(([month, list]) => (
         <div key={month}>
           <SectionTitle>
             {month}{' '}
@@ -126,11 +131,11 @@ export default function History() {
           <ol className="relative ml-[22px] border-l border-line/80">
             {list.map((w) => {
               const t = workoutTotals(w, exMap)
-              const prs = prCount.get(w.id) ?? 0
+              const records = prs.get(w.id)?.length ?? 0
               const d = new Date(w.startedAt)
               return (
                 <li key={w.id} className="relative pb-3 pl-5 last:pb-0">
-                  <span className={cn('absolute top-4 -left-[5px] size-2.5 rounded-full ring-4 ring-canvas', prs ? 'bg-record-soft' : 'bg-accent')} />
+                  <span className={cn('absolute top-4 -left-[5px] size-2.5 rounded-full ring-4 ring-canvas', records ? 'bg-record-soft' : 'bg-accent')} />
                   <button onClick={() => navigate(`/workouts/history/${w.id}`)} className="press w-full rounded-2xl bg-surface p-3.5 text-left active:bg-raised/60">
                     <div className="flex items-start gap-3">
                       <div className="w-10 shrink-0 text-center">
@@ -140,9 +145,9 @@ export default function History() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <h3 className="truncate font-semibold">{w.name}</h3>
-                          {prs > 0 && (
+                          {records > 0 && (
                             <span className="flex shrink-0 items-center gap-1 rounded-full border border-record/50 px-2 py-0.5 text-[11px] font-medium text-record-soft">
-                              <Trophy size={11} /> {prs}
+                              <Trophy size={11} /> {records}
                             </span>
                           )}
                         </div>
@@ -164,6 +169,11 @@ export default function History() {
           </ol>
         </div>
       ))}
+      {hidden > 0 && (
+        <Button variant="ghost" className="mt-3 w-full" onClick={() => setLimit((l) => l + PAGE)}>
+          Afficher plus ({hidden} séances)
+        </Button>
+      )}
     </Page>
   )
 }

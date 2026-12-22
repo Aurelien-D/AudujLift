@@ -52,14 +52,16 @@ function Adjust({ big }: { big?: boolean }) {
 }
 
 /** Minuteur de repos : bandeau compact partout, vue plein écran centrée sur demande. */
-export function RestTimerBar({ raised, aboveWorkoutBar }: { raised: boolean; aboveWorkoutBar: boolean }) {
+export function RestTimerBar(props: { raised: boolean; aboveWorkoutBar: boolean }) {
   const { endAt, total, next } = useRestTimer()
+  // Monté seulement pendant un repos : l'horloge ne tourne pas pour rien, et chaque repos démarre en bandeau compact
+  return endAt ? <Rest {...props} endAt={endAt} total={total} next={next} /> : null
+}
+
+function Rest({ raised, aboveWorkoutBar, endAt, total, next }: { raised: boolean; aboveWorkoutBar: boolean; endAt: number; total: number; next?: string }) {
   const now = useNow(250)
   const active = useActiveWorkout()
   const [expanded, setExpanded] = useState(false)
-  // Chaque repos démarre en bandeau : la vue plein écran ne doit pas masquer la séance au repos suivant
-  if (!endAt && expanded) setExpanded(false)
-  if (!endAt) return null
   const remaining = Math.max(0, (endAt - now) / 1000)
   const pct = total ? Math.min(1, remaining / total) : 0
 

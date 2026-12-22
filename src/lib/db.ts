@@ -79,13 +79,17 @@ export const db = new AudujLiftDB(dbNameFor(activeProfileId()))
 
 /** Version de la bibliothèque d'exercices : l'incrémenter pour pousser de nouveaux exercices. */
 const LIBRARY_VERSION = '2'
+const libraryKey = (dbName: string) => `audujlift.exerciseLibrary.${dbName}`
+
+/** À appeler quand la table des exercices est remplacée : la bibliothèque sera complétée au prochain `syncDefaultExercises`. */
+export const forgetLibrarySync = (dbName: string) => localStorage.removeItem(libraryKey(dbName))
 
 /**
  * Ajoute les exercices de la bibliothèque absents de la base du profil, et complète les exercices
  * de base déjà présents (photos, catégorie) sans écraser ce que l'utilisateur a modifié.
  */
 export async function syncDefaultExercises() {
-  const key = `audujlift.exerciseLibrary.${db.name}`
+  const key = libraryKey(db.name)
   if (localStorage.getItem(key) === LIBRARY_VERSION) return
   const { default: rows } = await import('../data/exercise-library.json')
   const library = [...DEFAULT_EXERCISES, ...(rows as LibraryRow[]).map(libraryRowToExercise)]
@@ -100,6 +104,14 @@ export async function syncDefaultExercises() {
   localStorage.setItem(key, LIBRARY_VERSION)
 }
 
+/** Modifie le journal d'un jour à partir de sa valeur en base : deux appuis rapides comptent bien tous les deux. */
+export async function updateDay(date: string, change: (day: DayLog) => Partial<DayLog>) {
+  await db.transaction('rw', db.days, async () => {
+    const day = (await db.days.get(date)) ?? { date, waterMl: 0 }
+    await db.days.put({ ...day, ...change(day) })
+  })
+}
+
 export async function getSettings(d: AudujLiftDB = db): Promise<Settings> {
   const row = await d.settings.get('settings')
   return {
@@ -111,6 +123,9 @@ export async function getSettings(d: AudujLiftDB = db): Promise<Settings> {
 }
 
 export async function saveSettings(patch: Partial<Settings>, d: AudujLiftDB = db) {
-  const current = await getSettings(d)
-  await d.settings.put({ key: 'settings', value: { ...current, ...patch } })
+  // Dans une transaction : deux réglages enregistrés en même temps ne s'effacent pas l'un l'autre
+  await d.transaction('rw', d.settings, async () => {
+    const current = await getSettings(d)
+    await d.settings.put({ key: 'settings', value: { ...current, ...patch } })
+  })
 }

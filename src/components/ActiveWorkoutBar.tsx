@@ -1,15 +1,19 @@
 import { ChevronUp } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useActiveWorkout, useNow } from '../lib/hooks'
+import type { Workout } from '../lib/types'
 import { formatClock } from '../lib/utils'
 import { SolarSigil } from './SolarSigil'
 
 /** Bandeau « séance en cours » visible partout tant qu'une séance est ouverte : verre flottant au-dessus de la barre d'onglets. */
 export function ActiveWorkoutBar() {
   const workout = useActiveWorkout()
+  return workout ? <Bar workout={workout} /> : null
+}
+
+function Bar({ workout }: { workout: Workout }) {
   const now = useNow()
   const navigate = useNavigate()
-  if (!workout) return null
   const done = workout.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0)
   const total = workout.exercises.reduce((n, e) => n + e.sets.length, 0)
   return (

@@ -32,4 +32,15 @@ Sel 0,107 g 0,016 g`
   it('renvoie un objet vide sur du texte sans valeurs', () => {
     expect(parseNutritionLabel('Ingrédients : sucre, huile de palme')).toEqual({})
   })
+  it('ne prend pas les kJ pour des kcal, quel que soit l’ordre', () => {
+    for (const line of [
+      'Énergie (kJ/kcal) 1569 / 375',
+      'Énergie kJ/kcal : 1569/375',
+      'Énergie kJ 1569 kcal 375',
+      'Énergie 1569 kJ 375 kcal',
+      'Energie 1569 kJ / 375 kcal 471 kJ / 113 kcal',
+      'Énergie 375 kcal / 1569 kJ',
+    ])
+      expect(parseNutritionLabel(line).kcal, line).toBe(375)
+  })
 })

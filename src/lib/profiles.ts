@@ -51,13 +51,19 @@ function saveProfiles(list: Profile[]) {
   localStorage.setItem(LIST_KEY, JSON.stringify(list))
 }
 
-export function activeProfileId(): string {
+// Lu une seule fois : la page garde la même base ouverte jusqu'à son rechargement. Relu à chaque appel, il désignerait
+// un autre profil dès qu'un second onglet en change, et un import écraserait alors les données de la mauvaise personne.
+const openedId = (() => {
   const id = read<string>(ACTIVE_KEY, DEFAULT_PROFILE_ID)
   return listProfiles().some((p) => p.id === id) ? id : listProfiles()[0].id
+})()
+
+export function activeProfileId(): string {
+  return openedId
 }
 
 export function activeProfile(): Profile {
-  return listProfiles().find((p) => p.id === activeProfileId())!
+  return listProfiles().find((p) => p.id === openedId) ?? listProfiles()[0]
 }
 
 export function dbNameFor(profileId: string): string {
@@ -95,6 +101,9 @@ export function renameProfile(id: string, name: string) {
 export async function deleteProfile(id: string) {
   const list = listProfiles()
   if (id === activeProfileId() || list.length <= 1) throw new Error('Impossible de supprimer ce profil')
-  await Dexie.delete(dbNameFor(id))
+  const name = dbNameFor(id)
+  await Dexie.delete(name)
+  // Accès Strava et repère de la bibliothèque : hors de la base, mais propres au profil
+  for (const key of ['strava', 'exerciseLibrary']) localStorage.removeItem(`audujlift.${key}.${name}`)
   saveProfiles(list.filter((p) => p.id !== id))
 }

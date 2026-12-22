@@ -20,12 +20,12 @@ import {
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ActionList, Card, IconButton, MacroBar, Page, Ring, Sheet } from '../../components/ui'
-import { db } from '../../lib/db'
+import { db, updateDay } from '../../lib/db'
 import { saveMealFromEntries } from '../../lib/foods'
-import { useDayType, useSettings } from '../../lib/hooks'
+import { useDayType, useSettings, useToday } from '../../lib/hooks'
 import { goalsForDay, MEAL_LABELS, MEAL_TO, MEALS, sumNutrients } from '../../lib/nutrition'
 import type { FoodEntry, Meal } from '../../lib/types'
-import { addDays, cn, formatDayLabel, formatNumber, toISODate, uid } from '../../lib/utils'
+import { addDays, cn, formatDayLabel, formatNumber, uid } from '../../lib/utils'
 import { DayQualityCard } from './DayQualityCard'
 import { EntryEditor } from './EntryEditor'
 import { SmartCalories } from './SmartCalories'
@@ -36,12 +36,11 @@ const MEAL_ICON: Record<Meal, typeof Coffee> = { breakfast: Coffee, lunch: Utens
 export function NutritionSummary({ date, compact }: { date: string; compact?: boolean }) {
   const settings = useSettings()
   const entries = useLiveQuery(() => db.entries.where('date').equals(date).toArray(), [date])
-  const day = useLiveQuery(() => db.days.get(date), [date])
   const { training, manual } = useDayType(date)
   const total = sumNutrients((entries ?? []).map((e) => e.nutrients))
   const g = goalsForDay(settings, training)
   const remaining = g.kcal - total.kcal
-  const toggleDayType = () => db.days.put({ date, waterMl: day?.waterMl ?? 0, ...day, dayType: training ? 'rest' : 'training' })
+  const toggleDayType = () => updateDay(date, () => ({ dayType: training ? 'rest' : 'training' }))
   return (
     <Card>
       {settings.splitGoals && (
@@ -88,8 +87,9 @@ export function NutritionSummary({ date, compact }: { date: string; compact?: bo
 export default function Nutrition() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const date = params.get('date') ?? toISODate()
-  const setDate = (d: string) => setParams(d === toISODate() ? {} : { date: d }, { replace: true })
+  const today = useToday()
+  const date = params.get('date') ?? today
+  const setDate = (d: string) => setParams(d === today ? {} : { date: d }, { replace: true })
   const settings = useSettings()
   const { training } = useDayType(date)
   const entries = useLiveQuery(() => db.entries.where('date').equals(date).sortBy('createdAt'), [date])
@@ -98,7 +98,7 @@ export default function Nutrition() {
   const [editing, setEditing] = useState<FoodEntry | null>(null)
 
   const water = day?.waterMl ?? 0
-  const addWater = (ml: number) => db.days.put({ ...day, date, waterMl: Math.max(0, water + ml) })
+  const addWater = (ml: number) => updateDay(date, (d) => ({ waterMl: Math.max(0, d.waterMl + ml) }))
 
   const copyFromYesterday = async (meal: Meal) => {
     const prev = await db.entries
@@ -125,9 +125,9 @@ export default function Nutrition() {
     setMealMenu(null)
   }
 
-  const openEntry = (e: FoodEntry) => {
-    if (e.foodId) navigate(`/nutrition/food/${e.foodId}?date=${date}&meal=${e.meal}&entry=${e.id}`)
-    else setEditing(e) // estimation de l'IA ou ajout rapide : pas de fiche, on modifie l'entrée elle-même
+  const openEntry = async (e: FoodEntry) => {
+    if (e.foodId && (await db.foods.get(e.foodId))) navigate(`/nutrition/food/${e.foodId}?date=${date}&meal=${e.meal}&entry=${e.id}`)
+    else setEditing(e) // estimation de l'IA, ajout rapide ou aliment supprimé : pas de fiche, on modifie l'entrée elle-même
   }
 
   return (
@@ -159,16 +159,16 @@ export default function Nutrition() {
         </IconButton>
       </div>
 
-      {date !== toISODate() && (
+      {date !== today && (
         <div className="-mt-1 mb-2 text-center">
-          <button onClick={() => setDate(toISODate())} className="press min-h-9 rounded-full px-3 text-sm font-medium text-accent active:bg-accent/10">
+          <button onClick={() => setDate(today)} className="press min-h-9 rounded-full px-3 text-sm font-medium text-accent active:bg-accent/10">
             Revenir à aujourd'hui
           </button>
         </div>
       )}
 
       <NutritionSummary date={date} />
-      {date === toISODate() && <SmartCalories />}
+      {date === today && <SmartCalories />}
       <div className="mt-4 grid grid-cols-1 gap-3 fold:grid-cols-2 fold:items-start">
         {MEALS.map((meal) => {
           const list = (entries ?? []).filter((e) => e.meal === meal)

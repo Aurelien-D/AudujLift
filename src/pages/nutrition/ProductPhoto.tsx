@@ -101,7 +101,8 @@ export default function ProductPhoto() {
       if (c.signal.aborted) return
       if (code) {
         setStep(`Code-barres ${code} : recherche du produit…`)
-        const res = await lookupBarcode(code)
+        const res = await lookupBarcode(code, c.signal)
+        if (c.signal.aborted) return
         if (res.status === 'found') return void (await openFood(res.food))
       }
       // 2. Sinon, l'IA lit l'emballage

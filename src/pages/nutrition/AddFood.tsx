@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AlertTriangle, ChefHat, Loader2, Package, PenLine, ScanBarcode, Search, ShoppingCart, Sparkles, Star, Trash2, Utensils, Zap } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { BarcodeScanner } from '../../components/BarcodeScanner'
 import { Button, Chip, EmptyState, Field, IconButton, inputClass, List, MacroLine, NumberInput, Page, SectionTitle, Sheet, Tabs } from '../../components/ui'
@@ -15,6 +15,7 @@ import type { Food, Meal, SavedMeal } from '../../lib/types'
 import { cn, normalize, toISODate, uid } from '../../lib/utils'
 import { nutritionIssues } from '../../lib/nutrition-quality'
 import { alertDialog, confirmDelete, confirmDialog, toast } from '../../lib/dialog'
+import { useSubmit } from '../../lib/hooks'
 
 export function defaultMeal(): Meal {
   const h = new Date().getHours()
@@ -81,6 +82,7 @@ export default function AddFood() {
   const [generic, setGeneric] = useState<Food[]>([])
   const [popular, setPopular] = useState<Food[]>([])
   const [retry, setRetry] = useState(0)
+  const [, submit] = useSubmit()
 
   const foods = useLiveQuery(() => db.foods.toArray(), [])
   const meals = useLiveQuery(async () => (await db.meals.toArray()).sort((a, b) => (b.lastUsedAt ?? b.createdAt) - (a.lastUsedAt ?? a.createdAt)), [])
@@ -121,10 +123,23 @@ export default function AddFood() {
       setPopular([])
       return
     }
-    searchCiqual(q).then((r) => !cancelled && setGeneric(r))
-    searchPopularProducts(q).then((r) => !cancelled && setPopular(r))
+    // Base pas encore téléchargée et réseau coupé : la section reste vide, la prochaine frappe réessaie
+    searchCiqual(q).then(
+      (r) => !cancelled && setGeneric(r),
+      () => {},
+    )
+    // 40 000 produits parcourus : on attend une courte pause dans la frappe
+    const t = setTimeout(
+      () =>
+        searchPopularProducts(q).then(
+          (r) => !cancelled && setPopular(r),
+          () => {},
+        ),
+      120,
+    )
     return () => {
       cancelled = true
+      clearTimeout(t)
     }
   }, [query])
 
@@ -133,7 +148,7 @@ export default function AddFood() {
     const q = query.trim()
     if (q.length < 3) return setRemote({ loading: false, results: [] })
     const ctrl = new AbortController()
-    setRemote((r) => ({ ...r, loading: true, error: undefined }))
+    setRemote({ loading: true, results: [] })
     const t = setTimeout(() => {
       searchProducts(q, ctrl.signal)
         .then((results) => setRemote({ loading: false, results }))
@@ -150,17 +165,24 @@ export default function AddFood() {
     navigate(`/nutrition/food/${saved.id}?${ctx}`)
   }
 
+  // Écran quitté pendant la recherche du produit : la réponse ne doit plus y ramener
+  const lookup = useRef<AbortController | null>(null)
+  useEffect(() => () => lookup.current?.abort(), [])
+
   const onDetected = useCallback(
     async (code: string) => {
+      lookup.current?.abort()
+      const { signal } = (lookup.current = new AbortController())
       setScan(false)
       setScanStatus(`Recherche du produit ${code}…`)
-      const res = await lookupBarcode(code)
+      const res = await lookupBarcode(code, signal)
+      if (signal.aborted) return
       setScanStatus(null)
       if (res.status === 'found') navigate(`/nutrition/food/${res.food.id}?${ctx}`)
       else if (res.status === 'not_found') {
         const create = await confirmDialog({
           title: 'Produit introuvable',
-          message: `Le code ${code} n'est pas dans Open Food Facts. Veux-tu le créer avec une photo du paquet et ses valeurs nutritionnelles ?`,
+          message: `Le code ${code} n'est pas dans Open Food Facts, ou sa fiche est incomplète. Veux-tu le créer avec une photo du paquet et ses valeurs nutritionnelles ?`,
           confirm: 'Créer',
         })
         if (create) navigate(`/nutrition/food/new?barcode=${code}&${ctx}`)
@@ -296,10 +318,12 @@ export default function AddFood() {
                 <SavedMealRow
                   key={m.id}
                   meal={m}
-                  onAdd={async () => {
-                    await logSavedMeal(m, date, meal)
-                    navigate(`/nutrition?date=${date}`)
-                  }}
+                  onAdd={() =>
+                    submit(async () => {
+                      await logSavedMeal(m, date, meal)
+                      navigate(`/nutrition?date=${date}`)
+                    })
+                  }
                 />
               ))}
               {meals && meals.length === 0 && (
@@ -397,19 +421,21 @@ function QuickAdd({ date, meal, onClose, onDone }: { date: string; meal: Meal; o
   const [fat, setFat] = useState<number>()
   const computed = kcalFromMacros({ protein: protein ?? 0, carbs: carbs ?? 0, fat: fat ?? 0 })
   const finalKcal = kcal ?? Math.round(computed)
-  const save = async () => {
-    await db.entries.add({
-      id: uid(),
-      date,
-      meal,
-      name: name.trim() || 'Ajout rapide',
-      quantity: 0,
-      unit: 'g',
-      nutrients: { kcal: finalKcal, protein: protein ?? 0, carbs: carbs ?? 0, fat: fat ?? 0 },
-      createdAt: Date.now(),
+  const [saving, submit] = useSubmit()
+  const save = () =>
+    submit(async () => {
+      await db.entries.add({
+        id: uid(),
+        date,
+        meal,
+        name: name.trim() || 'Ajout rapide',
+        quantity: 0,
+        unit: 'g',
+        nutrients: { kcal: finalKcal, protein: protein ?? 0, carbs: carbs ?? 0, fat: fat ?? 0 },
+        createdAt: Date.now(),
+      })
+      onDone()
     })
-    onDone()
-  }
   return (
     <Sheet open onClose={onClose} title={`Ajout rapide · ${MEAL_LABELS[meal]}`}>
       <div className="space-y-3">
@@ -430,7 +456,7 @@ function QuickAdd({ date, meal, onClose, onDone }: { date: string; meal: Meal; o
             <NumberInput value={fat} onChange={setFat} />
           </Field>
         </div>
-        <Button variant="primary" size="lg" className="w-full" disabled={!finalKcal} onClick={save}>
+        <Button variant="primary" size="lg" className="w-full" disabled={!finalKcal || saving} onClick={save}>
           <PenLine size={18} /> Ajouter {finalKcal ? `${finalKcal} kcal` : ''}
         </Button>
       </div>

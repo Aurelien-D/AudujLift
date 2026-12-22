@@ -1,8 +1,9 @@
 // Partage de routines par lien : la routine est compressée dans l'adresse elle-même.
 // Aucun serveur : le lien voyage par SMS, WhatsApp, AirDrop… et s'importe sur le téléphone de l'ami.
+import { EQUIPMENT_LABELS, KIND_LABELS, MUSCLE_LABELS } from './exercises-data'
 import { isValidRange } from './progression'
 import type { Exercise, RepRange, Routine, RoutineExercise, SetData } from './types'
-import { normalize } from './utils'
+import { appUrl, normalize } from './utils'
 
 export const SHARE_VERSION = 1
 
@@ -46,6 +47,61 @@ export function buildSharePayload(routine: Routine, exercises: Map<string, Exerc
   }
 }
 
+// ---------- Contrôle de ce qui est reçu ----------
+
+type Loose = Record<string, unknown>
+const isObject = (v: unknown): v is Loose => typeof v === 'object' && v !== null && !Array.isArray(v)
+const text = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.slice(0, max) : undefined)
+const count = (v: unknown, max: number) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(v, max) : undefined)
+const oneOf = <T extends string>(v: unknown, labels: Record<T, unknown>, fallback: T) => (typeof v === 'string' && Object.hasOwn(labels, v) ? (v as T) : fallback)
+const SET_TYPES: Record<SetData['type'], 1> = { warmup: 1, normal: 1, drop: 1, failure: 1 }
+
+/** Ne garde que les champs attendus : un lien peut venir de n'importe qui (photo sur un serveur tiers, valeurs absurdes…). */
+function cleanPayload(p: Loose, routine: Loose, exercises: unknown[]): SharePayload {
+  return {
+    v: Number(p.v),
+    from: text(p.from, 60) ?? 'Un ami',
+    routine: {
+      name: text(routine.name, 120) ?? 'Routine',
+      exercises: exercises.slice(0, 60).flatMap((e) => {
+        const x = isObject(e) ? e.exercise : undefined
+        if (!isObject(e) || !isObject(x)) return []
+        const id = text(x.id, 120)
+        const name = text(x.name, 120)
+        if (!id || !name) return []
+        const exercise: SharedExercise = {
+          id,
+          name,
+          muscle: oneOf(x.muscle, MUSCLE_LABELS, 'corps-entier'),
+          secondary: Array.isArray(x.secondary) ? x.secondary.filter((m) => typeof m === 'string' && Object.hasOwn(MUSCLE_LABELS, m)) : [],
+          equipment: oneOf(x.equipment, EQUIPMENT_LABELS, 'autre'),
+          kind: oneOf(x.kind, KIND_LABELS, 'weight_reps'),
+          // Chemin d'une photo de la bibliothèque, jamais une adresse complète
+          ref: typeof x.ref === 'string' && /^[\w(),.'&+-]{1,150}$/.test(x.ref) ? x.ref : undefined,
+          standard: typeof x.standard === 'number' && x.standard > 0 && x.standard < 20 ? x.standard : undefined,
+          guideId: text(x.guideId, 120),
+          notes: text(x.notes, 1000),
+        }
+        const range = e.repRange as RepRange | undefined
+        const sets = (Array.isArray(e.sets) ? e.sets : [])
+          .filter(isObject)
+          .slice(0, 30)
+          .map((s): SetData => ({ type: oneOf(s.type, SET_TYPES, 'normal'), reps: count(s.reps, 999), duration: count(s.duration, 86400), distance: count(s.distance, 1000) }))
+        return [
+          {
+            exercise,
+            sets: sets.length ? sets : [{ type: 'normal' as const }],
+            restSec: count(e.restSec, 3600) ?? 90,
+            notes: text(e.notes, 1000),
+            supersetId: text(e.supersetId, 80),
+            repRange: isObject(range) && isValidRange(range) ? { min: range.min, max: range.max } : undefined,
+          },
+        ]
+      }),
+    },
+  }
+}
+
 // ---------- Encodage (JSON → deflate → base64url) ----------
 
 const toB64Url = (bytes: Uint8Array) => {
@@ -80,14 +136,20 @@ export async function decodeShare(code: string): Promise<SharePayload> {
   } catch {
     throw new Error('Lien de partage illisible ou incomplet.')
   }
-  const p = JSON.parse(new TextDecoder().decode(bytes)) as SharePayload
-  if (!p || typeof p.v !== 'number' || !p.routine?.name || !Array.isArray(p.routine.exercises)) throw new Error('Ce lien ne contient pas de routine AudujLift.')
+  let p: unknown
+  try {
+    p = JSON.parse(new TextDecoder().decode(bytes))
+  } catch {
+    throw new Error('Lien de partage illisible ou incomplet.')
+  }
+  if (!isObject(p) || typeof p.v !== 'number' || !isObject(p.routine) || !p.routine.name || !Array.isArray(p.routine.exercises))
+    throw new Error('Ce lien ne contient pas de routine AudujLift.')
   if (p.v > SHARE_VERSION) throw new Error('Ce lien vient d’une version plus récente de l’appli : mets-la à jour.')
-  return p
+  return cleanPayload(p, p.routine, p.routine.exercises)
 }
 
 /** Lien complet vers l'écran d'import de l'appli. */
-export function shareUrl(code: string, base = `${location.origin}${location.pathname}`): string {
+export function shareUrl(code: string, base = appUrl()): string {
   return `${base}#/share?d=${code}`
 }
 
@@ -110,12 +172,13 @@ export function planImport(p: SharePayload, mine: Exercise[]): { mapping: Map<st
   const toCreate: Exercise[] = []
   for (const { exercise: x } of p.routine.exercises) {
     if (mapping.has(x.id)) continue
-    const same = byId.get(x.id) ?? byName.get(normalize(x.name))
+    const id = x.id.startsWith('custom-') ? x.id : `custom-${x.id}`
+    // Déjà reçu puis renommé : on le réutilise, sans l'écraser
+    const same = byId.get(x.id) ?? byId.get(id) ?? byName.get(normalize(x.name))
     if (same) {
       mapping.set(x.id, same.id)
       continue
     }
-    const id = x.id.startsWith('custom-') ? x.id : `custom-${x.id}`
     toCreate.push({ ...x, id, secondary: x.secondary ?? [], custom: true })
     mapping.set(x.id, id)
     byName.set(normalize(x.name), toCreate[toCreate.length - 1])

@@ -56,6 +56,8 @@ export interface ExerciseSession {
   maxReps: number
   maxDuration: number
   maxDistance: number
+  /** Séance allégée exprès : ne sert ni de référence pour la charge, ni à juger la progression */
+  deload?: boolean
 }
 
 /** Historique d'un exercice, du plus récent au plus ancien. */
@@ -63,8 +65,10 @@ export function exerciseHistory(exercise: Exercise, workouts: Workout[], fallbac
   const out: ExerciseSession[] = []
   for (const w of workouts) {
     if (w.status !== 'done') continue
-    const sets = w.exercises.filter((e) => e.exerciseId === exercise.id).flatMap((e) => e.sets.filter(counts))
+    const entries = w.exercises.filter((e) => e.exerciseId === exercise.id)
+    const sets = entries.flatMap((e) => e.sets.filter(counts))
     if (!sets.length) continue
+    const deload = entries.some((e) => e.deload != null) || undefined
     const bw = w.bodyweight ?? fallbackBw
     let bestE1rm = 0
     let maxWeight = 0
@@ -81,7 +85,7 @@ export function exerciseHistory(exercise: Exercise, workouts: Workout[], fallbac
       maxDuration = Math.max(maxDuration, s.duration ?? 0)
       maxDistance = Math.max(maxDistance, s.distance ?? 0)
     }
-    out.push({ workoutId: w.id, date: w.startedAt, sets, bodyweight: bw, bestE1rm, maxWeight, volume, maxReps, maxDuration, maxDistance })
+    out.push({ workoutId: w.id, date: w.startedAt, sets, bodyweight: bw, bestE1rm, maxWeight, volume, maxReps, maxDuration, maxDistance, deload })
   }
   return out.sort((a, b) => b.date - a.date)
 }
@@ -122,28 +126,70 @@ export interface PRHit {
   previous?: string
 }
 
+interface Bests {
+  e1rm: number
+  weight: number
+  volume: number
+}
+
+/** Records d'une séance d'un exercice, face aux meilleures valeurs d'avant. */
+function hitsAgainst(ex: Exercise, now: ExerciseSession, best: Bests): PRHit[] {
+  const hits: PRHit[] = []
+  const kg = (v: number, d = 1) => (v ? `${formatNumber(v, d)} kg` : undefined)
+  if (now.bestE1rm > best.e1rm + 0.01) hits.push({ exerciseId: ex.id, label: '1RM estimé', value: `${formatNumber(now.bestE1rm)} kg`, previous: kg(best.e1rm) })
+  if (ex.kind === 'weight_reps' && now.maxWeight > best.weight)
+    hits.push({ exerciseId: ex.id, label: 'Charge max', value: `${formatNumber(now.maxWeight, 2)} kg`, previous: kg(best.weight, 2) })
+  if (now.volume > best.volume + 0.01) hits.push({ exerciseId: ex.id, label: 'Volume', value: `${formatNumber(now.volume, 0)} kg`, previous: kg(best.volume, 0) })
+  return hits
+}
+
+const hasRecords = (ex: Exercise | undefined): ex is Exercise => ex?.kind === 'weight_reps' || ex?.kind === 'bodyweight'
+
 /** Records battus dans une séance par rapport à toutes les séances précédentes. */
 export function detectPRs(workout: Workout, previous: Workout[], exercises: Map<string, Exercise>, bw = 0): PRHit[] {
-  const hits: PRHit[] = []
   const before = previous.filter((w) => w.status === 'done' && w.id !== workout.id && w.startedAt < workout.startedAt)
   const done = { ...workout, status: 'done' as const }
+  const hits: PRHit[] = []
   for (const exId of new Set(workout.exercises.map((e) => e.exerciseId))) {
     const ex = exercises.get(exId)
-    if (!ex || (ex.kind !== 'weight_reps' && ex.kind !== 'bodyweight')) continue
+    if (!hasRecords(ex)) continue
     const prevHist = exerciseHistory(ex, before, bw)
     if (!prevHist.length) continue // première fois : pas de « record »
     const now = exerciseHistory(ex, [done], bw)[0]
     if (!now) continue
-    const prev = personalRecords(prevHist)
-    const kg = (v: number | undefined, d = 1) => (v ? `${formatNumber(v, d)} kg` : undefined)
-    if (now.bestE1rm > (prev.bestE1rm?.value ?? 0) + 0.01)
-      hits.push({ exerciseId: exId, label: '1RM estimé', value: `${formatNumber(now.bestE1rm)} kg`, previous: kg(prev.bestE1rm?.value) })
-    if (ex.kind === 'weight_reps' && now.maxWeight > (prev.maxWeight?.value ?? 0))
-      hits.push({ exerciseId: exId, label: 'Charge max', value: `${formatNumber(now.maxWeight)} kg`, previous: kg(prev.maxWeight?.value) })
-    if (now.volume > (prev.bestVolumeSession?.value ?? 0) + 0.01)
-      hits.push({ exerciseId: exId, label: 'Volume', value: `${formatNumber(now.volume, 0)} kg`, previous: kg(prev.bestVolumeSession?.value, 0) })
+    const max = (f: (s: ExerciseSession) => number) => prevHist.reduce((m, s) => Math.max(m, f(s)), 0)
+    hits.push(...hitsAgainst(ex, now, { e1rm: max((s) => s.bestE1rm), weight: max((s) => s.maxWeight), volume: max((s) => s.volume) }))
   }
   return hits
+}
+
+/**
+ * Records de toutes les séances, en un seul passage du plus ancien au plus récent (`detectPRs` pour chacune
+ * relirait à chaque fois tout l'historique). Une séance sans poids de corps reprend le dernier connu.
+ */
+export function allPRs(workouts: Workout[], exercises: Map<string, Exercise>): Map<string, PRHit[]> {
+  const out = new Map<string, PRHit[]>()
+  const bests = new Map<string, Bests>()
+  let bw = workouts.reduce<Workout | undefined>((a, w) => (w.bodyweight && (!a || w.startedAt < a.startedAt) ? w : a), undefined)?.bodyweight ?? 0
+  for (const w of workouts.filter((x) => x.status === 'done').sort((a, b) => a.startedAt - b.startedAt)) {
+    bw = w.bodyweight ?? bw
+    const hits: PRHit[] = []
+    for (const exId of new Set(w.exercises.map((e) => e.exerciseId))) {
+      const ex = exercises.get(exId)
+      if (!hasRecords(ex)) continue
+      const now = exerciseHistory(ex, [w], bw)[0]
+      if (!now) continue
+      const best = bests.get(exId)
+      if (best) hits.push(...hitsAgainst(ex, now, best))
+      bests.set(exId, {
+        e1rm: Math.max(best?.e1rm ?? 0, now.bestE1rm),
+        weight: Math.max(best?.weight ?? 0, now.maxWeight),
+        volume: Math.max(best?.volume ?? 0, now.volume),
+      })
+    }
+    if (hits.length) out.set(w.id, hits)
+  }
+  return out
 }
 
 // ---------- Rangs (Bronze → Challenger) ----------
@@ -347,12 +393,11 @@ export function platesPerSide(target: number, bar: number, plates: number[]): { 
 
 /** Records battus depuis `since`, du plus récent au plus ancien. */
 export function recentPRs(workouts: Workout[], exercises: Map<string, Exercise>, since: number): { hit: PRHit; date: number; workoutId: string }[] {
-  const out: { hit: PRHit; date: number; workoutId: string }[] = []
-  for (const w of workouts) {
-    if (w.status !== 'done' || w.startedAt < since) continue
-    for (const hit of detectPRs(w, workouts, exercises, w.bodyweight)) out.push({ hit, date: w.startedAt, workoutId: w.id })
-  }
-  return out.sort((a, b) => b.date - a.date)
+  const prs = allPRs(workouts, exercises)
+  return workouts
+    .filter((w) => w.startedAt >= since)
+    .flatMap((w) => (prs.get(w.id) ?? []).map((hit) => ({ hit, date: w.startedAt, workoutId: w.id })))
+    .sort((a, b) => b.date - a.date)
 }
 
 /** Volume (kg) des séances comprises dans [from, to[. */

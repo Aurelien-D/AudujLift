@@ -101,13 +101,17 @@ export default function FoodEditor() {
     )
 
   const issues = nutritionIssues(food.per100, food.name)
-  const set = (patch: Partial<Food>) => setFood({ ...food, ...patch })
+  // Toujours depuis la valeur la plus récente : la lecture d'étiquette et les photos finissent pendant qu'on tape
+  const edit = (change: (f: Food) => Partial<Food>) => setFood((f) => f && { ...f, ...change(f) })
+  const set = (patch: Partial<Food>) => edit(() => patch)
   const photos = food.photos ?? []
   // photos[0] = paquet, photos[1] = étiquette ('' si absente)
   const setPhoto = (i: number, v?: string) => {
-    const next = [photos[0] ?? '', photos[1] ?? '']
-    next[i] = v ?? ''
-    set({ photos: next })
+    edit((f) => {
+      const next = [f.photos?.[0] ?? '', f.photos?.[1] ?? '']
+      next[i] = v ?? ''
+      return { photos: next }
+    })
   }
 
   // Les valeurs sont stockées pour 100 g ; en mode « par portion » on convertit à l'affichage
@@ -117,13 +121,15 @@ export default function FoodEditor() {
     return v == null || (v === 0 && !filled.has(k) && !id) ? undefined : Math.round(v * factor * 100) / 100
   }
   const setVal = (k: keyof Nutrients, v: number | undefined) => {
-    const per100 = { ...food.per100 }
-    if (v == null) {
-      if (k === 'kcal' || k === 'protein' || k === 'carbs' || k === 'fat') per100[k] = 0
-      else delete per100[k]
-    } else per100[k] = v / factor
-    setFilled(new Set(filled).add(k))
-    set({ per100 })
+    setFilled((s) => new Set(s).add(k))
+    edit((f) => {
+      const per100 = { ...f.per100 }
+      if (v == null) {
+        if (k === 'kcal' || k === 'protein' || k === 'carbs' || k === 'fat') per100[k] = 0
+        else delete per100[k]
+      } else per100[k] = v / factor
+      return { per100 }
+    })
   }
 
   const runOcr = async () => {
@@ -139,8 +145,8 @@ export default function FoodEditor() {
         setOcrMsg('Aucune valeur reconnue. Reprends la photo bien à plat, nette et sans reflet, ou saisis les valeurs à la main.')
       } else {
         setPer('100')
-        set({ per100: { ...food.per100, ...values } })
-        setFilled(new Set([...filled, ...keys]))
+        edit((f) => ({ per100: { ...f.per100, ...values } }))
+        setFilled((s) => new Set([...s, ...keys]))
         setOcrMsg(`${keys.length} valeur${keys.length > 1 ? 's' : ''} lue${keys.length > 1 ? 's' : ''} sur l'étiquette (pour 100 g). Vérifie-les avant d'enregistrer.`)
       }
     } catch (e) {

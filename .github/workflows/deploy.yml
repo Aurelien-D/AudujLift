@@ -19,6 +19,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Une version annoncée sans son APK ferait proposer la même mise à jour en boucle : on ne publie pas
+      - name: Contrôler que l'APK est celui de version.json
+        run: |
+          version=$(jq -r .version public/android/version.json)
+          aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -1)
+          infos=$("$aapt2" dump badging public/android/AudujLift.apk)
+          [[ ${infos%%$'\n'*} == *"versionName='$version'"* ]] || { echo "::error::version.json annonce $version, mais l'APK est : ${infos%%$'\n'*}"; exit 1; }
       - uses: actions/setup-node@v4
         with:
           node-version: 24

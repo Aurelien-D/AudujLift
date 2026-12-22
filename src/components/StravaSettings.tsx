@@ -2,6 +2,7 @@ import { Check, Copy, ExternalLink, Link2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { authorizeUrl, connectStrava, disconnectStrava, isStravaConnected, saveStravaConfig, stravaConfig, type StravaConfig } from '../lib/strava'
+import { appUrl } from '../lib/utils'
 import { Button, Field, inputClass, Toggle } from './ui'
 import { confirmDialog } from '../lib/dialog'
 
@@ -82,8 +83,8 @@ export function StravaSettings() {
       <div className="space-y-3 text-sm">
         <p className="text-fg">Strava a bien autorisé l'appli. Dernière étape :</p>
         <p className="text-muted">
-          Tu es dans le navigateur, pas dans l'appli installée (sur iPhone, ils ne partagent pas leurs données). Copie ce code, ouvre l'appli AudujLift depuis l'écran d'accueil,
-          puis colle-le dans Profil → Strava → « J'ai un code ».
+          Tu es dans le navigateur, pas dans l'appli installée (ils ne partagent pas leurs données). Copie ce code, ouvre l'appli AudujLift depuis l'écran d'accueil, puis colle-le
+          dans Profil → Strava → « J'ai un code ».
         </p>
         <CopyValue value={orphanCode} />
         <p className="text-xs text-faint">Le code n'est valable que quelques minutes.</p>
@@ -150,15 +151,16 @@ export function StravaSettings() {
           <ul className="mt-1 space-y-1 text-xs">
             <li>Nom : AudujLift · Catégorie : Training</li>
             <li>
-              Site web : <CopyValue value={`${location.origin}${location.pathname}`} />
+              Site web : <CopyValue value={appUrl()} />
             </li>
             <li>
-              Authorization Callback Domain : <CopyValue value={location.hostname} />
+              Authorization Callback Domain : <CopyValue value={new URL(appUrl()).hostname} />
             </li>
           </ul>
         </li>
         <li>Copie ci-dessous le « Client ID » et le « Client Secret » affichés par Strava.</li>
         <li>Appuie sur « Connecter Strava » et accepte.</li>
+        {__NATIVE__ && <li>Le navigateur affiche un code : copie-le, reviens ici et colle-le dans « J'ai un code ».</li>}
       </ol>
       <div className="grid grid-cols-[2fr_3fr] gap-2">
         <Field label="Client ID">

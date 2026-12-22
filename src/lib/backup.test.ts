@@ -9,8 +9,8 @@ const store = vi.hoisted(() => {
 })
 
 import { describeRestore, exportBackup, hasUserData, readBackup, restoreBackup } from './backup'
-import { AudujLiftDB, db } from './db'
-import { dbNameFor, listProfiles, type Profile } from './profiles'
+import { AudujLiftDB, db, saveSettings, getSettings, syncDefaultExercises } from './db'
+import { deleteProfile, dbNameFor, listProfiles, type Profile } from './profiles'
 
 const PAUL: Profile = { id: 'default', name: 'Paul', color: '#007AFF' }
 const JULIE: Profile = { id: 'julie-1', name: 'Julie', color: '#FF2D55' }
@@ -90,5 +90,47 @@ describe('sauvegarde de tous les profils', () => {
     expect(await hasUserData()).toBe(false)
     await julie((d) => d.bodyweights.put(weight(60)))
     expect(await hasUserData()).toBe(true)
+  })
+
+  it('garde chaque profil dans sa base quand un autre onglet change de profil', async () => {
+    await db.bodyweights.put(weight(80))
+    await julie((d) => d.bodyweights.put(weight(60)))
+    store.set('audujlift.activeProfile', JSON.stringify(JULIE.id)) // fait par l'autre onglet, sans recharger celui-ci
+    const { profiles } = await readBackup(await exportBackup())
+    expect(profiles.map((p) => (p.data.bodyweights as { weight: number }[])[0].weight)).toEqual([80, 60])
+    await restoreBackup({ profiles })
+    expect((await db.bodyweights.get('p'))?.weight).toBe(80)
+  })
+
+  it('refuse une ligne sans clé avant de toucher au premier profil', async () => {
+    const file = JSON.stringify({
+      app: 'AudujLift',
+      version: 2,
+      profiles: [
+        { profile: PAUL, data: { bodyweights: [weight(70)] } },
+        { profile: JULIE, data: { workouts: [{ name: 'sans identifiant' }] } },
+      ],
+    })
+    await expect(readBackup(new Blob([file]))).rejects.toThrow('abîmée')
+  })
+
+  it("complète la bibliothèque d'exercices après la restauration d'une sauvegarde ancienne", async () => {
+    await syncDefaultExercises()
+    const all = await db.exercises.count()
+    const [one] = await db.exercises.toArray()
+    await restoreBackup({ profiles: [{ data: { exercises: [one] } }] })
+    expect(await db.exercises.count()).toBe(all)
+  })
+
+  it('ne perd aucun réglage enregistré en même temps qu’un autre', async () => {
+    await Promise.all([saveSettings({ barWeight: 15 }), saveSettings({ defaultRestSec: 60 })])
+    expect(await getSettings()).toMatchObject({ barWeight: 15, defaultRestSec: 60 })
+  })
+
+  it('efface aussi les accès Strava du profil supprimé', async () => {
+    store.set(`audujlift.strava.${dbNameFor(JULIE.id)}`, '{}')
+    await deleteProfile(JULIE.id)
+    expect([...store.keys()].filter((k) => k.includes(JULIE.id))).toEqual([])
+    expect(listProfiles()).toEqual([PAUL])
   })
 })

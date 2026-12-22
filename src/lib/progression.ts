@@ -29,7 +29,8 @@ export function progressedWeight(
 ): { from: number; to: number } | undefined {
   if (!last) return undefined
   const work = template.filter((s) => s.type === 'normal')
-  const prev = last.filter((s) => s.type === 'normal')
+  // Une série menée à l'échec compte aussi, après les séries normales
+  const prev = [...last.filter((s) => s.type === 'normal'), ...last.filter((s) => s.type === 'failure')]
   if (!work.length || prev.length < work.length) return undefined
   if (work.some((s) => s.weight != null || !s.reps)) return undefined
   const done = prev.slice(0, work.length)
@@ -37,6 +38,17 @@ export function progressedWeight(
   if (top <= 0 || done.some((s) => (s.weight ?? 0) !== top)) return undefined
   const allReps = work.every((s, i) => (done[i].reps ?? 0) >= (s.reps ?? 0))
   return allReps ? { from: top, to: top + loadStep(exercise, top) } : undefined
+}
+
+/**
+ * Série de la dernière séance qui correspond à la série `i` : même rang parmi les séries de travail, ou parmi celles du même
+ * type pour l'échauffement et les dégressives. L'historique ne contient pas l'échauffement : l'indice seul serait décalé.
+ */
+export function matchPrevious<T extends Pick<SetData, 'type'>>(sets: Pick<SetData, 'type'>[], i: number, previous: T[] | undefined): T | undefined {
+  const straight = (t: SetData['type']) => t === 'normal' || t === 'failure'
+  const { type } = sets[i]
+  const same = (s: Pick<SetData, 'type'>) => (straight(type) ? straight(s.type) : s.type === type)
+  return previous?.filter(same)[sets.slice(0, i).filter(same).length]
 }
 
 // ---------- Fourchettes de reps ----------

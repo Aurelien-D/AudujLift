@@ -1,5 +1,6 @@
 import { AudujLiftDB, db, forgetLibrarySync, saveSettings, syncDefaultExercises } from './db'
 import { alertDialog } from './dialog'
+import { hasImages, IMAGE_PREFIX, joinImages, splitImages, type StoredImage } from './image-store'
 import { shareNativeFile } from './native-file'
 import { activeProfileId, dbNameFor, listProfiles, putProfile, type Profile } from './profiles'
 import { formatShortDate } from './utils'
@@ -47,7 +48,15 @@ export async function exportBackup(): Promise<Blob> {
   for (const [i, profile] of listProfiles().entries()) {
     const data = await withProfileDb(profile.id, async (d) => {
       const out: ProfileData = {}
-      for (const t of TABLES) out[t] = await d.table(t).toArray()
+      for (const t of TABLES) {
+        const rows = await d.table(t).toArray()
+        if (!hasImages(t)) {
+          out[t] = rows
+          continue
+        }
+        const images = new Map((await d.images.where('id').startsWith(IMAGE_PREFIX[t]).toArray()).map((i) => [i.id, i]))
+        out[t] = rows.map((r) => joinImages(t, r, images.get(IMAGE_PREFIX[t] + r.id)))
+      }
       return out
     })
     parts.push(i ? ',' : '', JSON.stringify({ profile, data }))
@@ -116,18 +125,22 @@ export async function restoreBackup(b: Backup) {
   for (const { profile, data } of b.profiles) {
     const id = profile?.id ?? activeProfileId()
     await withProfileDb(id, (d) =>
-      d.transaction(
-        'rw',
-        TABLES.map((t) => d.table(t)),
-        async () => {
-          for (const t of TABLES) {
-            const rows = data[t]
-            if (!Array.isArray(rows)) continue
-            await d.table(t).clear()
+      d.transaction('rw', [...TABLES.map((t) => d.table(t)), d.images], async () => {
+        for (const t of TABLES) {
+          const rows = data[t]
+          if (!Array.isArray(rows)) continue
+          await d.table(t).clear()
+          if (!hasImages(t)) {
             await d.table(t).bulkPut(rows)
+            continue
           }
-        },
-      ),
+          // Les miniatures sont refaites au prochain démarrage
+          const split = rows.map((r) => splitImages(t, r as { id: string }))
+          await d.table(t).bulkPut(split.map((x) => x.row))
+          await d.images.where('id').startsWith(IMAGE_PREFIX[t]).delete()
+          await d.images.bulkPut(split.map((x) => x.image).filter((x): x is StoredImage => !!x))
+        }
+      }),
     )
     forgetLibrarySync(dbNameFor(id))
     if (profile) putProfile(profile)

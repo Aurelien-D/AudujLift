@@ -32,6 +32,8 @@ Plusieurs personnes peuvent utiliser l'appli sur le même appareil : avatar en h
 ## Données & confidentialité
 Tout est stocké **localement sur l'appareil** (IndexedDB) : pas de compte ni de serveur. **Export/import JSON** de tous les profils depuis l'onglet Profil, pour sauvegarder ou changer de téléphone. L'appli Android enregistre aussi une **sauvegarde automatique** chaque semaine dans `Documents/AudujLift` (les 3 dernières sont gardées). L'appli fonctionne hors connexion (sauf recherche/scan Open Food Facts) ; les photos des exercices de tes routines sont téléchargées d'avance, hors réseau mobile.
 
+Les accès personnels (clé Gemini, Strava, Open Food Facts) ne sont ni dans l'export ni, dans l'appli Android, dans la sauvegarde Google du téléphone : sur un nouveau téléphone, il faut les saisir à nouveau.
+
 ## Développement
 
 ```bash

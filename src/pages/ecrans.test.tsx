@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { db, saveSettings } from '../lib/db'
-import type { Food, ProgressPhoto } from '../lib/types'
+import type { Food, StoredPhoto } from '../lib/types'
 import { toISODate } from '../lib/utils'
 
 vi.stubGlobal('scrollTo', () => {})
@@ -33,7 +33,8 @@ describe('écrans', () => {
   it("n'ajoute l'aliment qu'une fois, même en appuyant deux fois", async () => {
     await db.foods.put(banane)
     open('/nutrition/food/b?meal=lunch')
-    const add = await screen.findByRole('button', { name: /^Ajouter au/ })
+    const add = await screen.findByRole<HTMLButtonElement>('button', { name: /^Ajouter au/ })
+    await waitFor(() => expect(add.disabled).toBe(false)) // la quantité proposée est remplie juste après l'affichage
     fireEvent.click(add)
     fireEvent.click(add)
     await screen.findByText('Hydratation')
@@ -59,7 +60,7 @@ describe('écrans', () => {
   })
 
   it('change de vue pendant une comparaison de photos', async () => {
-    const photo = (id: string, pose: ProgressPhoto['pose']): ProgressPhoto => ({ id, pose, date: '2026-01-05', dataUrl: 'data:image/png;base64,AA==', createdAt: 1 })
+    const photo = (id: string, pose: StoredPhoto['pose']): StoredPhoto => ({ id, pose, date: '2026-01-05', thumb: 'data:image/png;base64,AA==', createdAt: 1 })
     await db.photos.bulkPut([photo('1', 'front'), photo('2', 'front'), photo('3', 'side'), photo('4', 'side')])
     open('/progress')
     fireEvent.click(await screen.findByRole('button', { name: /Comparer/ }))

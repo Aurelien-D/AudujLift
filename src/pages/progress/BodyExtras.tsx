@@ -5,7 +5,8 @@ import { TrendChart } from '../../components/charts'
 import { Button, Card, Chip, EmptyState, Field, IconButton, NumberInput, SectionTitle, Sheet, Tabs } from '../../components/ui'
 import { db } from '../../lib/db'
 import { compressImage } from '../../lib/image'
-import type { Measurement, ProgressPhoto } from '../../lib/types'
+import { addProgressPhoto, deleteProgressPhoto, useImages } from '../../lib/photos'
+import type { Measurement, ProgressPhoto, StoredPhoto } from '../../lib/types'
 import { cn, formatNumber, formatShortDate, fromISODate, toISODate, uid } from '../../lib/utils'
 import { alertDialog, confirmDelete } from '../../lib/dialog'
 
@@ -137,12 +138,18 @@ function MeasurementForm({ last, onClose }: { last?: Measurement; onClose: () =>
 
 const POSE_LABELS: Record<ProgressPhoto['pose'], string> = { front: 'Face', side: 'Profil', back: 'Dos' }
 
+/** Photo en pleine taille ; la miniature occupe la place le temps du chargement. */
+function FullPhoto({ photo, className }: { photo: StoredPhoto; className: string }) {
+  const src = useImages('photos', photo.id)?.[0] ?? photo.thumb
+  return src ? <img src={src} alt="" className={className} /> : <div className={cn(className, 'aspect-[3/4] bg-raised')} />
+}
+
 export function ProgressPhotos() {
   const photos = useLiveQuery(() => db.photos.orderBy('date').reverse().toArray(), [])
   const fileRef = useRef<HTMLInputElement>(null)
   const [pose, setPose] = useState<ProgressPhoto['pose']>('front')
   const [busy, setBusy] = useState(false)
-  const [viewing, setViewing] = useState<ProgressPhoto | null>(null)
+  const [viewing, setViewing] = useState<StoredPhoto | null>(null)
   const [compare, setCompare] = useState<string[] | null>(null)
   const list = (photos ?? []).filter((p) => p.pose === pose)
 
@@ -150,7 +157,7 @@ export function ProgressPhotos() {
     setBusy(true)
     try {
       const dataUrl = await compressImage(file, 1080, 0.78)
-      await db.photos.add({ id: uid(), date: toISODate(), pose, dataUrl, createdAt: Date.now() })
+      await addProgressPhoto({ id: uid(), date: toISODate(), pose, dataUrl, createdAt: Date.now() })
     } catch {
       void alertDialog({ title: 'Impossible de lire cette photo', message: 'Essaie avec une autre image (JPEG ou PNG).' })
     } finally {
@@ -158,7 +165,7 @@ export function ProgressPhotos() {
     }
   }
 
-  const pickForCompare = (p: ProgressPhoto) => {
+  const pickForCompare = (p: StoredPhoto) => {
     if (!compare) return setViewing(p)
     const next = compare.includes(p.id) ? compare.filter((id) => id !== p.id) : [...compare, p.id].slice(-2)
     setCompare(next)
@@ -201,7 +208,18 @@ export function ProgressPhotos() {
               onClick={() => pickForCompare(p)}
               className={cn('press relative aspect-[3/4] overflow-hidden rounded-xl border', compare?.includes(p.id) ? 'border-accent ring-2 ring-accent/50' : 'border-line/70')}
             >
-              <img src={p.dataUrl} alt={`${POSE_LABELS[p.pose]} du ${formatShortDate(fromISODate(p.date))}`} className="size-full object-cover" loading="lazy" />
+              {p.thumb ? (
+                <img src={p.thumb} alt={`${POSE_LABELS[p.pose]} du ${formatShortDate(fromISODate(p.date))}`} className="size-full object-cover" loading="lazy" />
+              ) : (
+                // Miniature en préparation (juste après la mise à jour ou une restauration)
+                <span
+                  role="img"
+                  aria-label={`${POSE_LABELS[p.pose]} du ${formatShortDate(fromISODate(p.date))}`}
+                  className="flex size-full items-center justify-center bg-raised text-muted"
+                >
+                  <Camera size={22} />
+                </span>
+              )}
               <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-canvas/90 to-transparent px-1.5 pt-4 pb-1 text-left text-[11px] text-fg">
                 {formatShortDate(fromISODate(p.date))}
               </span>
@@ -226,7 +244,7 @@ export function ProgressPhotos() {
       <Sheet open={!!viewing} onClose={() => setViewing(null)} title={viewing ? `${POSE_LABELS[viewing.pose]} · ${formatShortDate(fromISODate(viewing.date))}` : ''}>
         {viewing && (
           <>
-            <img src={viewing.dataUrl} alt="" className="w-full rounded-xl" />
+            <FullPhoto photo={viewing} className="w-full rounded-xl" />
             <div className="mt-3 flex items-center gap-2">
               <input
                 type="date"
@@ -245,7 +263,7 @@ export function ProgressPhotos() {
                 className="text-danger"
                 onClick={async () => {
                   if (!(await confirmDelete('Supprimer cette photo ?'))) return
-                  await db.photos.delete(viewing.id)
+                  await deleteProgressPhoto(viewing.id)
                   setViewing(null)
                 }}
               >
@@ -261,7 +279,7 @@ export function ProgressPhotos() {
           <div className="grid grid-cols-2 gap-2">
             {pair.map((p, i) => (
               <figure key={p.id}>
-                <img src={p.dataUrl} alt="" className="aspect-[3/4] w-full rounded-xl object-cover" />
+                <FullPhoto photo={p} className="aspect-[3/4] w-full rounded-xl object-cover" />
                 <figcaption className="mt-1.5 text-center text-sm">
                   <span className={i ? 'text-accent' : 'text-muted'}>{i ? 'Après' : 'Avant'}</span> · {formatShortDate(fromISODate(p.date))}
                 </figcaption>

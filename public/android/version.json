@@ -1,4 +1,4 @@
 {
-  "version": "1.1.1",
-  "notes": "Beaucoup plus rapide avec un long historique : écran Historique, démarrage et suivi d'une séance. De nombreuses corrections : « Créer une routine » n'écrase plus l'ancienne, la charge remonte après une semaine allégée, plus de fausse alerte de stagnation, le journal passe au bon jour après minuit, et « œuf » ou les pluriels se trouvent dans la recherche."
+  "version": "1.1.2",
+  "notes": "Plus rapide quand tu as beaucoup de photos : les listes d'aliments et l'écran Progrès utilisent des miniatures (tes photos d'origine sont gardées). La fiche d'un exercice s'affiche plus vite. Ta clé Gemini et tes accès Strava et Open Food Facts ne partent plus dans la sauvegarde Google du téléphone."
 }

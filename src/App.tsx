@@ -8,6 +8,7 @@ import { RestTimerBar } from './components/RestTimerBar'
 import { startAutoBackup } from './lib/auto-backup'
 import { syncDefaultExercises } from './lib/db'
 import { keepRoutinePhotos } from './lib/exercise-photos'
+import { tidyPhotos } from './lib/photos'
 import Home from './pages/Home'
 
 // Pages chargées à la demande pour alléger le premier affichage
@@ -100,9 +101,11 @@ export default function App() {
     void navigator.storage?.persist?.()
     // Après le démarrage, pour ne pas le ralentir
     const photos = setTimeout(() => void keepRoutinePhotos(), 5000)
+    const thumbs = setTimeout(() => void tidyPhotos().catch(() => {}), 1000)
     const stopBackup = __NATIVE__ ? startAutoBackup() : undefined
     return () => {
       clearTimeout(photos)
+      clearTimeout(thumbs)
       stopBackup?.()
     }
   }, [])

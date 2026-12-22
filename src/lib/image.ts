@@ -11,3 +11,12 @@ export async function compressImage(file: Blob, maxSize = 1280, quality = 0.8): 
   bitmap.close()
   return canvas.toDataURL('image/jpeg', quality)
 }
+
+export function dataUrlToBlob(dataUrl: string): Blob {
+  const [head, b64] = dataUrl.split(',')
+  const mime = /data:([^;]+)/.exec(head)?.[1] ?? 'image/jpeg'
+  const bin = atob(b64)
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  return new Blob([bytes], { type: mime })
+}

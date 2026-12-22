@@ -8,6 +8,7 @@ import { logFood } from '../../lib/foods'
 import { formatQuantity } from '../../lib/kitchen'
 import { addToShopping } from '../../lib/shopping'
 import { useDayType, useSettings, useSubmit } from '../../lib/hooks'
+import { useImages } from '../../lib/photos'
 import { defaultQuantity, goalsForDay, MEAL_LABELS, MEALS, scaleNutrients, MEAL_TO } from '../../lib/nutrition'
 import type { Food, Meal, Nutrients } from '../../lib/types'
 import { cn, formatNumber, toISODate } from '../../lib/utils'
@@ -41,6 +42,7 @@ export default function FoodDetail() {
   const [mode, setMode] = useState<'unit' | 'serving'>('unit')
   const { training } = useDayType(date)
   const [saving, submit] = useSubmit()
+  const photos = useImages('foods', id) ?? []
 
   useEffect(() => {
     if (qty != null || !food) return
@@ -58,7 +60,7 @@ export default function FoodDetail() {
   const quantity = mode === 'serving' && food.servingSize ? (qty ?? 0) * food.servingSize : (qty ?? 0)
   const n = scaleNutrients(food.per100, quantity)
   const g = goalsForDay(settings, training)
-  const img = food.imageUrl || food.photos?.find(Boolean)
+  const img = food.imageUrl || photos.find(Boolean) || food.thumb
 
   const save = () =>
     submit(async () => {
@@ -225,10 +227,10 @@ export default function FoodDetail() {
         </span>
       </div>
       {food.recipe && <RecipeCard food={food} />}
-      <OffContribute food={food} />
-      {food.photos && food.photos.filter(Boolean).length > 1 && (
+      <OffContribute food={{ ...food, photos }} />
+      {photos.filter(Boolean).length > 1 && (
         <div className="mt-4 grid grid-cols-2 gap-2">
-          {food.photos.filter(Boolean).map((p, i) => (
+          {photos.filter(Boolean).map((p, i) => (
             <img key={i} src={p} alt="" className="rounded-xl" />
           ))}
         </div>

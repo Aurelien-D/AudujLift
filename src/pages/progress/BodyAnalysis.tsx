@@ -9,6 +9,7 @@ import { db } from '../../lib/db'
 import { useLatestBodyweight, useSettings } from '../../lib/hooks'
 import { goalsForDay } from '../../lib/nutrition'
 import { compressImage } from '../../lib/image'
+import { addProgressPhoto, progressPhotosOf } from '../../lib/photos'
 import { aiKey } from '../../lib/plate-ai'
 import { ageFromBirthYear } from '../../lib/stats'
 import type { BodyAnalysis, ProgressPhoto } from '../../lib/types'
@@ -114,7 +115,7 @@ export default function BodyAnalysisPage() {
   const settings = useSettings()
   const weight = useLatestBodyweight()
   const history = useLiveQuery(() => db.bodyAnalyses.orderBy('date').reverse().toArray(), [])
-  const todays = useLiveQuery(() => db.photos.where('date').equals(toISODate()).toArray(), [])
+  const todays = useLiveQuery(() => progressPhotosOf(toISODate()), [])
   const [picked, setPicked] = useState<Partial<Record<ProgressPhoto['pose'], ProgressPhoto>>>({})
   const [prefilled, setPrefilled] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -145,7 +146,7 @@ export default function BodyAnalysisPage() {
     try {
       const photo: ProgressPhoto = { id: uid(), date: toISODate(), pose: target, dataUrl: await compressImage(file, 1080, 0.8), createdAt: Date.now() }
       // Rangée avec les photos de progression : elle servira aux comparaisons futures
-      await db.photos.add(photo)
+      await addProgressPhoto(photo)
       setPicked((prev) => ({ ...prev, [target]: photo }))
     } catch {
       setError('Impossible de lire cette photo. Essaie avec une autre image (JPEG ou PNG).')

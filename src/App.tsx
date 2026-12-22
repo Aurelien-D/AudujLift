@@ -8,6 +8,7 @@ import { RestTimerBar } from './components/RestTimerBar'
 import { startAutoBackup } from './lib/auto-backup'
 import { syncDefaultExercises } from './lib/db'
 import { keepRoutinePhotos } from './lib/exercise-photos'
+import { startHealthSync } from './lib/health'
 import { tidyPhotos } from './lib/photos'
 import Home from './pages/Home'
 
@@ -103,10 +104,12 @@ export default function App() {
     const photos = setTimeout(() => void keepRoutinePhotos(), 5000)
     const thumbs = setTimeout(() => void tidyPhotos().catch(() => {}), 1000)
     const stopBackup = __NATIVE__ ? startAutoBackup() : undefined
+    const stopHealth = __NATIVE__ ? startHealthSync() : undefined
     return () => {
       clearTimeout(photos)
       clearTimeout(thumbs)
       stopBackup?.()
+      stopHealth?.()
     }
   }, [])
   return (

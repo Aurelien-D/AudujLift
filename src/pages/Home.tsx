@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, Clock, Download, Dumbbell, Flame, Play, Plus, Scale, Sparkles, TrendingUp, Trophy } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { HealthToday } from '../components/HealthHistory'
 import { ProfileAvatar, ProfileSwitcher } from '../components/ProfileSwitcher'
 import { UpdateBanner } from '../components/UpdateBanner'
 import { SolarSigil } from '../components/SolarSigil'
@@ -326,6 +327,8 @@ export default function Home() {
           <div onClick={() => navigate('/nutrition')} className="cursor-pointer">
             <NutritionSummary date={today} compact />
           </div>
+
+          <HealthToday date={today} />
 
           {/* Dernière séance + poids */}
           <div className="mt-3 grid grid-cols-2 gap-3">

@@ -4,6 +4,7 @@ import { ProfileAvatar, ProfileSwitcher } from '../components/ProfileSwitcher'
 import { Button, Card, Chip, Field, inputClass, NumberInput, Page, SectionTitle, Select, Tabs, Toggle } from '../components/ui'
 import { RestSelect } from '../components/workout-parts'
 import { AUTO_BACKUP_FOLDER, AUTO_BACKUP_KEEP, runAutoBackup, setAutoBackup, useAutoBackup } from '../lib/auto-backup'
+import { HealthSettings } from '../components/HealthSettings'
 import { tidyPhotos } from '../lib/photos'
 import { describeRestore, readBackup, restoreBackup, saveBackupFile } from '../lib/backup'
 import { downloadAndInstall, installStepLabel } from '../lib/app-install'
@@ -406,6 +407,12 @@ export default function Profile() {
             </Collapsed>
           )}
         </Card>
+        {__NATIVE__ && (
+          <Card className="mt-3">
+            <div className="label mb-2">Health Connect</div>
+            <HealthSettings />
+          </Card>
+        )}
         {offUser && (
           <Card className="mt-3">
             <div className="label mb-2">Open Food Facts</div>

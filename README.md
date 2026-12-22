@@ -34,6 +34,8 @@ Tout est stocké **localement sur l'appareil** (IndexedDB) : pas de compte ni de
 
 Les accès personnels (clé Gemini, Strava, Open Food Facts) ne sont ni dans l'export ni, dans l'appli Android, dans la sauvegarde Google du téléphone : sur un nouveau téléphone, il faut les saisir à nouveau.
 
+**Health Connect** (appli Android, facultatif) : Profil → Health Connect récupère les pas, le sommeil et les pesées des 30 derniers jours, puis à chaque ouverture. Lecture seule, pour un seul profil par téléphone ; une pesée saisie à la main n'est jamais remplacée.
+
 ## Développement
 
 ```bash

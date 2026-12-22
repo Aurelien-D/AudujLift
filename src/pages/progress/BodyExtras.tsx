@@ -1,14 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Camera, Columns2, Plus, Ruler, Trash2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { Camera, Columns2, ImagePlus, Plus, Ruler, Trash2 } from 'lucide-react'
+import { useRef, useState, type ChangeEvent } from 'react'
 import { TrendChart } from '../../components/charts'
 import { Button, Card, Chip, EmptyState, Field, IconButton, NumberInput, SectionTitle, Sheet, Tabs } from '../../components/ui'
 import { db } from '../../lib/db'
 import { compressImage } from '../../lib/image'
+import { photoDate } from '../../lib/photo-date'
 import { addProgressPhoto, deleteProgressPhoto, useImages } from '../../lib/photos'
 import type { Measurement, ProgressPhoto, StoredPhoto } from '../../lib/types'
 import { cn, formatNumber, formatShortDate, fromISODate, toISODate, uid } from '../../lib/utils'
-import { alertDialog, confirmDelete } from '../../lib/dialog'
+import { alertDialog, confirmDelete, toast } from '../../lib/dialog'
 
 type MeasureKey = Exclude<keyof Measurement, 'id' | 'date'>
 
@@ -146,23 +147,45 @@ function FullPhoto({ photo, className }: { photo: StoredPhoto; className: string
 
 export function ProgressPhotos() {
   const photos = useLiveQuery(() => db.photos.orderBy('date').reverse().toArray(), [])
-  const fileRef = useRef<HTMLInputElement>(null)
+  const camera = useRef<HTMLInputElement>(null)
+  const gallery = useRef<HTMLInputElement>(null)
   const [pose, setPose] = useState<ProgressPhoto['pose']>('front')
   const [busy, setBusy] = useState(false)
   const [viewing, setViewing] = useState<StoredPhoto | null>(null)
   const [compare, setCompare] = useState<string[] | null>(null)
   const list = (photos ?? []).filter((p) => p.pose === pose)
 
-  const add = async (file: File) => {
+  /** Une photo prise à l'instant est datée du jour ; une photo de la galerie, du jour où elle a été prise. */
+  const add = async (files: File[], fromGallery: boolean) => {
     setBusy(true)
-    try {
-      const dataUrl = await compressImage(file, 1080, 0.78)
-      await addProgressPhoto({ id: uid(), date: toISODate(), pose, dataUrl, createdAt: Date.now() })
-    } catch {
-      void alertDialog({ title: 'Impossible de lire cette photo', message: 'Essaie avec une autre image (JPEG ou PNG).' })
-    } finally {
-      setBusy(false)
+    let added = 0
+    let undated = 0
+    for (const file of files) {
+      try {
+        const taken = fromGallery ? await photoDate(file) : toISODate()
+        const dataUrl = await compressImage(file, 1080, 0.78)
+        await addProgressPhoto({ id: uid(), date: taken ?? toISODate(), pose, dataUrl, createdAt: Date.now() })
+        added++
+        if (!taken) undated++
+      } catch {
+        /* photo suivante : le bilan est affiché à la fin */
+      }
     }
+    setBusy(false)
+    const failed = files.length - added
+    const many = undated > 1
+    const dateHelp =
+      undated > 0 && `${many ? `${undated} photos sans date sont rangées` : 'Une photo sans date est rangée'} à aujourd'hui. Pour corriger, touche la photo et change sa date.`
+    if (failed) {
+      const title = files.length === 1 ? 'Impossible de lire cette photo' : `${failed} photo${failed > 1 ? 's' : ''} sur ${files.length} impossible${failed > 1 ? 's' : ''} à lire`
+      void alertDialog({ title, message: ['Essaie avec une autre image (JPEG ou PNG).', dateHelp].filter(Boolean).join(' ') })
+    } else if (dateHelp) void alertDialog({ title: 'Date à vérifier', message: dateHelp })
+    else if (fromGallery) toast(added > 1 ? `${added} photos ajoutées à leur date de prise ✓` : 'Photo ajoutée à sa date de prise ✓')
+  }
+  const onPick = (fromGallery: boolean) => (e: ChangeEvent<HTMLInputElement>) => {
+    const files = [...(e.target.files ?? [])]
+    e.target.value = ''
+    if (files.length) void add(files, fromGallery)
   }
 
   const pickForCompare = (p: StoredPhoto) => {
@@ -194,14 +217,23 @@ export function ProgressPhotos() {
         />
         {compare && <p className="mt-2 text-xs text-accent-soft">Choisis deux photos à comparer ({compare.length}/2).</p>}
         <div className="mt-3 grid grid-cols-3 gap-2">
-          <button
-            onClick={() => fileRef.current?.click()}
-            disabled={busy}
-            className="press flex aspect-[3/4] flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-accent/40 text-xs text-accent active:bg-accent/10"
-          >
-            <Camera size={22} />
-            {busy ? 'Ajout…' : 'Ajouter'}
-          </button>
+          <div className="grid aspect-[3/4] grid-rows-2 gap-2">
+            {[
+              { label: 'Prendre', name: 'Prendre une photo', Icon: Camera, input: camera },
+              { label: 'Galerie', name: 'Choisir dans la galerie', Icon: ImagePlus, input: gallery },
+            ].map(({ label, name, Icon, input }) => (
+              <button
+                key={label}
+                aria-label={name}
+                onClick={() => input.current?.click()}
+                disabled={busy}
+                className="press flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-accent/40 text-xs text-accent active:bg-accent/10 disabled:opacity-50"
+              >
+                <Icon size={20} />
+                {busy ? 'Ajout…' : label}
+              </button>
+            ))}
+          </div>
           {list.map((p) => (
             <button
               key={p.id}
@@ -227,18 +259,8 @@ export function ProgressPhotos() {
           ))}
         </div>
         <p className="mt-3 text-xs text-faint">Les photos restent sur ton téléphone. Même lumière, même distance, même pose : la comparaison n'en sera que plus parlante.</p>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          capture="user"
-          className="hidden"
-          onChange={(e) => {
-            const f = e.target.files?.[0]
-            e.target.value = ''
-            if (f) void add(f)
-          }}
-        />
+        <input ref={camera} type="file" accept="image/*" capture="user" className="hidden" onChange={onPick(false)} />
+        <input ref={gallery} type="file" accept="image/*" multiple aria-label="Photos de la galerie" className="hidden" onChange={onPick(true)} />
       </Card>
 
       <Sheet open={!!viewing} onClose={() => setViewing(null)} title={viewing ? `${POSE_LABELS[viewing.pose]} · ${formatShortDate(fromISODate(viewing.date))}` : ''}>

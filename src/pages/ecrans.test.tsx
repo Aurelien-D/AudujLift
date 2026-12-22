@@ -8,6 +8,15 @@ import { db, saveSettings } from '../lib/db'
 import type { Food, StoredPhoto } from '../lib/types'
 import { toISODate } from '../lib/utils'
 
+vi.mock('../lib/image', async (original) => ({
+  ...(await original<typeof import('../lib/image')>()),
+  compressImage: async (f: File) => {
+    if (f.name === 'abimee.jpg') throw new Error('illisible')
+    return 'data:image/png;base64,AA=='
+  },
+}))
+vi.mock('../lib/photo-date', () => ({ photoDate: async (f: File) => (f.name === 'ancienne.jpg' ? '2025-03-09' : null) }))
+
 vi.stubGlobal('scrollTo', () => {})
 class Observer {
   observe() {}
@@ -70,5 +79,16 @@ describe('écrans', () => {
     await waitFor(() => expect(screen.getByText(/Choisis deux photos/).textContent).toContain('(1/2)'))
     fireEvent.click(screen.getAllByAltText(/^Profil du/)[1])
     await screen.findByRole('dialog', { name: 'Avant / après' })
+  })
+
+  it('ajoute plusieurs photos de la galerie, à leur date de prise', async () => {
+    open('/progress')
+    const files = ['ancienne.jpg', 'capture.png', 'abimee.jpg'].map((n) => new File(['x'], n))
+    fireEvent.change(await screen.findByLabelText('Photos de la galerie'), { target: { files } })
+    await screen.findByText('1 photo sur 3 impossible à lire')
+    expect((await db.photos.orderBy('date').toArray()).map((p) => [p.date, p.pose])).toEqual([
+      ['2025-03-09', 'front'],
+      [toISODate(), 'front'],
+    ])
   })
 })

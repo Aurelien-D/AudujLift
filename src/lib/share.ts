@@ -1,6 +1,7 @@
 // Partage de routines par lien : la routine est compressée dans l'adresse elle-même.
 // Aucun serveur : le lien voyage par SMS, WhatsApp, AirDrop… et s'importe sur le téléphone de l'ami.
-import type { Exercise, Routine, RoutineExercise, SetData } from './types'
+import { isValidRange } from './progression'
+import type { Exercise, RepRange, Routine, RoutineExercise, SetData } from './types'
 import { normalize } from './utils'
 
 export const SHARE_VERSION = 1
@@ -14,7 +15,7 @@ export interface SharePayload {
   from: string
   routine: {
     name: string
-    exercises: { exercise: SharedExercise; sets: SetData[]; restSec: number; notes?: string; supersetId?: string }[]
+    exercises: { exercise: SharedExercise; sets: SetData[]; restSec: number; notes?: string; supersetId?: string; repRange?: RepRange }[]
   }
 }
 
@@ -39,7 +40,7 @@ export function buildSharePayload(routine: Routine, exercises: Map<string, Exerc
           : { id: re.exerciseId, name: 'Exercice', muscle: 'corps-entier', secondary: [], equipment: 'autre', kind: 'weight_reps' }
         // Les charges sont propres à chacun : on ne partage que la structure (séries, reps, durées)
         const sets = re.sets.map(({ type, reps, duration, distance }) => ({ type, reps, duration, distance }))
-        return { exercise, sets, restSec: re.restSec, notes: re.notes, supersetId: re.supersetId }
+        return { exercise, sets, restSec: re.restSec, notes: re.notes, supersetId: re.supersetId, repRange: re.repRange }
       }),
     },
   }
@@ -130,5 +131,6 @@ export function sharedRoutineExercises(p: SharePayload, mapping: Map<string, str
     restSec: e.restSec,
     notes: e.notes,
     supersetId: e.supersetId,
+    repRange: e.repRange && isValidRange(e.repRange) ? { min: e.repRange.min, max: e.repRange.max } : undefined,
   }))
 }

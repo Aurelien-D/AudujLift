@@ -1,5 +1,5 @@
 // Analyses d'entraînement : volume par muscle, stagnation, charge conseillée selon le RPE.
-import { roundLoad } from './progression'
+import { loadStep, roundLoad } from './progression'
 import { exerciseHistory, type ExerciseSession } from './stats'
 import type { Exercise, MuscleGroup, Workout } from './types'
 
@@ -62,7 +62,7 @@ export interface Stagnation {
  * Stagnation : les 3 dernières séances d'un exercice n'ont pas dépassé le meilleur 1RM estimé atteint avant elles.
  * `history` est trié du plus récent au plus ancien (comme `exerciseHistory`).
  */
-export function detectStagnation(exerciseId: string, history: ExerciseSession[], window = 3): Stagnation | undefined {
+export function detectStagnation(exerciseId: string, history: ExerciseSession[], window = 3, exercise?: Exercise): Stagnation | undefined {
   const withLoad = history.filter((s) => s.bestE1rm > 0)
   if (withLoad.length < window + 1) return undefined
   const recent = withLoad.slice(0, window)
@@ -72,7 +72,9 @@ export function detectStagnation(exerciseId: string, history: ExerciseSession[],
   if (recentBest > best * 1.005) return undefined
   const lastWeight = recent[0].maxWeight
   if (!lastWeight) return undefined
-  return { exerciseId, best, sessions: window, lastWeight, deloadWeight: Math.max(0, roundLoad(lastWeight * 0.9)) }
+  // −10 %, et au moins un palier de moins : arrondie, une charge légère resterait sinon la même
+  const step = loadStep(exercise, lastWeight)
+  return { exerciseId, best, sessions: window, lastWeight, deloadWeight: Math.max(0, Math.min(roundLoad(lastWeight * 0.9, step), lastWeight - step)) }
 }
 
 /** Exercices en stagnation parmi ceux travaillés ces 30 derniers jours. */
@@ -83,7 +85,7 @@ export function stagnations(workouts: Workout[], exercises: Map<string, Exercise
   for (const id of recentIds) {
     const ex = exercises.get(id)
     if (!ex || ex.kind !== 'weight_reps') continue
-    const s = detectStagnation(id, exerciseHistory(ex, workouts))
+    const s = detectStagnation(id, exerciseHistory(ex, workouts), 3, ex)
     if (s) out.push(s)
   }
   return out
@@ -99,13 +101,13 @@ export function e1rmFromRpe(weight: number, reps: number, rpe: number): number {
 
 /**
  * Charge à viser pour `targetReps` répétitions à `targetRpe` (8 par défaut : 2 reps en réserve),
- * d'après la dernière série notée. Renvoie undefined si l'écart est inférieur à un palier de 2,5 kg.
+ * d'après la dernière série notée. Renvoie undefined si l'écart est inférieur à un palier de charge.
  */
-export function rpeLoadSuggestion(last: { weight: number; reps: number; rpe: number }, planned: { weight?: number; reps: number }, targetRpe = 8): number | undefined {
+export function rpeLoadSuggestion(last: { weight: number; reps: number; rpe: number }, planned: { weight?: number; reps: number }, step = 2.5, targetRpe = 8): number | undefined {
   if (!last.weight || !last.reps || !planned.reps) return undefined
   const max = e1rmFromRpe(last.weight, last.reps, last.rpe)
-  const ideal = roundLoad(max / (1 + (planned.reps + (10 - targetRpe)) / 30))
+  const ideal = roundLoad(max / (1 + (planned.reps + (10 - targetRpe)) / 30), step)
   const current = planned.weight ?? last.weight
-  if (ideal <= 0 || Math.abs(ideal - current) < 2.5) return undefined
+  if (ideal <= 0 || Math.abs(ideal - current) < step) return undefined
   return ideal
 }

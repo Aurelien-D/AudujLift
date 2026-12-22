@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { estimateDurationMin, progressedWeight, roundLoad, warmupSets } from './progression'
-import type { SetData } from './types'
+import { estimateDurationMin, loadStep, nextReps, progressedWeight, roundLoad, suggestedRange, warmupSets, withRange } from './progression'
+import type { Exercise, SetData } from './types'
 
 const n = (weight: number | undefined, reps: number | undefined): SetData => ({ type: 'normal', weight, reps })
 
@@ -25,6 +25,44 @@ describe('progressedWeight', () => {
   it("ne tient pas compte des séries d'échauffement", () => {
     const last: SetData[] = [{ type: 'warmup', weight: 40, reps: 5 }, n(80, 8), n(80, 8), n(80, 8)]
     expect(progressedWeight([{ type: 'warmup', reps: 5 }, ...target], last)).toEqual({ from: 80, to: 82.5 })
+  })
+})
+
+describe('loadStep', () => {
+  const ex = (equipment: Exercise['equipment'], loadStep?: number) => ({ equipment, kind: 'weight_reps' as const, loadStep })
+
+  it("s'adapte au matériel et à la charge", () => {
+    expect(loadStep(ex('halteres'), 10)).toBe(1)
+    expect(loadStep(ex('halteres'), 30)).toBe(2.5)
+    expect(loadStep(ex('barre'), 15)).toBe(2.5)
+    expect(loadStep(undefined, 10)).toBe(2.5)
+  })
+
+  it('laisse la priorité au palier choisi', () => {
+    expect(loadStep(ex('machine', 5), 10)).toBe(5)
+    expect(progressedWeight([n(undefined, 12)], [n(10, 12)], ex('halteres'))).toEqual({ from: 10, to: 11 })
+    expect(progressedWeight([n(undefined, 12)], [n(10, 12)], ex('halteres', 2))).toEqual({ from: 10, to: 12 })
+  })
+})
+
+describe('fourchettes de reps', () => {
+  const range = { min: 8, max: 12 }
+
+  it('vise une rep de plus, sans sortir de la fourchette', () => {
+    expect([undefined, 5, 8, 11, 12, 15].map((r) => nextReps(range, r))).toEqual([8, 8, 9, 12, 12, 12])
+    expect(nextReps(range, 9, 0)).toBe(9)
+  })
+
+  it("part du bas de la fourchette, sans toucher à l'échauffement", () => {
+    expect(withRange([{ type: 'warmup', reps: 5 }, n(undefined, 10)], range).map((s) => s.reps)).toEqual([5, 8])
+  })
+
+  it('propose toujours une fourchette valable', () => {
+    for (const reps of [undefined, 0, 1, 5, 8, 12, 25]) {
+      const r = suggestedRange(reps)
+      expect(r.min).toBeGreaterThanOrEqual(1)
+      expect(r.max).toBeGreaterThan(r.min)
+    }
   })
 })
 

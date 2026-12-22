@@ -1,7 +1,8 @@
-import { Minus, Plus, Timer, Trash2 } from 'lucide-react'
+import { Minus, Plus, Repeat, Timer, Trash2, X } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
-import type { Exercise, SetType } from '../lib/types'
+import type { Exercise, RepRange, SetType } from '../lib/types'
 import { promptDialog, toast } from '../lib/dialog'
+import { suggestedRange } from '../lib/progression'
 import { cn, formatClock, formatNumber, parseDuration } from '../lib/utils'
 import { SET_TYPE_LABELS } from '../lib/workout'
 import { ActionList, inputClass, Sheet } from './ui'
@@ -59,6 +60,44 @@ export function RestSelect({ value, onChange, field }: { value: number; onChange
   )
 }
 
+const countFrom = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
+
+/** Objectif de reps d'un exercice : nombre fixe, ou fourchette « 8 à 12 » (les reps montent d'abord, puis la charge). */
+export function RepRangeSelect({ value, reps, onChange }: { value: RepRange | undefined; reps: number | undefined; onChange: (v: RepRange | undefined) => void }) {
+  const box = 'inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-raised/80 px-2.5 text-xs text-fg-soft'
+  if (!value)
+    return (
+      <button onClick={() => onChange(suggestedRange(reps))} className={cn(box, 'press')}>
+        <Repeat size={14} className="text-accent" /> Fourchette de reps
+      </button>
+    )
+  const pick = (label: string, current: number, options: number[], set: (n: number) => void) => (
+    <select
+      aria-label={label}
+      value={current}
+      onChange={(e) => set(Number(e.target.value))}
+      className="min-h-9 min-w-8 appearance-none bg-transparent text-center font-semibold text-fg outline-none"
+    >
+      {options.map((n) => (
+        <option key={n} value={n}>
+          {n}
+        </option>
+      ))}
+    </select>
+  )
+  return (
+    <span className={cn(box, 'pr-0')}>
+      <Repeat size={14} className="text-accent" />
+      {pick('Reps minimum', value.min, countFrom(1, 30), (min) => onChange({ min, max: Math.max(value.max, min + 1) }))}à
+      {pick('Reps maximum', value.max, countFrom(value.min + 1, 40), (max) => onChange({ ...value, max }))}
+      reps
+      <button aria-label="Revenir à un nombre de reps fixe" onClick={() => onChange(undefined)} className="press flex size-9 items-center justify-center text-muted">
+        <X size={14} />
+      </button>
+    </span>
+  )
+}
+
 /** Libellé de la série : numéro pour les séries de travail, « É » pour l'échauffement, D/F pour dégressive/échec. */
 export function setLabels(types: SetType[]): string[] {
   let n = 0
@@ -103,17 +142,17 @@ export interface Column {
   step: number
 }
 
-/** Colonnes affichées selon le type d'exercice */
-export function columnsFor(kind: Exercise['kind']): [Column, Column] {
+/** Colonnes affichées selon le type d'exercice (`loadStep` : pas des boutons −/+ de la charge) */
+export function columnsFor(kind: Exercise['kind'], loadStep = 2.5): [Column, Column] {
   switch (kind) {
     case 'bodyweight':
       return [
-        { key: 'weight', label: '+kg', decimals: true, step: 2.5 },
+        { key: 'weight', label: '+kg', decimals: true, step: loadStep },
         { key: 'reps', label: 'Reps', decimals: false, step: 1 },
       ]
     case 'duration':
       return [
-        { key: 'weight', label: '+kg', decimals: true, step: 2.5 },
+        { key: 'weight', label: '+kg', decimals: true, step: loadStep },
         { key: 'duration', label: 'Sec', decimals: false, step: 5 },
       ]
     case 'cardio':
@@ -123,7 +162,7 @@ export function columnsFor(kind: Exercise['kind']): [Column, Column] {
       ]
     default:
       return [
-        { key: 'weight', label: 'kg', decimals: true, step: 2.5 },
+        { key: 'weight', label: 'kg', decimals: true, step: loadStep },
         { key: 'reps', label: 'Reps', decimals: false, step: 1 },
       ]
   }
@@ -142,17 +181,17 @@ export function writeCol(v: number | undefined, col: Column): number | undefined
 export function formatSet(s: Partial<Record<Column['key'], number>>, kind: Exercise['kind']): string {
   switch (kind) {
     case 'bodyweight':
-      return `${s.weight ? `+${formatNumber(s.weight)} kg × ` : ''}${s.reps ?? 0} reps`
+      return `${s.weight ? `+${formatNumber(s.weight, 2)} kg × ` : ''}${s.reps ?? 0} reps`
     case 'duration':
-      return `${s.weight ? `+${formatNumber(s.weight)} kg · ` : ''}${s.duration ?? 0} s`
+      return `${s.weight ? `+${formatNumber(s.weight, 2)} kg · ` : ''}${s.duration ?? 0} s`
     case 'cardio':
       return [s.distance ? `${formatNumber(s.distance, 2)} km` : '', s.duration ? `${Math.round(s.duration / 60)} min` : ''].filter(Boolean).join(' · ') || '—'
     default:
-      return `${formatNumber(s.weight ?? 0)} kg × ${s.reps ?? 0}`
+      return `${formatNumber(s.weight ?? 0, 2)} kg × ${s.reps ?? 0}`
   }
 }
 
-/** Boutons −/+ pour ajuster la série en cours d'une main (±2,5 kg, ±1 rep…). */
+/** Boutons −/+ pour ajuster la série en cours d'une main (± un palier de charge, ±1 rep…). */
 export function SetStepper({
   set,
   cols,

@@ -331,7 +331,7 @@ export default function Profile() {
               checked={s.autoProgression}
               onChange={(autoProgression) => patch({ autoProgression })}
               label="Progression automatique"
-              hint="+2,5 kg quand toutes les reps visées ont été réussies."
+              hint="Charge augmentée quand toutes les reps visées ont été réussies. Le palier dépend de l'exercice et se règle sur sa fiche (crayon)."
             />
             <Toggle checked={s.askRpe} onChange={(askRpe) => patch({ askRpe })} label="Noter l'effort (RPE)" hint="Propose une note de 6 à 10 après chaque série (facultatif)." />
             <Toggle

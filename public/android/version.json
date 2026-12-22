@@ -1,4 +1,4 @@
 {
-  "version": "1.0.9",
-  "notes": "Sauvegarde automatique chaque semaine, avec tous les profils. La progression ne se bloque plus après la mise à jour d'une routine, et une séance oubliée garde sa vraie durée."
+  "version": "1.1.0",
+  "notes": "Progression adaptée à chaque exercice : la charge monte d'un palier qui convient (réglable sur la fiche), et tu peux viser une fourchette de reps, par exemple 8 à 12. Les photos des exercices de tes routines s'affichent aussi sans réseau."
 }

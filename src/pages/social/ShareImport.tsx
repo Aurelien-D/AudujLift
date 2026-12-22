@@ -7,6 +7,7 @@ import { db } from '../../lib/db'
 import { MUSCLE_LABELS } from '../../lib/exercises-data'
 import { recordFriend } from '../../lib/friends'
 import { activeProfile } from '../../lib/profiles'
+import { formatRange } from '../../lib/progression'
 import { decodeShare, planImport, sharedRoutineExercises, type SharePayload } from '../../lib/share'
 import { uid } from '../../lib/utils'
 import { alertDialog } from '../../lib/dialog'
@@ -105,7 +106,8 @@ export default function ShareImport() {
           <div key={i} className="px-4 py-2.5">
             <div className="font-medium">{e.exercise.name}</div>
             <div className="text-xs text-muted">
-              {MUSCLE_LABELS[e.exercise.muscle] ?? ''} · {e.sets.length} × {e.sets.map((s) => formatSet(s, e.exercise.kind).replace(/^0 kg × /, '')).join(', ')}
+              {MUSCLE_LABELS[e.exercise.muscle] ?? ''} · {e.sets.length} ×{' '}
+              {e.repRange ? `${formatRange(e.repRange)} reps` : e.sets.map((s) => formatSet(s, e.exercise.kind).replace(/^0 kg × /, '')).join(', ')}
             </div>
             {e.notes && <div className="mt-0.5 text-xs text-accent-soft/80">{e.notes}</div>}
           </div>

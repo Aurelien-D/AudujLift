@@ -4,9 +4,11 @@ import { db } from '../lib/db'
 import { EQUIPMENT_LABELS, exerciseImages, KIND_LABELS, MUSCLE_LABELS } from '../lib/exercises-data'
 import { useExercises } from '../lib/hooks'
 import type { Equipment, Exercise, ExerciseKind, MuscleGroup } from '../lib/types'
+import { usePhoto } from '../lib/exercise-photos'
 import { filterExercises } from '../lib/exercise-search'
+import { LOAD_STEPS, usesBar } from '../lib/progression'
 import { compressImage } from '../lib/image'
-import { cn, normalize, uid } from '../lib/utils'
+import { cn, formatNumber, normalize, uid } from '../lib/utils'
 import { Button, Chip, Field, inputClass, Select, Sheet } from './ui'
 
 /** Nombre d'exercices affichés par page (la liste complète en compte ~900) */
@@ -26,7 +28,10 @@ export function EquipmentSelect({ value, onChange }: { value: Equipment | 'all';
 }
 
 export function ExerciseThumb({ exercise, selected }: { exercise: Exercise; selected?: boolean }) {
-  const [img] = exerciseImages(exercise)
+  const [url] = exerciseImages(exercise)
+  const src = usePhoto(url)
+  const [failed, setFailed] = useState<string>()
+  const img = src && failed !== src ? src : undefined
   return (
     <div
       className={cn(
@@ -34,7 +39,7 @@ export function ExerciseThumb({ exercise, selected }: { exercise: Exercise; sele
         selected ? 'bg-accent text-on-accent' : 'bg-raised text-fg-soft',
       )}
     >
-      {selected ? <Check size={20} /> : img ? <img src={img} alt="" loading="lazy" className="size-full object-cover" /> : exercise.name.charAt(0)}
+      {selected ? <Check size={20} /> : img ? <img src={img} alt="" loading="lazy" onError={() => setFailed(img)} className="size-full object-cover" /> : exercise.name.charAt(0)}
     </div>
   )
 }
@@ -196,6 +201,7 @@ export function ExerciseForm({
   const [secondary, setSecondary] = useState<MuscleGroup[]>(base?.secondary ?? [])
   const [equipment, setEquipment] = useState<Equipment>(base?.equipment ?? 'halteres')
   const [kind, setKind] = useState<ExerciseKind>(base?.kind ?? 'weight_reps')
+  const [step, setStep] = useState(base?.loadStep)
   const [notes, setNotes] = useState(base?.notes ?? '')
   const [photo, setPhoto] = useState<string | undefined>(base?.photo)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -215,6 +221,7 @@ export function ExerciseForm({
       secondary: secondary.filter((m) => m !== muscle),
       equipment,
       kind,
+      loadStep: kind === 'cardio' ? undefined : step,
       notes: notes.trim() || undefined,
       photo,
     }
@@ -252,6 +259,18 @@ export function ExerciseForm({
             <Select value={kind} onChange={setKind} options={Object.entries(KIND_LABELS).map(([value, label]) => ({ value: value as ExerciseKind, label }))} />
           </Field>
         </div>
+        {kind !== 'cardio' && (
+          <Field label="Palier de charge (progression automatique, boutons − / +)">
+            <Select
+              value={step ? String(step) : 'auto'}
+              onChange={(v) => setStep(v === 'auto' ? undefined : Number(v))}
+              options={[
+                { value: 'auto', label: kind === 'weight_reps' && !usesBar({ equipment }) ? 'Automatique : 1 kg sous 20 kg, puis 2,5 kg' : 'Automatique : 2,5 kg' },
+                ...LOAD_STEPS.map((n) => ({ value: String(n), label: `${formatNumber(n, 2)} kg` })),
+              ]}
+            />
+          </Field>
+        )}
         <div>
           <div className="mb-1.5 text-xs font-medium text-muted">Photo (machine, réglages, position…)</div>
           {photo ? (

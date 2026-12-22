@@ -1,6 +1,6 @@
 # Fabrique l'APK Android, sans ordinateur : onglet Actions → APK Android → Run workflow, sur la branche de la version.
-# La clé de signature vit dans l'environnement GitHub « signature-apk » : elle n'est remise qu'à la tâche « signer »,
-# après l'accord du propriétaire, et jamais à celles qui exécutent les dépendances (npm, Gradle).
+# La clé de signature vit dans l'environnement GitHub « signature-apk » : elle n'est remise qu'à la tâche « signer »
+# (après accord, si l'environnement en exige un), et jamais à celles qui exécutent les dépendances (npm, Gradle).
 name: APK Android
 
 on:

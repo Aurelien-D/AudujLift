@@ -61,15 +61,14 @@ L'appli Android embarque le site compilé dans une coquille native (Capacitor, d
 
 1. Sur une branche, montez `version` dans `package.json` et `package-lock.json`, mettez le même numéro dans `public/android/version.json` avec une phrase dans `notes`, puis ouvrez une pull request.
 2. **Actions → APK Android → Run workflow**, en choisissant cette branche (pas `main`).
-3. Quand GitHub demande l'accord pour `signature-apk`, vérifiez que c'est bien vous qui avez lancé la fabrication, puis acceptez.
-4. L'APK signé et contrôlé est ajouté à la branche. Installez-le par-dessus l'appli pour l'essayer (lien dans le résumé de l'exécution).
-5. Fusionnez la pull request : les téléphones se voient proposer la mise à jour.
+3. L'APK signé et contrôlé est ajouté à la branche. Installez-le par-dessus l'appli pour l'essayer (lien dans le résumé de l'exécution).
+4. Fusionnez la pull request : les téléphones se voient proposer la mise à jour.
 
 L'APK est refusé s'il n'est pas signé avec la clé d'origine ou si les numéros de version ne concordent pas.
 
 ### Clé de signature sur GitHub (une seule fois)
 
-1. **Settings → Environments → New environment** : `signature-apk`. Cochez **Required reviewers** et ajoutez-vous ; laissez **Prevent self-review** décoché.
+1. **Settings → Environments → New environment** : `signature-apk`. Facultatif : cochez **Required reviewers** et ajoutez-vous (en laissant **Prevent self-review** décoché) pour que chaque signature attende votre accord. Sans cela, toute personne qui peut écrire dans le dépôt peut faire signer un APK.
 2. Dans cet environnement (et non dans les secrets du dépôt), ajoutez quatre **Environment secrets** :
 
    | Nom | Valeur |

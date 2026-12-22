@@ -2,7 +2,7 @@
 // recherche et scan instantanés, même hors connexion. Généré par scripts/off-popular.py.
 import { scoreName } from './ciqual'
 import type { Food, Nutrients } from './types'
-import { normalize } from './utils'
+import { loadOnce, normalize } from './utils'
 
 /** [code, nom, marque, kcal, prot, gluc, lip, sucres, fibres, AGS, sel, portion, unité, nutriscore, image] */
 export type OffRow = [
@@ -30,19 +30,16 @@ interface Indexed {
   words: string[]
 }
 
-let index: Promise<{ items: Indexed[]; byCode: Map<string, OffRow> }> | undefined
+const loadRows = loadOnce(() => import('../data/off-fr.json').then((m) => m.default as OffRow[]))
 
-function load() {
-  index ??= import('../data/off-fr.json').then((m) => {
-    const rows = m.default as OffRow[]
-    const items = rows.map((row, rank) => {
-      const name = normalize(`${row[1]} ${row[2]}`)
-      return { row, rank, name, words: name.split(/[^a-z0-9]+/).filter(Boolean) }
-    })
-    return { items, byCode: new Map(rows.map((r) => [r[0], r])) }
-  })
-  return index
-}
+// Deux index séparés : un scan n'attend pas celui de la recherche par nom, plus long à construire
+const loadCodes = loadOnce(async () => new Map((await loadRows()).map((r) => [r[0], r])))
+const loadNames = loadOnce(async () =>
+  (await loadRows()).map((row, rank): Indexed => {
+    const name = normalize(`${row[1]} ${row[2]}`)
+    return { row, rank, name, words: name.split(/[^a-z0-9]+/).filter(Boolean) }
+  }),
+)
 
 /** URL de la photo de face sur le serveur d'images d'Open Food Facts */
 export function offImageUrl(code: string, image: string | null): string | undefined {
@@ -79,7 +76,7 @@ export async function searchPopularProducts(query: string, limit = 30): Promise<
     .split(/[^a-z0-9]+/)
     .filter(Boolean)
   if (!words.length) return []
-  const { items } = await load()
+  const items = await loadNames()
   return (
     items
       .map((it) => ({ it, s: scoreName(words, it) }))
@@ -93,7 +90,6 @@ export async function searchPopularProducts(query: string, limit = 30): Promise<
 }
 
 export async function findPopularByBarcode(code: string): Promise<Food | null> {
-  const { byCode } = await load()
-  const row = byCode.get(code)
+  const row = (await loadCodes()).get(code)
   return row ? offRowToFood(row) : null
 }

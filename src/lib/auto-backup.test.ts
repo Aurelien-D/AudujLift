@@ -56,4 +56,18 @@ describe('runAutoBackup', () => {
     expect(autoBackupState()).toMatchObject({ error: 'Plus de place', files: written.slice(1) })
     vi.useRealTimers()
   })
+
+  it('garde les semaines précédentes quand on appuie plusieurs fois sur « Maintenant »', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(now + 100 * DAY)
+    await runAutoBackup()
+    const weeks = autoBackupState().files!.slice(1)
+    vi.mocked(deleteDocument).mockClear()
+    for (let i = 0; i < 5; i++) {
+      vi.setSystemTime(now + 107 * DAY + i * 60_000)
+      await runAutoBackup(true)
+    }
+    expect(autoBackupState().files).toEqual([...weeks, vi.mocked(writeDocument).mock.lastCall![1]])
+    expect(deleteDocument).toHaveBeenCalledTimes(1 + 4)
+  })
 })

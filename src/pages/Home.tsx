@@ -11,7 +11,7 @@ import { autoBackupHealthy, useAutoBackup } from '../lib/auto-backup'
 import { saveBackupFile } from '../lib/backup'
 import { db } from '../lib/db'
 import { MUSCLE_LABELS } from '../lib/exercises-data'
-import { useActiveWorkout, useDoneWorkouts, useExerciseMap, useLatestBodyweight, useNow, useSettings } from '../lib/hooks'
+import { useActiveWorkout, useDoneWorkouts, useExerciseMap, useLatestBodyweight, useNow, useSettings, useToday } from '../lib/hooks'
 import { activeProfile } from '../lib/profiles'
 import { estimateDurationMin } from '../lib/progression'
 import { BACKUP_EVERY_DAYS, COPY_EVERY_DAYS, needsBackup } from '../lib/reminders'
@@ -62,7 +62,7 @@ export default function Home() {
     settings.weeklyWorkoutGoal,
   )
   const volume = useMemo(() => ({ now: volumeBetween(list, exMap, monday, Infinity), before: volumeBetween(list, exMap, monday - 7 * DAY, monday) }), [list, exMap, monday])
-  const records = useMemo(() => recentPRs(list.slice(0, 40), exMap, Date.now() - 30 * DAY), [list, exMap])
+  const records = useMemo(() => recentPRs(list, exMap, Date.now() - 30 * DAY), [list, exMap])
 
   // Routine suggérée : celle utilisée il y a le plus longtemps (rotation naturelle d'un programme)
   const next = useMemo(() => {
@@ -82,7 +82,7 @@ export default function Home() {
   const last = list[0]
   const hour = new Date().getHours()
   const hello = hour < 5 ? 'Bonne nuit' : hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir'
-  const today = toISODate()
+  const today = useToday()
   const oldestData = Math.min(list.at(-1)?.startedAt ?? Infinity, oldestEntry ?? Infinity)
   const autoBackup = autoBackupHealthy(autoState)
   const backupDue = needsBackup(settings.lastBackupAt, Number.isFinite(oldestData) ? oldestData : undefined, Date.now(), autoBackup ? COPY_EVERY_DAYS : BACKUP_EVERY_DAYS)

@@ -87,4 +87,36 @@ describe('partage de routine', () => {
     // déjà importé une fois : rien n'est recréé (même nom)
     expect(planImport(p, [bench, { ...toCreate[0], id: 'custom-zzz' }]).toCreate).toHaveLength(0)
   })
+
+  it('ne garde d’un lien reçu que les champs attendus', async () => {
+    const bad = {
+      v: 1,
+      from: 42,
+      routine: {
+        name: 'Piège',
+        exercises: [
+          null,
+          {
+            exercise: { id: 'x', name: 'X', muscle: 'inconnu', kind: 'autre', photo: 'https://pisteur.example/a.jpg', ref: 'https://pisteur.example' },
+            sets: [{ type: 'z', reps: -5 }, 3],
+            restSec: 'x',
+          },
+          { exercise: { id: 'custom-abc', name: 'Nom changé', muscle: 'dos', kind: 'weight_reps' }, sets: 'non', restSec: 60 },
+        ],
+      },
+    }
+    const p = await decodeShare(
+      'j' +
+        btoa(unescape(encodeURIComponent(JSON.stringify(bad))))
+          .replace(/\+/g, '-')
+          .replace(/\//g, '_')
+          .replace(/=+$/, ''),
+    )
+    expect(p.from).toBe('Un ami')
+    expect(p.routine.exercises).toHaveLength(2)
+    expect(p.routine.exercises[0]).toMatchObject({ exercise: { muscle: 'corps-entier', kind: 'weight_reps' }, sets: [{ type: 'normal', reps: undefined }], restSec: 90 })
+    expect(JSON.stringify(p)).not.toContain('pisteur')
+    // L'exercice perso déjà présent sous un autre nom n'est pas recréé par-dessus
+    expect(planImport(p, [machine]).toCreate.map((e) => e.id)).toEqual(['custom-x'])
+  })
 })

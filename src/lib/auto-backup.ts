@@ -84,10 +84,13 @@ async function write(ask: boolean): Promise<boolean> {
     const path = `${AUTO_BACKUP_FOLDER}/audujlift-auto-${toISODate(now)}-${time}.json`
     await writeDocument(await exportBackup(), path)
     // Les anciennes ne sont effacées qu'une fois la nouvelle entièrement écrite
-    const files = [...(state.files ?? []), path]
-    const old = files.splice(0, Math.max(0, files.length - AUTO_BACKUP_KEEP))
+    // Une seule par jour : plusieurs appuis sur « Maintenant » ne chassent pas celles des semaines précédentes
+    const today = path.slice(0, path.length - '-hhmmss.json'.length)
+    const sameDay = (f: string) => f.startsWith(today)
+    const files = [...(state.files ?? []).filter((f) => !sameDay(f)), path]
+    const old = [...(state.files ?? []).filter(sameDay), ...files.splice(0, Math.max(0, files.length - AUTO_BACKUP_KEEP))]
     update({ at: now.getTime(), files, error: undefined, failedAt: undefined })
-    for (const f of old) await deleteDocument(f)
+    for (const f of old) if (f !== path) await deleteDocument(f)
     return true
   } catch (e) {
     update({ failedAt: Date.now(), error: (e as Error)?.message || 'Erreur inconnue' })

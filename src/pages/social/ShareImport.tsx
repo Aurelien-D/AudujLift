@@ -13,7 +13,7 @@ import { uid } from '../../lib/utils'
 import { alertDialog } from '../../lib/dialog'
 
 /** L'appli tourne-t-elle comme appli installée (écran d'accueil) ? */
-const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
+const isStandalone = () => __NATIVE__ || window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
 
 export default function ShareImport() {
   const [params] = useSearchParams()
@@ -33,22 +33,27 @@ export default function ShareImport() {
     if (!payload) return
     setBusy(true)
     const id = uid()
-    await db.transaction('rw', db.exercises, db.routines, async () => {
-      const { mapping, toCreate } = planImport(payload, await db.exercises.toArray())
-      if (toCreate.length) await db.exercises.bulkPut(toCreate)
-      const now = Date.now()
-      await db.routines.add({
-        id,
-        name: payload.routine.name,
-        folder: `De ${payload.from}`,
-        sharedBy: payload.from,
-        exercises: sharedRoutineExercises(payload, mapping, uid),
-        createdAt: now,
-        updatedAt: now,
+    try {
+      await db.transaction('rw', db.exercises, db.routines, async () => {
+        const { mapping, toCreate } = planImport(payload, await db.exercises.toArray())
+        if (toCreate.length) await db.exercises.bulkPut(toCreate)
+        const now = Date.now()
+        await db.routines.add({
+          id,
+          name: payload.routine.name,
+          folder: `De ${payload.from}`,
+          sharedBy: payload.from,
+          exercises: sharedRoutineExercises(payload, mapping, uid),
+          createdAt: now,
+          updatedAt: now,
+        })
       })
-    })
-    await recordFriend(payload.from, 'received')
-    navigate(`/workouts/routine/${id}`, { replace: true })
+      await recordFriend(payload.from, 'received')
+      navigate(`/workouts/routine/${id}`, { replace: true })
+    } catch (e) {
+      setBusy(false)
+      void alertDialog({ title: 'Import impossible', message: (e as Error).message })
+    }
   }
 
   if (error)

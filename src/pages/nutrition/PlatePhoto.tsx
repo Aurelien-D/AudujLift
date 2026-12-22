@@ -1,5 +1,6 @@
 import { Camera, ExternalLink, ImagePlus, KeyRound, Minus, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useSubmit } from '../../lib/hooks'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { SolarSigil } from '../../components/SolarSigil'
 import { Button, Card, Chip, Field, inputClass, MacroLine, Page } from '../../components/ui'
@@ -88,6 +89,7 @@ export default function PlatePhoto() {
     ctrl.current = new AbortController()
     try {
       const img = await compressImage(file, 1092, 0.82)
+      if (ctrl.current.signal.aborted) return
       setPhoto(img)
       const res = await analyzePlate(img, aiKey()!, ctrl.current.signal)
       setNote(res.note)
@@ -111,26 +113,31 @@ export default function PlatePhoto() {
   const kept = (rows ?? []).filter((r) => !r.removed && r.grams > 0)
   const total = sumNutrients(kept.map(nutrientsOf))
 
-  const save = async () => {
-    for (const r of kept) {
-      if (r.choice >= 0) {
-        const food = await ensureFood(r.candidates[r.choice])
-        await logFood(food, r.grams, date, meal)
-      } else {
-        await db.entries.add({
-          id: uid(),
-          date,
-          meal,
-          name: `${r.item.name} (estimé)`,
-          quantity: r.grams,
-          unit: 'g',
-          nutrients: nutrientsOf(r),
-          createdAt: Date.now(),
-        })
-      }
-    }
-    navigate(`/nutrition${date === toISODate() ? '' : `?date=${date}`}`, { replace: true })
-  }
+  const [saving, submit] = useSubmit()
+  const save = () =>
+    submit(async () => {
+      // Tout le repas ou rien
+      await db.transaction('rw', db.foods, db.entries, async () => {
+        for (const r of kept) {
+          if (r.choice >= 0) {
+            const food = await ensureFood(r.candidates[r.choice])
+            await logFood(food, r.grams, date, meal)
+          } else {
+            await db.entries.add({
+              id: uid(),
+              date,
+              meal,
+              name: `${r.item.name} (estimé)`,
+              quantity: r.grams,
+              unit: 'g',
+              nutrients: nutrientsOf(r),
+              createdAt: Date.now(),
+            })
+          }
+        }
+      })
+      navigate(`/nutrition${date === toISODate() ? '' : `?date=${date}`}`, { replace: true })
+    })
 
   const pickers = (
     <>
@@ -215,7 +222,7 @@ export default function PlatePhoto() {
       )}
 
       {busy && (
-        <Button variant="ghost" className="mt-3 w-full" onClick={() => ctrl.current?.abort()}>
+        <Button variant="ghost" className="mt-3 w-full" onClick={() => (ctrl.current?.abort(), setPhoto(null))}>
           Annuler
         </Button>
       )}
@@ -324,7 +331,7 @@ export default function PlatePhoto() {
                 )}
               </div>
 
-              <Button variant="primary" size="lg" className="mt-4 w-full" disabled={!kept.length} onClick={save}>
+              <Button variant="primary" size="lg" className="mt-4 w-full" disabled={!kept.length || saving} onClick={save}>
                 Ajouter {MEAL_TO[meal]} · {Math.round(total.kcal)} kcal
               </Button>
             </>

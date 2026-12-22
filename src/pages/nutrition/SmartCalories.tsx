@@ -3,7 +3,7 @@ import { Sparkles } from 'lucide-react'
 import { Button, Card } from '../../components/ui'
 import { db, saveSettings } from '../../lib/db'
 import { useSettings } from '../../lib/hooks'
-import { GOAL_LABELS, rebalanceGoals } from '../../lib/nutrition'
+import { averageGoalKcal, GOAL_LABELS, rebalanceGoals } from '../../lib/nutrition'
 import { estimateTdee } from '../../lib/tdee'
 import { addDays, formatNumber, toISODate } from '../../lib/utils'
 
@@ -35,12 +35,13 @@ export function SmartCalories() {
   if (!est || est.tdee < 1200 || est.tdee > 5000) return null
   if (settings.tdeeSnoozeUntil && settings.tdeeSnoozeUntil > Date.now()) return null
   const target = Math.round((est.tdee * (1 + GOAL_LABELS[settings.goal].delta)) / 10) * 10
-  const delta = target - settings.goals.kcal
+  // Objectifs séparés : la dépense est une moyenne sur la semaine, elle se compare à la moyenne des deux objectifs
+  const delta = target - averageGoalKcal(settings)
   if (Math.abs(delta) < 75) return null
 
   const apply = async () => {
     await saveSettings({
-      goals: { ...settings.goals, ...rebalanceGoals(settings.goals, target) },
+      goals: { ...settings.goals, ...rebalanceGoals(settings.goals, settings.goals.kcal + delta) },
       restGoals: settings.splitGoals ? rebalanceGoals(settings.restGoals, Math.max(1200, settings.restGoals.kcal + delta)) : settings.restGoals,
     })
   }
@@ -56,8 +57,8 @@ export function SmartCalories() {
             {formatNumber(Math.abs(trend), 2)} kg/sem. Ta dépense réelle est estimée à <b className="text-fg">{est.tdee} kcal/j</b>.
           </p>
           <p className="mt-1.5 text-accent-soft">
-            Objectif « {GOAL_LABELS[settings.goal].label} » : vise {target} kcal ({delta > 0 ? '+' : '−'}
-            {Math.abs(delta)} kcal), protéines et lipides inchangés.
+            Objectif « {GOAL_LABELS[settings.goal].label} » : vise {target} kcal{settings.splitGoals && ' en moyenne'} ({delta > 0 ? '+' : '−'}
+            {Math.abs(delta)} kcal{settings.splitGoals && ' par jour'}), protéines et lipides inchangés.
           </p>
           <div className="mt-3 flex gap-2">
             <Button variant="primary" size="sm" onClick={apply}>

@@ -24,11 +24,11 @@ const dateFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numer
 /** Une série en notation compacte : « 80×8 », « PDC+10×8 », « 60 s », « 5 km en 25 min », avec RPE et type. */
 export function formatSetForAi(s: WorkoutSet, kind: Exercise['kind']): string {
   let out: string
-  if (kind === 'duration') out = `${s.weight ? `+${formatNumber(s.weight)} kg ` : ''}${s.duration ?? 0} s`
+  if (kind === 'duration') out = `${s.weight ? `+${formatNumber(s.weight, 2)} kg ` : ''}${s.duration ?? 0} s`
   else if (kind === 'cardio')
     out = [s.distance ? `${formatNumber(s.distance, 2)} km` : '', s.duration ? `${Math.round(s.duration / 60)} min` : ''].filter(Boolean).join(' en ') || '—'
-  else if (kind === 'bodyweight') out = `${s.weight ? `PDC+${formatNumber(s.weight)}` : 'PDC'}×${s.reps ?? 0}`
-  else out = `${formatNumber(s.weight ?? 0)}×${s.reps ?? 0}`
+  else if (kind === 'bodyweight') out = `${s.weight ? `PDC+${formatNumber(s.weight, 2)}` : 'PDC'}×${s.reps ?? 0}`
+  else out = `${formatNumber(s.weight ?? 0, 2)}×${s.reps ?? 0}`
   if (s.rpe != null) out += ` @RPE${formatNumber(s.rpe)}`
   if (s.type === 'drop') out += ' (dégressive)'
   if (s.type === 'failure') out += ' (échec)'

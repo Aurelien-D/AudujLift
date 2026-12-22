@@ -7,8 +7,8 @@ import { db } from '../../lib/db'
 import { logFood } from '../../lib/foods'
 import { formatQuantity } from '../../lib/kitchen'
 import { addToShopping } from '../../lib/shopping'
-import { useSettings } from '../../lib/hooks'
-import { defaultQuantity, MEAL_LABELS, MEALS, scaleNutrients, MEAL_TO } from '../../lib/nutrition'
+import { useDayType, useSettings, useSubmit } from '../../lib/hooks'
+import { defaultQuantity, goalsForDay, MEAL_LABELS, MEALS, scaleNutrients, MEAL_TO } from '../../lib/nutrition'
 import type { Food, Meal, Nutrients } from '../../lib/types'
 import { cn, formatNumber, toISODate } from '../../lib/utils'
 import { defaultMeal, NutriScore } from './AddFood'
@@ -39,6 +39,8 @@ export default function FoodDetail() {
   const [meal, setMeal] = useState<Meal>((params.get('meal') as Meal) || defaultMeal())
   const [qty, setQty] = useState<number | undefined>()
   const [mode, setMode] = useState<'unit' | 'serving'>('unit')
+  const { training } = useDayType(date)
+  const [saving, submit] = useSubmit()
 
   useEffect(() => {
     if (qty != null || !food) return
@@ -55,13 +57,14 @@ export default function FoodDetail() {
 
   const quantity = mode === 'serving' && food.servingSize ? (qty ?? 0) * food.servingSize : (qty ?? 0)
   const n = scaleNutrients(food.per100, quantity)
-  const g = settings.goals
+  const g = goalsForDay(settings, training)
   const img = food.imageUrl || food.photos?.find(Boolean)
 
-  const save = async () => {
-    await logFood(food, quantity, date, meal, entry?.id)
-    navigate(`/nutrition${date === toISODate() ? '' : `?date=${date}`}`, { replace: true })
-  }
+  const save = () =>
+    submit(async () => {
+      await logFood(food, quantity, date, meal, entry?.id)
+      navigate(`/nutrition${date === toISODate() ? '' : `?date=${date}`}`, { replace: true })
+    })
   const removeEntry = async () => {
     if (!entry) return
     await db.entries.delete(entry.id)
@@ -183,7 +186,7 @@ export default function FoodDetail() {
             </Chip>
           ))}
         </div>
-        <Button variant="primary" size="lg" className="mt-4 w-full" disabled={!quantity} onClick={save}>
+        <Button variant="primary" size="lg" className="mt-4 w-full" disabled={!quantity || saving} onClick={save}>
           {entry ? 'Mettre à jour' : `Ajouter ${MEAL_TO[meal]}`}
         </Button>
         {entry && (

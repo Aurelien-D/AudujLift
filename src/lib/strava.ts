@@ -4,7 +4,7 @@
 import { db } from './db'
 import { e1rm, workoutTotals, type PRHit } from './stats'
 import type { Exercise, Workout, WorkoutSet } from './types'
-import { formatDuration, formatNumber } from './utils'
+import { appUrl, formatDuration, formatNumber } from './utils'
 
 export interface StravaConfig {
   clientId: string
@@ -36,7 +36,7 @@ export function saveStravaConfig(c: StravaConfig) {
 export const isStravaConnected = (c: StravaConfig | null): c is StravaConfig & { refreshToken: string } => !!c?.refreshToken
 
 /** Adresse de retour après l'autorisation : la page de l'appli, sans le « # » (Strava y ajoute ?code=…). */
-export const redirectUri = () => `${location.origin}${location.pathname}`
+export const redirectUri = () => appUrl()
 
 export function authorizeUrl(clientId: string): string {
   const q = new URLSearchParams({
@@ -168,7 +168,7 @@ function bestSetLabel(sets: WorkoutSet[], ex?: Exercise): string {
   const best = list.reduce<WorkoutSet | undefined>((b, s) => (!b || e1rm(s.weight || 1, s.reps ?? 0) > e1rm(b.weight || 1, b.reps ?? 0) ? s : b), undefined)
   if (!best) return ''
   if (!best.weight) return `${best.reps ?? 0} reps`
-  return `${formatNumber(best.weight)} kg × ${best.reps ?? 0}`
+  return `${formatNumber(best.weight, 2)} kg × ${best.reps ?? 0}`
 }
 
 export function stravaDescription(w: Workout, exMap: Map<string, Exercise>, prs: PRHit[], promotions: string[] = []): string {

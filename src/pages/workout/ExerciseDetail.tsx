@@ -140,7 +140,7 @@ export default function ExerciseDetail() {
               <SectionTitle>Records personnels</SectionTitle>
               <Card className="grid grid-cols-2 gap-3">
                 <Stat label="1RM estimé" value={pr.bestE1rm ? formatNumber(pr.bestE1rm.value) : '—'} unit="kg" />
-                <Stat label="Charge max" value={pr.maxWeight ? `${formatNumber(pr.maxWeight.value)} kg × ${pr.maxWeight.reps}` : '—'} />
+                <Stat label="Charge max" value={pr.maxWeight ? `${formatNumber(pr.maxWeight.value, 2)} kg × ${pr.maxWeight.reps}` : '—'} />
                 <Stat label="Meilleur volume" value={pr.bestVolumeSession ? formatNumber(pr.bestVolumeSession.value, 0) : '—'} unit="kg" />
                 <Stat label="Reps max" value={pr.maxReps?.value ?? '—'} />
               </Card>
@@ -169,7 +169,7 @@ export default function ExerciseDetail() {
                     {Object.entries(pr.repMaxes).map(([reps, v]) => (
                       <div key={reps} className="rounded-lg bg-canvas/60 py-2">
                         <div className="text-[11px] text-muted">{reps} RM</div>
-                        <div className="font-semibold">{formatNumber(v.weight)}</div>
+                        <div className="font-semibold">{formatNumber(v.weight, 2)}</div>
                       </div>
                     ))}
                   </Card>

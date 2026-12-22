@@ -21,13 +21,14 @@ export async function ensureFood(food: Food): Promise<Food> {
 export type BarcodeLookup = { status: 'found'; food: Food } | { status: 'not_found' } | { status: 'error'; message: string }
 
 /** Cherche d'abord dans les aliments locaux, puis parmi les produits populaires embarqués, puis dans Open Food Facts. */
-export async function lookupBarcode(barcode: string): Promise<BarcodeLookup> {
+export async function lookupBarcode(barcode: string, signal?: AbortSignal): Promise<BarcodeLookup> {
   const local = await db.foods.where('barcode').equals(barcode).first()
   if (local) return { status: 'found', food: local }
-  const popular = await findPopularByBarcode(barcode)
+  // Base embarquée pas encore téléchargée et réseau coupé : on tente quand même Open Food Facts
+  const popular = await findPopularByBarcode(barcode).catch(() => null)
   if (popular) return { status: 'found', food: await ensureFood(popular) }
   try {
-    const food = await fetchProductByBarcode(barcode)
+    const food = await fetchProductByBarcode(barcode, signal)
     if (!food) return { status: 'not_found' }
     return { status: 'found', food: await ensureFood(food) }
   } catch (e) {

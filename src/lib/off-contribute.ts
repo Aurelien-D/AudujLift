@@ -1,7 +1,8 @@
 // Contribution à Open Food Facts : ajoute un produit créé dans l'appli à la base collaborative.
 // L'écriture exige un compte Open Food Facts (gratuit) ; les identifiants restent sur l'appareil.
-import { fetchProductByBarcode } from './off'
+import { productExists } from './off'
 import type { Food } from './types'
+import { timeoutSignal } from './utils'
 
 const OFF = 'https://world.openfoodfacts.org'
 const KEY = 'audujlift.offAccount'
@@ -63,7 +64,7 @@ export function offFields(food: Food): Record<string, string> {
 async function post(path: string, form: FormData): Promise<{ status?: number; status_verbose?: string }> {
   let res: Response
   try {
-    res = await fetch(`${OFF}${path}`, { method: 'POST', body: form })
+    res = await fetch(`${OFF}${path}`, { method: 'POST', body: form, signal: timeoutSignal(45_000) })
   } catch {
     throw new Error('Open Food Facts ne répond pas. Réessaie dans un moment.')
   }
@@ -89,7 +90,7 @@ export type ContributeResult = { status: 'sent'; photos: number; photoErrors: nu
  */
 export async function contributeToOff(food: Food, account: OffAccount): Promise<ContributeResult> {
   if (!isValidBarcode(food.barcode)) throw new Error('Il faut un code-barres valide (8 à 14 chiffres).')
-  if (await fetchProductByBarcode(food.barcode!)) return { status: 'exists' }
+  if (await productExists(food.barcode!)) return { status: 'exists' }
 
   const form = new FormData()
   form.append('user_id', account.userId)

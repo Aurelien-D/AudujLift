@@ -1,7 +1,7 @@
 // Client Open Food Facts — base collaborative et gratuite (très bonne couverture en France).
 // Doc : https://openfoodfacts.github.io/openfoodfacts-server/api/
 import type { Food, Nutrients } from './types'
-import { normalize, uid } from './utils'
+import { normalize, timeoutSignal, uid } from './utils'
 import { reconcileEnergy, SALT_PER_SODIUM } from './nutrition-quality'
 
 const FIELDS = [
@@ -108,7 +108,7 @@ async function getJson(urls: string | string[], signal?: AbortSignal, attempts =
   for (let i = 0; i < attempts; i++) {
     if (i > 0) await wait(600 * 2 ** (i - 1), signal)
     try {
-      const res = await fetch(list[i % list.length], { signal, headers: { Accept: 'application/json' } })
+      const res = await fetch(list[i % list.length], { signal: timeoutSignal(10_000, signal), headers: { Accept: 'application/json' } })
       if (res.ok) return await res.json()
       // Produit inconnu : l'API répond 404 avec { status: 0 }. Ce n'est pas une panne.
       if (res.status === 404) {
@@ -122,7 +122,7 @@ async function getJson(urls: string | string[], signal?: AbortSignal, attempts =
       lastError = e
     }
   }
-  throw lastError instanceof Error && lastError.message !== 'Failed to fetch' && lastError.message !== 'Load failed'
+  throw lastError instanceof Error && lastError.name !== 'TimeoutError' && lastError.message !== 'Failed to fetch' && lastError.message !== 'Load failed'
     ? lastError
     : new Error('Open Food Facts ne répond pas (serveur surchargé)')
 }
@@ -143,11 +143,17 @@ export function rankResults(query: string, foods: Food[]): Food[] {
     .map((x) => x.f)
 }
 
-/** Cherche un produit par code-barres. Renvoie null s'il n'existe pas dans la base. */
+/** Cherche un produit par code-barres. Renvoie null s'il n'existe pas dans la base ou si sa fiche est trop incomplète. */
 export async function fetchProductByBarcode(barcode: string, signal?: AbortSignal): Promise<Food | null> {
   const data = await getJson(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json?fields=${FIELDS}&lc=fr`, signal, 3)
   if (data.status !== 1 || !data.product) return null
   return offToFood({ code: barcode, ...data.product }) ?? null
+}
+
+/** Le produit a-t-il déjà une fiche, même incomplète (sans nom ou sans valeurs, donc inutilisable ici) ? */
+export async function productExists(barcode: string): Promise<boolean> {
+  const data = await getJson(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json?fields=code`, undefined, 3)
+  return data.status === 1
 }
 
 /** Recherche plein texte, en priorité sur les produits vendus en France. */

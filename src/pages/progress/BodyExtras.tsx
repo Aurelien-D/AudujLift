@@ -163,7 +163,8 @@ export function ProgressPhotos() {
     const next = compare.includes(p.id) ? compare.filter((id) => id !== p.id) : [...compare, p.id].slice(-2)
     setCompare(next)
   }
-  const pair = compare?.length === 2 ? compare.map((id) => list.find((p) => p.id === id)!).sort((a, b) => a.date.localeCompare(b.date)) : null
+  const chosen = list.filter((p) => compare?.includes(p.id)).sort((a, b) => a.date.localeCompare(b.date))
+  const pair = chosen.length === 2 ? chosen : null
 
   return (
     <>
@@ -179,7 +180,11 @@ export function ProgressPhotos() {
         Photos de progression
       </SectionTitle>
       <Card className="p-3">
-        <Tabs value={pose} onChange={setPose} tabs={(Object.keys(POSE_LABELS) as ProgressPhoto['pose'][]).map((value) => ({ value, label: POSE_LABELS[value] }))} />
+        <Tabs
+          value={pose}
+          onChange={(p) => (setPose(p), setCompare(compare && []))}
+          tabs={(Object.keys(POSE_LABELS) as ProgressPhoto['pose'][]).map((value) => ({ value, label: POSE_LABELS[value] }))}
+        />
         {compare && <p className="mt-2 text-xs text-accent-soft">Choisis deux photos à comparer ({compare.length}/2).</p>}
         <div className="mt-3 grid grid-cols-3 gap-2">
           <button

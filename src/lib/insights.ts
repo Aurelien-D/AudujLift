@@ -58,18 +58,29 @@ export interface Stagnation {
   deloadWeight: number
 }
 
+/** Reps réalisées à la charge la plus lourde de la séance. */
+const repsAtTop = (s: ExerciseSession) => s.sets.filter((x) => (x.weight ?? 0) === s.maxWeight).reduce((n, x) => n + (x.reps ?? 0), 0)
+
 /**
  * Stagnation : les 3 dernières séances d'un exercice n'ont pas dépassé le meilleur 1RM estimé atteint avant elles.
+ * Ne compte pas comme stagnation : une charge jamais soulevée avant, ou des reps qui montent à charge égale. Juste après un
+ * palier, les reps repartent du bas (fourchette 8 à 12) et le 1RM estimé baisse quelques séances alors que tout va bien.
  * `history` est trié du plus récent au plus ancien (comme `exerciseHistory`).
  */
 export function detectStagnation(exerciseId: string, history: ExerciseSession[], window = 3, exercise?: Exercise): Stagnation | undefined {
-  const withLoad = history.filter((s) => s.bestE1rm > 0)
+  // Après une semaine allégée, on laisse le temps de repartir avant de juger à nouveau
+  const lastDeload = history.findIndex((s) => s.deload)
+  if (lastDeload >= 0 && lastDeload < window) return undefined
+  const withLoad = history.filter((s) => s.bestE1rm > 0 && !s.deload)
   if (withLoad.length < window + 1) return undefined
   const recent = withLoad.slice(0, window)
   const before = withLoad.slice(window)
   const best = Math.max(...before.map((s) => s.bestE1rm))
   const recentBest = Math.max(...recent.map((s) => s.bestE1rm))
   if (recentBest > best * 1.005) return undefined
+  if (Math.max(...recent.map((s) => s.maxWeight)) > Math.max(...before.map((s) => s.maxWeight))) return undefined
+  const oldest = recent[window - 1]
+  if (recent[0].maxWeight === oldest.maxWeight && repsAtTop(recent[0]) > repsAtTop(oldest)) return undefined
   const lastWeight = recent[0].maxWeight
   if (!lastWeight) return undefined
   // −10 %, et au moins un palier de moins : arrondie, une charge légère resterait sinon la même

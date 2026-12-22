@@ -1,4 +1,4 @@
 {
-  "version": "1.1.0",
-  "notes": "Progression adaptée à chaque exercice : la charge monte d'un palier qui convient (réglable sur la fiche), et tu peux viser une fourchette de reps, par exemple 8 à 12. Les photos des exercices de tes routines s'affichent aussi sans réseau."
+  "version": "1.1.1",
+  "notes": "Beaucoup plus rapide avec un long historique : écran Historique, démarrage et suivi d'une séance. De nombreuses corrections : « Créer une routine » n'écrase plus l'ancienne, la charge remonte après une semaine allégée, plus de fausse alerte de stagnation, le journal passe au bon jour après minuit, et « œuf » ou les pluriels se trouvent dans la recherche."
 }

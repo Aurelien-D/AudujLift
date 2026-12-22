@@ -29,13 +29,13 @@ import { db } from '../../lib/db'
 import { MUSCLE_LABELS } from '../../lib/exercises-data'
 import { useDoneWorkouts, useExerciseMap, useNow, useSettings } from '../../lib/hooks'
 import { rpeLoadSuggestion } from '../../lib/insights'
-import { formatRange, loadStep, usesBar, warmupSets } from '../../lib/progression'
+import { formatRange, loadStep, matchPrevious, usesBar, warmupSets } from '../../lib/progression'
 import { restTimer, unlockAudio } from '../../lib/restTimer'
 import { e1rm, effectiveLoad, exerciseHistory, personalRecords, workoutTotals } from '../../lib/stats'
 import type { Exercise, Workout, WorkoutExercise, WorkoutSet } from '../../lib/types'
 import { cn, formatClock, formatDuration, formatNumber, formatTime, uid } from '../../lib/utils'
 import { useWakeLock } from '../../lib/wakeLock'
-import { finishWorkout, forgottenEnd, getActiveWorkout, newWorkoutExercise, SET_TYPE_LABELS } from '../../lib/workout'
+import { finishWorkout, forgottenEnd, getActiveWorkout, newWorkoutExercise, normalizeSupersets, SET_TYPE_LABELS } from '../../lib/workout'
 import { choiceDialog, confirmDialog, toast } from '../../lib/dialog'
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -70,12 +70,17 @@ function nextPending(w: Workout, we: WorkoutExercise, idx: number): { we: Workou
   return undefined
 }
 
+/** Chrono de la séance, isolé : seul lui est redessiné chaque seconde. */
+function Elapsed({ since }: { since: number }) {
+  const now = useNow()
+  return <>{formatClock((now - since) / 1000)}</>
+}
+
 export default function ActiveWorkout() {
   const navigate = useNavigate()
   const exMap = useExerciseMap()
   const history = useDoneWorkouts()
   const settings = useSettings()
-  const now = useNow()
   const [w, setW] = useState<Workout | null>(null)
   const loaded = useRef(false)
   const [picker, setPicker] = useState<{ replace?: string } | null>(null)
@@ -120,20 +125,22 @@ export default function ActiveWorkout() {
   }, [undo])
 
   /** Dernière séance de chaque exercice (colonne « Précédent ») et meilleur 1RM estimé historique */
+  const exerciseIds = [...new Set(w?.exercises.map((e) => e.exerciseId))].join('\n')
+  const bodyweight = w?.bodyweight
   const { previous, bests } = useMemo(() => {
     const previous = new Map<string, WorkoutSet[]>()
     const bests = new Map<string, number>()
-    if (!w || !history) return { previous, bests }
-    for (const we of w.exercises) {
-      const ex = exMap.get(we.exerciseId)
-      if (!ex || previous.has(ex.id)) continue
-      const hist = exerciseHistory(ex, history, w.bodyweight)
+    // Relu seulement quand la liste d'exercices change, pas à chaque série ou frappe
+    for (const id of exerciseIds.split('\n')) {
+      const ex = exMap.get(id)
+      if (!ex || !history) continue
+      const hist = exerciseHistory(ex, history, bodyweight)
       if (hist[0]) previous.set(ex.id, hist[0].sets)
       const best = personalRecords(hist).bestE1rm?.value
       if (best) bests.set(ex.id, best)
     }
     return { previous, bests }
-  }, [w, history, exMap])
+  }, [exerciseIds, bodyweight, history, exMap])
 
   if (!w) return null
 
@@ -183,7 +190,7 @@ export default function ActiveWorkout() {
       if (rpeFor?.ex === we.uid && rpeFor.idx === idx) setRpeFor(null)
       return updateSet(we.uid, idx, { done: false, completedAt: undefined })
     }
-    const prev = previous.get(we.exerciseId)?.[idx]
+    const prev = matchPrevious(we.sets, idx, previous.get(we.exerciseId))
     const ex = exMap.get(we.exerciseId)
     const kind = kindOf(we)
     const patch: Partial<WorkoutSet> = { done: true, completedAt: Date.now() }
@@ -325,7 +332,9 @@ export default function ActiveWorkout() {
             <ChevronDown size={24} />
           </IconButton>
           <div className="min-w-0 flex-1 text-center leading-tight">
-            <div className="font-display text-xl font-semibold text-fg">{formatClock((now - w.startedAt) / 1000)}</div>
+            <div className="font-display text-xl font-semibold text-fg">
+              <Elapsed since={w.startedAt} />
+            </div>
             <div className="text-[11px] text-muted">
               {doneSets}/{allSets} séries
             </div>
@@ -414,7 +423,7 @@ export default function ActiveWorkout() {
                   {we.deload != null && (
                     <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-warn/10 px-2 py-1.5 text-xs text-warn">
                       <TrendingDown size={14} className="shrink-0" />
-                      <span>Semaine allégée : charge plafonnée à {formatNumber(we.deload)} kg pour relancer la progression</span>
+                      <span>Semaine allégée : charge plafonnée à {formatNumber(we.deload, 2)} kg pour relancer la progression</span>
                     </div>
                   )}
                   {we.progression && (
@@ -451,7 +460,7 @@ export default function ActiveWorkout() {
                   <span className="text-center">OK</span>
                 </div>
                 {we.sets.map((s, i) => {
-                  const p = prev?.[i]
+                  const p = matchPrevious(we.sets, i, prev)
                   const isActive = i === activeIdx
                   return (
                     <div key={i} className="mt-1">
@@ -607,10 +616,22 @@ export default function ActiveWorkout() {
         onPick={async (list) => {
           if (picker?.replace) {
             const target = picker.replace
-            const fresh = await newWorkoutExercise(list[0])
-            updateEx(target, (e) => ({ ...e, exerciseId: list[0].id, progression: undefined, repRange: undefined, sets: fresh.sets.slice(0, Math.max(1, e.sets.length)) }))
+            const old = w.exercises.find((e) => e.uid === target)
+            const validated = old?.sets.filter((s) => s.done).length ?? 0
+            if (
+              validated > 0 &&
+              !(await confirmDialog({
+                title: "Remplacer l'exercice ?",
+                message: `${validated} série${validated > 1 ? 's' : ''} déjà validée${validated > 1 ? 's' : ''} ser${validated > 1 ? 'ont effacées' : 'a effacée'}.`,
+                confirm: 'Remplacer',
+                danger: true,
+              }))
+            )
+              return
+            const { exerciseId, sets, deload } = await newWorkoutExercise(list[0], Math.max(1, old?.sets.length ?? 3))
+            updateEx(target, (e) => ({ ...e, exerciseId, sets, deload, progression: undefined, repRange: undefined }))
           } else {
-            const added = await Promise.all(list.map(newWorkoutExercise))
+            const added = await Promise.all(list.map((e) => newWorkoutExercise(e)))
             setW((cur) => (cur ? { ...cur, exercises: [...cur.exercises, ...added] } : cur))
           }
         }}
@@ -644,7 +665,7 @@ export default function ActiveWorkout() {
                 icon: <Trash2 size={20} />,
                 label: "Retirer l'exercice",
                 danger: true,
-                onClick: () => (update({ exercises: w.exercises.filter((e) => e.uid !== menuEx.uid) }), setMenu(null)),
+                onClick: () => (update({ exercises: normalizeSupersets(w.exercises.filter((e) => e.uid !== menuEx.uid)) }), setMenu(null)),
               },
             ]}
           />

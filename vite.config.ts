@@ -39,6 +39,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Le lien direct de l'APK doit télécharger le fichier, pas ouvrir l'appli
+        navigateFallbackDenylist: [/\/android\//],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // Gros jeux de données : téléchargés au premier usage puis mis en cache (pas à l'installation)
         globIgnores: ['**/off-fr-*.js', '**/exercise-guides-*.js'],

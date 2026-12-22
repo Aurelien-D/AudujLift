@@ -29,7 +29,9 @@ export function StravaPublish({ workout, exMap, prs, summary }: { workout: Worko
   const promotions = useMemo(() => {
     if (!exercises || !all || !body) return undefined
     const others = all.filter((w) => w.id !== workout.id)
-    return rankChanges(workout, rankSnapshot(exercises, others, body), rankSnapshot(exercises, [...others, workout], body))
+    const ids = new Set(workout.exercises.map((e) => e.exerciseId))
+    const trained = exercises.filter((e) => ids.has(e.id))
+    return rankChanges(workout, rankSnapshot(trained, others, body), rankSnapshot(trained, [...others, workout], body))
       .filter((c) => c.change === 'up')
       .map((c) => `${c.now.ex.name} : ${c.now.rank.label}`)
   }, [exercises, all, body, workout])

@@ -1,5 +1,6 @@
 // Analyse d'une photo d'assiette par Gemini (vision) : aliments visibles + poids estimés.
 // Les calories et macros sont ensuite calculées par l'appli à partir de la table Ciqual.
+import { timeoutSignal } from './utils'
 
 /** Modèle Gemini du palier gratuit ; le second prend le relais si le quota du premier est atteint. */
 export const PLATE_MODEL = 'gemini-helium'
@@ -224,10 +225,14 @@ export async function askVision(
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: request,
-        signal,
+        signal: timeoutSignal(60_000, signal),
       })
     } catch (e) {
       if (signal?.aborted) throw e
+      if ((e as Error).name === 'TimeoutError') {
+        if (i < models.length - 1) continue
+        throw new Error('L’IA met trop de temps à répondre. Réessaie dans un moment.', { cause: e })
+      }
       throw new Error('Pas de connexion : l’analyse de photo nécessite Internet.', { cause: e })
     }
     const body: unknown = await res.json().catch(() => null)

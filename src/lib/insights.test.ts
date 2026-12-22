@@ -69,6 +69,30 @@ describe('stagnation', () => {
     expect(detectStagnation('bench', exerciseHistory(bench, ws))).toBeUndefined()
     expect(detectStagnation('bench', exerciseHistory(bench, ws.slice(0, 3)))).toBeUndefined()
   })
+  it('ne prend pas une fourchette de reps suivie normalement pour une stagnation', () => {
+    // 8 à 12 reps : à 12 partout, la charge monte et les reps repartent de 8
+    const ws = [w('1', 1, [[100, 11]]), w('2', 4, [[100, 12]]), w('3', 8, [[105, 8]]), w('4', 11, [[105, 9]]), w('5', 15, [[105, 10]]), w('6', 18, [[105, 11]])]
+    for (let n = 4; n <= ws.length; n++) expect(detectStagnation('bench', exerciseHistory(bench, ws.slice(0, n)))).toBeUndefined()
+  })
+  it('signale une charge bloquée au même nombre de reps, même après un palier', () => {
+    const ws = [w('1', 1, [[100, 12]]), w('2', 4, [[105, 8]]), w('3', 8, [[105, 8]]), w('4', 11, [[105, 8]]), w('5', 15, [[105, 8]])]
+    expect(detectStagnation('bench', exerciseHistory(bench, ws))?.deloadWeight).toBe(95)
+  })
+  it('laisse trois séances pour repartir après une semaine allégée', () => {
+    const light = (x: Workout): Workout => ({ ...x, exercises: x.exercises.map((e) => ({ ...e, deload: 90 })) })
+    const ws = [
+      w('1', 1, [[100, 8]]),
+      w('2', 4, [[100, 8]]),
+      w('3', 8, [[100, 8]]),
+      w('4', 11, [[100, 8]]),
+      light(w('5', 15, [[90, 8]])),
+      w('6', 18, [[100, 8]]),
+      w('7', 21, [[100, 8]]),
+    ]
+    expect(detectStagnation('bench', exerciseHistory(bench, ws))).toBeUndefined()
+    // Toujours bloqué ensuite : l'allègement repart de 100 kg, pas des 90 kg de la semaine allégée
+    expect(detectStagnation('bench', exerciseHistory(bench, [...ws, w('8', 24, [[100, 8]])]))).toMatchObject({ lastWeight: 100, deloadWeight: 90 })
+  })
 })
 
 describe('charge conseillée selon le RPE', () => {

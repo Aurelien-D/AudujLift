@@ -1,9 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DEFAULT_SETTINGS, db, getSettings } from './db'
 import { ageFromBirthYear, type BodyProfile } from './stats'
 import type { Exercise, Settings } from './types'
-import { fromISODate } from './utils'
+import { toast } from './dialog'
+import { addDays, fromISODate, toISODate } from './utils'
 
 export function useSettings(): Settings {
   return useLiveQuery(() => getSettings(), [], DEFAULT_SETTINGS)
@@ -43,15 +44,8 @@ export function useRankBody(): BodyProfile | null | undefined {
 /** Jour d'entraînement ? Choix manuel s'il existe, sinon vrai si une séance a eu lieu ce jour-là. */
 export function useDayType(date: string): { training: boolean; manual: boolean } {
   const start = fromISODate(date).getTime()
-  const count = useLiveQuery(
-    () =>
-      db.workouts
-        .where('startedAt')
-        .between(start, start + 86400000)
-        .count(),
-    [start],
-    0,
-  )
+  const end = fromISODate(addDays(date, 1)).getTime() // et non + 24 h : un jour de changement d'heure en compte 23 ou 25
+  const count = useLiveQuery(() => db.workouts.where('startedAt').between(start, end).count(), [start, end], 0)
   const day = useLiveQuery(() => db.days.get(date), [date])
   if (day?.dayType) return { training: day.dayType === 'training', manual: true }
   return { training: count > 0, manual: false }
@@ -65,4 +59,38 @@ export function useNow(intervalMs = 1000) {
     return () => clearInterval(t)
   }, [intervalMs])
   return now
+}
+
+/** Date du jour, remise à jour à minuit et au retour dans l'appli (elle peut rester ouverte plusieurs jours). */
+export function useToday(): string {
+  const [today, setToday] = useState(() => toISODate())
+  useEffect(() => {
+    const refresh = () => setToday(toISODate())
+    const t = setInterval(refresh, 30_000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [])
+  return today
+}
+
+/** Enregistrement qui quitte l'écran : un second appui est ignoré. Le bouton n'est rendu qu'en cas d'échec. */
+export function useSubmit(): [busy: boolean, submit: (save: () => Promise<unknown>) => Promise<void>] {
+  const lock = useRef(false)
+  const [busy, setBusy] = useState(false)
+  const submit = useCallback(async (save: () => Promise<unknown>) => {
+    if (lock.current) return
+    lock.current = true
+    setBusy(true)
+    try {
+      await save()
+    } catch (e) {
+      lock.current = false
+      setBusy(false)
+      toast(`Enregistrement impossible : ${(e as Error).message}`)
+    }
+  }, [])
+  return [busy, submit]
 }

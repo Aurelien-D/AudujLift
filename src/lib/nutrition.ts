@@ -99,6 +99,13 @@ export function goalsForDay(settings: Pick<Settings, 'goals' | 'splitGoals' | 'r
   return { kcal, protein, carbs, fat }
 }
 
+/** Calories visées en moyenne sur la semaine (objectifs séparés : pondérés par le nombre de séances prévues). */
+export function averageGoalKcal(s: Pick<Settings, 'goals' | 'splitGoals' | 'restGoals' | 'weeklyWorkoutGoal'>): number {
+  if (!s.splitGoals) return s.goals.kcal
+  const training = Math.min(7, Math.max(0, s.weeklyWorkoutGoal)) / 7
+  return Math.round(s.goals.kcal * training + s.restGoals.kcal * (1 - training))
+}
+
 /** Répartit des calories en gardant protéines et lipides, le reste en glucides. */
 export function rebalanceGoals(goals: MacroGoals, kcal: number): MacroGoals {
   return { kcal, protein: goals.protein, fat: goals.fat, carbs: Math.max(0, Math.round((kcal - goals.protein * 4 - goals.fat * 9) / 4)) }

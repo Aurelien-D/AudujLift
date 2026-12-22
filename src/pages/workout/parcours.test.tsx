@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 import { db, saveSettings } from '../../lib/db'
+import { startWorkout } from '../../lib/workout'
 import type { RepRange, Routine, SetData } from '../../lib/types'
 
 // Absents de jsdom, sans effet sur le parcours
@@ -155,5 +156,63 @@ describe("palier de charge de l'exercice", () => {
     await start()
     expect(await values('kg')).toEqual(['12'])
     await db.exercises.update('lateral-raise', { loadStep: undefined })
+  })
+
+  it("ne décale pas « Précédent » avec un échauffement, et reprend l'échec dans la progression", async () => {
+    await seedRoutine('bench-press', [{ type: 'warmup', reps: 10 }, ...sets(3)])
+    await seedDone('bench-press', [
+      [100, 8],
+      [100, 8],
+      [100, 9],
+    ])
+    await db.workouts
+      .where('id')
+      .equals('avant')
+      .modify((w) => void (w.exercises[0].sets[2].type = 'failure'))
+    open('/workouts')
+    await start()
+    expect(await values('kg')).toEqual(['', '102,5', '102,5', '102,5'])
+    expect(screen.getAllByLabelText(/^Reprendre/).map((b) => b.textContent)).toEqual(['100×8', '100×8', '100×9'])
+    // L'échauffement sans charge n'est plus enregistré à 100 kg
+    fireEvent.click(screen.getAllByLabelText('Valider la série')[0])
+    await screen.findByText('Renseigne la charge et les reps avant de valider')
+  })
+
+  it('repart de la charge normale après une semaine allégée', async () => {
+    await seedRoutine('bench-press', sets(2, { type: 'normal', reps: 8 }))
+    await seedDone('bench-press', [
+      [100, 7],
+      [100, 7],
+    ])
+    const [before] = await db.workouts.toArray()
+    await db.workouts.put({
+      ...before,
+      id: 'allegee',
+      startedAt: before.startedAt + DAY,
+      exercises: [{ ...before.exercises[0], deload: 90, sets: sets(2).map((s) => ({ ...s, weight: 90, done: true })) }],
+    })
+    open('/workouts')
+    await start()
+    expect(await values('kg')).toEqual(['100', '100'])
+  })
+
+  it('« Créer une routine » depuis l’historique ne touche pas à la routine existante', async () => {
+    const routine = await seedRoutine('bench-press', sets(4))
+    await seedDone('squat', [[60, 10]])
+    await db.workouts.update('avant', { routineId: routine.id })
+    open('/workouts/history/avant')
+    await screen.findByRole('button', { name: 'Créer une routine' })
+    await new Promise((r) => setTimeout(r, 200)) // le temps que l'écran charge la routine d'origine
+    fireEvent.click(screen.getByRole('button', { name: 'Créer une routine' }))
+    await screen.findByRole('button', { name: 'Enregistré ✓' })
+    expect(await db.routines.get('r')).toEqual(routine)
+    expect(await db.routines.count()).toBe(2)
+  })
+
+  it('un double appui sur « Démarrer » ne crée qu’une séance', async () => {
+    const routine = await seedRoutine('bench-press', sets(2))
+    const [a, b] = await Promise.all([startWorkout(routine), startWorkout(routine)])
+    expect(a).toBe(b)
+    expect(await db.workouts.count()).toBe(1)
   })
 })

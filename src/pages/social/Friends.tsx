@@ -8,7 +8,7 @@ import { db } from '../../lib/db'
 import { useSettings } from '../../lib/hooks'
 import { extractShareCode } from '../../lib/share'
 import type { Routine } from '../../lib/types'
-import { cn, formatShortDate, normalize } from '../../lib/utils'
+import { appUrl, cn, formatShortDate, normalize } from '../../lib/utils'
 import { sortRoutines } from '../../lib/routine-order'
 import { confirmDialog } from '../../lib/dialog'
 
@@ -40,7 +40,7 @@ export default function Friends() {
   }
 
   const invite = async () => {
-    const url = `${location.origin}${location.pathname}`
+    const url = appUrl()
     const msg = `${settings.name || 'Je'} t'invite sur AudujLift, mon appli de muscu et nutrition. Ouvre ce lien dans Safari puis Partager → « Sur l'écran d'accueil » :`
     if (navigator.share) await navigator.share({ title: 'AudujLift', text: msg, url }).catch(() => {})
     else await navigator.clipboard?.writeText(`${msg} ${url}`)

@@ -196,6 +196,9 @@ export function Sheet({ open, onClose, title, children, full }: { open: boolean;
     <div className="fixed inset-0 z-50 flex items-end justify-center">
       <div className="animate-fade absolute inset-0 bg-black/40" style={dy ? { opacity: Math.max(0.3, 1 - dy / 500) } : undefined} onClick={onClose} />
       <div
+        role="dialog"
+        aria-modal
+        aria-label={typeof title === 'string' ? title : undefined}
         style={dy ? { transform: `translateY(${dy}px)` } : undefined}
         className={cn(
           'elevated animate-sheet relative flex w-full max-w-xl flex-col text-fg',

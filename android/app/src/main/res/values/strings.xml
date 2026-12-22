@@ -4,4 +4,6 @@
     <string name="title_activity_main">AudujLift</string>
     <string name="package_name">app.audujlift</string>
     <string name="custom_url_scheme">app.audujlift</string>
+    <string name="health_title">AudujLift et tes données de santé</string>
+    <string name="health_rationale">AudujLift lit dans Health Connect, seulement si tu l\'acceptes :\n\n• tes pas et ton sommeil, pour les afficher à l\'accueil et dans Progrès ;\n• ton poids, pour ajouter les pesées de ta balance à ta courbe.\n\nCes données restent sur ton téléphone et dans les sauvegardes de l\'appli. Elles ne sont envoyées à aucun serveur AudujLift : il n\'y en a pas. Si tu demandes une analyse de ton physique par l\'IA, tes pesées peuvent être jointes, celles de la balance comprises ; tu peux le désactiver avant l\'envoi.\n\nAudujLift n\'écrit rien dans Health Connect. Tu peux retirer l\'accès à tout moment dans les réglages de Health Connect.</string>
 </resources>

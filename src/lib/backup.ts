@@ -20,6 +20,7 @@ const TABLES = [
   'shopping',
   'friends',
   'bodyAnalyses',
+  'health',
 ] as const
 
 type ProfileData = Partial<Record<(typeof TABLES)[number], unknown[]>>
@@ -85,7 +86,7 @@ function isProfileData(v: unknown): v is ProfileData {
   if (!isObject(v)) return false
   return TABLES.every((t) => {
     const rows = v[t]
-    const key = t === 'settings' ? 'key' : t === 'days' ? 'date' : 'id'
+    const key = t === 'settings' ? 'key' : t === 'days' || t === 'health' ? 'date' : 'id'
     return rows === undefined || (Array.isArray(rows) && rows.every((r) => isObject(r) && typeof r[key] === 'string'))
   })
 }

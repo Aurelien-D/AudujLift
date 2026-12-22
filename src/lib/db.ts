@@ -2,7 +2,23 @@ import Dexie, { type EntityTable } from 'dexie'
 import { DEFAULT_EXERCISES, libraryRowToExercise, type LibraryRow } from './exercises-data'
 import { type StoredImage } from './image-store'
 import { activeProfileId, dbNameFor } from './profiles'
-import type { BodyAnalysis, BodyWeight, DayLog, Exercise, Food, FoodEntry, Friend, Measurement, Routine, SavedMeal, Settings, ShoppingItem, StoredPhoto, Workout } from './types'
+import type {
+  BodyAnalysis,
+  BodyWeight,
+  DayLog,
+  Exercise,
+  Food,
+  FoodEntry,
+  Friend,
+  HealthDay,
+  Measurement,
+  Routine,
+  SavedMeal,
+  Settings,
+  ShoppingItem,
+  StoredPhoto,
+  Workout,
+} from './types'
 
 export const DEFAULT_SETTINGS: Settings = {
   name: '',
@@ -42,6 +58,7 @@ export class AudujLiftDB extends Dexie {
   measurements!: EntityTable<Measurement, 'id'>
   photos!: EntityTable<StoredPhoto, 'id'>
   images!: EntityTable<StoredImage, 'id'>
+  health!: EntityTable<HealthDay, 'date'>
   shopping!: EntityTable<ShoppingItem, 'id'>
   friends!: EntityTable<Friend, 'id'>
   bodyAnalyses!: EntityTable<BodyAnalysis, 'id'>
@@ -72,6 +89,8 @@ export class AudujLiftDB extends Dexie {
     this.version(5).stores({ bodyAnalyses: 'id, date' })
     // v6 : photos rangées à part (table ajoutée ; les photos existantes y sont déplacées ensuite, voir photos.ts)
     this.version(6).stores({ images: 'id' })
+    // v7 : pas et sommeil de Health Connect (table ajoutée, rien n'est modifié)
+    this.version(7).stores({ health: 'date' })
     this.on('populate', (tx) => {
       tx.table('exercises').bulkAdd(DEFAULT_EXERCISES)
     })

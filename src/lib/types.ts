@@ -303,6 +303,18 @@ export interface BodyWeight {
   id: string
   date: string
   weight: number
+  /** Pesée de la balance, reçue de Health Connect (absent : saisie à la main) */
+  source?: 'health'
+}
+
+/** Données d'un jour reçues de Health Connect. */
+export interface HealthDay {
+  date: string
+  steps?: number
+  /** Nuit terminée ce jour-là, siestes comprises (minutes) */
+  sleepMin?: number
+  /** Pesée supprimée par l'utilisateur : ne plus la reprendre de la balance */
+  weightIgnored?: boolean
 }
 
 // ---------- Profil / réglages ----------

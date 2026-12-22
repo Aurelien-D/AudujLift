@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { db, saveSettings } from '../lib/db'
 import type { Food, StoredPhoto } from '../lib/types'
-import { toISODate } from '../lib/utils'
+import { addDays, toISODate } from '../lib/utils'
 
 vi.mock('../lib/image', async (original) => ({
   ...(await original<typeof import('../lib/image')>()),
@@ -79,6 +79,23 @@ describe('écrans', () => {
     await waitFor(() => expect(screen.getByText(/Choisis deux photos/).textContent).toContain('(1/2)'))
     fireEvent.click(screen.getAllByAltText(/^Profil du/)[1])
     await screen.findByRole('dialog', { name: 'Avant / après' })
+  })
+
+  it('affiche les pas, le sommeil et les pesées reçus de Health Connect', async () => {
+    await db.health.bulkPut([
+      { date: toISODate(), steps: 3240, sleepMin: 425 },
+      { date: addDays(toISODate(), -1), steps: 9000 },
+    ])
+    await db.bodyweights.put({ id: 'h', date: toISODate(), weight: 80, source: 'health' })
+    open('/progress')
+    await screen.findByText('Activité et sommeil')
+    expect(screen.getByText('balance')).toBeTruthy()
+    // La journée en cours ne compte pas dans la moyenne des pas
+    expect(screen.getAllByText(/^9.000$/).length).toBe(2)
+    fireEvent.click(screen.getByText('Sommeil', { selector: 'button, button *' }))
+    expect(screen.getAllByText('7 h 05').length).toBe(3)
+    await db.health.clear()
+    await waitFor(() => expect(screen.queryByText('Activité et sommeil')).toBeNull())
   })
 
   it('ajoute plusieurs photos de la galerie, à leur date de prise', async () => {

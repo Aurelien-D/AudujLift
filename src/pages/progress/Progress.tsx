@@ -5,11 +5,13 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { BarsChart, TrendChart } from '../../components/charts'
 import { Measurements, ProgressPhotos } from './BodyExtras'
+import { HealthHistory } from '../../components/HealthHistory'
 import { MuscleMap } from '../../components/MuscleMap'
 import { RankBadge, RankProgress } from '../../components/RankBadge'
 import { Stagnations } from '../../components/Stagnations'
 import { Button, Card, EmptyState, IconButton, List, NumberInput, Page, SectionTitle, Stat, Tabs } from '../../components/ui'
 import { db } from '../../lib/db'
+import { deleteWeight } from '../../lib/health'
 import { MUSCLE_LABELS } from '../../lib/exercises-data'
 import { useDoneWorkouts, useExerciseMap, useExercises, useRankBody, useSettings } from '../../lib/hooks'
 import { muscleSets as countMuscleSets } from '../../lib/insights'
@@ -122,6 +124,7 @@ function BodyTab() {
               <TrendChart data={data} unit="kg" />
             </div>
           </Card>
+          <HealthHistory />
         </div>
         <div className="fold:[&>*:first-child]:mt-0">
           <Measurements />
@@ -139,11 +142,14 @@ function BodyTab() {
               .slice(0, 30)
               .map((e) => (
                 <div key={e.id} className="flex items-center border-b border-raised/60 px-4 py-2 last:border-0">
-                  <span className="flex-1 text-sm text-fg-soft">{formatShortDate(fromISODate(e.date))}</span>
+                  <span className="flex-1 text-sm text-fg-soft">
+                    {formatShortDate(fromISODate(e.date))}
+                    {e.source === 'health' && <span className="ml-2 text-xs text-muted">balance</span>}
+                  </span>
                   <span className="font-semibold">{formatNumber(e.weight)} kg</span>
                   <IconButton
                     aria-label="Supprimer"
-                    onClick={async () => (await confirmDelete(`Supprimer la pesée du ${formatShortDate(fromISODate(e.date))} ?`)) && void db.bodyweights.delete(e.id)}
+                    onClick={async () => (await confirmDelete(`Supprimer la pesée du ${formatShortDate(fromISODate(e.date))} ?`)) && void deleteWeight(e.id)}
                     className="ml-2 text-muted"
                   >
                     <Trash2 size={16} />

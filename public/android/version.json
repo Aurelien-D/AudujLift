@@ -1,4 +1,4 @@
 {
-  "version": "1.2.0",
-  "notes": "Nouveau : Health Connect. Dans Profil, relie-le pour voir tes pas et ton sommeil à l'accueil et dans Progrès, et pour ajouter tout seul les pesées de ta balance connectée. Lecture seule, et tes données restent sur ton téléphone."
+  "version": "1.2.1",
+  "notes": "Corrections : confirmation avant de retirer un exercice commencé, repos en superset, objectifs moyens avec les jours de repos, sucres, fibres et sel inconnus dans les recettes, calculateur de disques. Et un démarrage plus léger."
 }

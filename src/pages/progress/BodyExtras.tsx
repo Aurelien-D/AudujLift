@@ -4,6 +4,7 @@ import { useRef, useState, type ChangeEvent } from 'react'
 import { TrendChart } from '../../components/charts'
 import { Button, Card, Chip, EmptyState, Field, IconButton, NumberInput, SectionTitle, Sheet, Tabs } from '../../components/ui'
 import { db } from '../../lib/db'
+import { useSubmit } from '../../lib/hooks'
 import { compressImage } from '../../lib/image'
 import { photoDate } from '../../lib/photo-date'
 import { addProgressPhoto, deleteProgressPhoto, useImages } from '../../lib/photos'
@@ -105,6 +106,7 @@ export function Measurements() {
 function MeasurementForm({ last, onClose }: { last?: Measurement; onClose: () => void }) {
   const [date, setDate] = useState(toISODate())
   const [values, setValues] = useState<Partial<Record<MeasureKey, number>>>({})
+  const [saving, submit] = useSubmit()
   const filled = Object.values(values).some((v) => v != null)
   const save = async () => {
     const existing = await db.measurements.where('date').equals(date).first()
@@ -129,7 +131,7 @@ function MeasurementForm({ last, onClose }: { last?: Measurement; onClose: () =>
           ))}
         </div>
         <p className="text-xs text-muted">Mesure au même moment de la journée (idéalement le matin), ruban à plat, sans serrer.</p>
-        <Button variant="primary" size="lg" className="w-full" disabled={!filled} onClick={save}>
+        <Button variant="primary" size="lg" className="w-full" disabled={!filled || saving} onClick={() => void submit(save)}>
           Enregistrer
         </Button>
       </div>

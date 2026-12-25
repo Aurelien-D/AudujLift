@@ -5,17 +5,19 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button, Card, EmptyState, Field, IconButton, inputClass, MacroLine, NumberInput, Page, SectionTitle, Sheet } from '../../components/ui'
 import { searchCiqual } from '../../lib/ciqual'
 import { db } from '../../lib/db'
+import { useSubmit } from '../../lib/hooks'
 import { ingredientFrom, recipeNutrition } from '../../lib/kitchen'
 import { searchPopularProducts } from '../../lib/offline-products'
 import type { Food, RecipeIngredient } from '../../lib/types'
 import { cn, formatNumber, normalize, uid } from '../../lib/utils'
-import { FoodRow } from './AddFood'
+import { FoodRow } from '../../components/FoodRow'
 import { confirmDelete } from '../../lib/dialog'
 
 export default function RecipeEditor() {
   const { id } = useParams()
   const [params] = useSearchParams()
   const navigate = useNavigate()
+  const [saving, submit] = useSubmit()
   const existing = useLiveQuery(() => (id ? db.foods.get(id) : undefined), [id])
   const [name, setName] = useState('')
   const [portions, setPortions] = useState<number | undefined>(4)
@@ -67,7 +69,7 @@ export default function RecipeEditor() {
       back
       title={id ? 'Modifier la recette' : 'Nouvelle recette'}
       actions={
-        <Button variant="primary" size="sm" disabled={!valid} onClick={save}>
+        <Button variant="primary" size="sm" disabled={!valid || saving} onClick={() => void submit(save)}>
           Enregistrer
         </Button>
       }
@@ -142,7 +144,7 @@ export default function RecipeEditor() {
         </Card>
       )}
 
-      <Button variant="primary" size="lg" className="mt-4 w-full" disabled={!valid} onClick={save}>
+      <Button variant="primary" size="lg" className="mt-4 w-full" disabled={!valid || saving} onClick={() => void submit(save)}>
         Enregistrer la recette
       </Button>
       {existing && (

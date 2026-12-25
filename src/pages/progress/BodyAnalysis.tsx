@@ -7,7 +7,7 @@ import { analyzeBody, POSE_CAPTION } from '../../lib/body-ai'
 import { coachContext } from '../../lib/coach-context'
 import { db } from '../../lib/db'
 import { useLatestBodyweight, useSettings } from '../../lib/hooks'
-import { goalsForDay } from '../../lib/nutrition'
+import { averageGoals } from '../../lib/nutrition'
 import { compressImage } from '../../lib/image'
 import { addProgressPhoto, progressPhotosOf } from '../../lib/photos'
 import { aiKey } from '../../lib/plate-ai'
@@ -176,7 +176,7 @@ export default function BodyAnalysisPage() {
             profile: { sex: settings.sex, age, heightCm: settings.heightCm, bodyweight: weight, goal: settings.goal, weeklyGoal: settings.weeklyWorkoutGoal },
             body: weight ? { sex: settings.sex, bodyweight: weight, heightCm: settings.heightCm, age } : null,
             entries: await db.entries.toArray(),
-            goals: goalsForDay(settings, true),
+            goals: averageGoals(settings),
             bodyweights: await db.bodyweights.toArray(),
             measurements: await db.measurements.toArray(),
           })

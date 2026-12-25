@@ -8,11 +8,10 @@ import { searchCiqual } from '../../lib/ciqual'
 import { db } from '../../lib/db'
 import { ensureFood, logFood } from '../../lib/foods'
 import { compressImage } from '../../lib/image'
-import { MEAL_LABELS, MEAL_TO, MEALS, scaleNutrients, sumNutrients } from '../../lib/nutrition'
+import { defaultMeal, MEAL_LABELS, MEAL_TO, MEALS, scaleNutrients, sumNutrients } from '../../lib/nutrition'
 import { aiKey, analyzePlate, looksLikeAiKey, pickCandidate, saveAiKey, type PlateItem } from '../../lib/plate-ai'
 import type { Food, Meal } from '../../lib/types'
 import { cn, toISODate, uid } from '../../lib/utils'
-import { defaultMeal } from './AddFood'
 
 /** Saisie de la clé d'API Gemini (réutilisée dans le profil). */
 export function AiKeySetup({ onSaved }: { onSaved: () => void }) {

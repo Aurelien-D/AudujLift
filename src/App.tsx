@@ -14,10 +14,13 @@ import Home from './pages/Home'
 
 // Pages chargées à la demande pour alléger le premier affichage
 const Profile = lazy(() => import('./pages/Profile'))
-const AddFood = lazy(() => import('./pages/nutrition/AddFood'))
+const loadAddFood = () => import('./pages/nutrition/AddFood')
+const loadNutrition = () => import('./pages/nutrition/Nutrition')
+const loadWorkouts = () => import('./pages/workout/Workouts')
+const AddFood = lazy(loadAddFood)
 const FoodDetail = lazy(() => import('./pages/nutrition/FoodDetail'))
 const FoodEditor = lazy(() => import('./pages/nutrition/FoodEditor'))
-const Nutrition = lazy(() => import('./pages/nutrition/Nutrition'))
+const Nutrition = lazy(loadNutrition)
 const RecipeEditor = lazy(() => import('./pages/nutrition/RecipeEditor'))
 const ShoppingList = lazy(() => import('./pages/nutrition/ShoppingList'))
 const PlatePhoto = lazy(() => import('./pages/nutrition/PlatePhoto'))
@@ -34,7 +37,7 @@ const History = lazy(() => import('./pages/workout/History'))
 const Programs = lazy(() => import('./pages/workout/Programs'))
 const RoutineEditor = lazy(() => import('./pages/workout/RoutineEditor'))
 const WorkoutDetail = lazy(() => import('./pages/workout/WorkoutDetail'))
-const Workouts = lazy(() => import('./pages/workout/Workouts'))
+const Workouts = lazy(loadWorkouts)
 
 const TABS = ['/', '/workouts', '/nutrition', '/progress', '/profile']
 
@@ -103,11 +106,14 @@ export default function App() {
     // Après le démarrage, pour ne pas le ralentir
     const photos = setTimeout(() => void keepRoutinePhotos(), 5000)
     const thumbs = setTimeout(() => void tidyPhotos().catch(() => {}), 1000)
+    // Écrans les plus ouverts : prêts d'avance, pour passer d'un onglet à l'autre sans écran vide
+    const screens = setTimeout(() => void Promise.allSettled([loadWorkouts(), loadNutrition(), loadAddFood()]), 500)
     const stopBackup = __NATIVE__ ? startAutoBackup() : undefined
     const stopHealth = __NATIVE__ ? startHealthSync() : undefined
     return () => {
       clearTimeout(photos)
       clearTimeout(thumbs)
+      clearTimeout(screens)
       stopBackup?.()
       stopHealth?.()
     }

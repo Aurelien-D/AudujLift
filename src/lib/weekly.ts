@@ -1,6 +1,7 @@
 // Bilan hebdomadaire : uniquement des données réelles de l'utilisateur.
 import { MUSCLE_LABELS } from './exercises-data'
 import { muscleSets, weeklyTarget } from './insights'
+import { averageGoals } from './nutrition'
 import { recentPRs, volumeBetween, workoutTotals, type PRHit } from './stats'
 import type { BodyWeight, Exercise, FoodEntry, MuscleGroup, Settings, Workout } from './types'
 import { addDays, formatNumber, fromISODate, startOfWeek, toISODate } from './utils'
@@ -39,7 +40,7 @@ export function weekSummary(p: {
   exercises: Map<string, Exercise>
   entries: FoodEntry[]
   bodyweights: BodyWeight[]
-  settings: Pick<Settings, 'weeklyWorkoutGoal' | 'goals'>
+  settings: Pick<Settings, 'weeklyWorkoutGoal' | 'goals' | 'splitGoals' | 'restGoals'>
 }): WeekSummary {
   const start = p.start
   const end = new Date(start)
@@ -60,6 +61,7 @@ export function weekSummary(p: {
     byDay.set(e.date, d)
   }
   const days = [...byDay.values()]
+  const goals = averageGoals(p.settings)
   const weights = (a: string, b: string) => p.bodyweights.filter((x) => x.date >= a && x.date < b).map((x) => x.weight)
 
   const s: Omit<WeekSummary, 'tip'> = {
@@ -76,8 +78,8 @@ export function weekSummary(p: {
       days: days.length,
       kcal: avg(days.map((d) => d.kcal)) ?? 0,
       protein: avg(days.map((d) => d.protein)) ?? 0,
-      kcalGoal: p.settings.goals.kcal,
-      proteinGoal: p.settings.goals.protein,
+      kcalGoal: goals.kcal,
+      proteinGoal: goals.protein,
     },
     weight: { avg: avg(weights(startIso, endIso)), prevAvg: avg(weights(toISODate(new Date(prevFrom)), startIso)) },
   }

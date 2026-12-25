@@ -95,6 +95,60 @@ describe('parcours de séance', () => {
   })
 })
 
+describe('pendant la séance', () => {
+  const repos = () => screen.queryByRole('button', { name: 'Agrandir le minuteur' })
+
+  it('en superset, laisse le repos quand les exercices suivants du groupe sont finis', async () => {
+    const work = { type: 'normal' as const, weight: 50, reps: 8 }
+    await db.routines.put({
+      id: 'r',
+      name: 'Bras',
+      createdAt: 1,
+      updatedAt: 1,
+      exercises: [
+        { uid: 'a', exerciseId: 'bench-press', sets: sets(3, work), restSec: 90, supersetId: 's' },
+        { uid: 'b', exerciseId: 'squat', sets: sets(1, work), restSec: 90, supersetId: 's' },
+      ],
+    })
+    open('/workouts')
+    await start()
+    const valider = async () => {
+      const left = (await screen.findAllByLabelText('Valider la série')).length
+      return { left, clic: (i: number) => fireEvent.click(screen.getAllByLabelText('Valider la série')[i]) }
+    }
+    ;(await valider()).clic(0) // A1 : on enchaîne avec B1
+    await waitFor(() => expect(screen.getAllByLabelText('Valider la série')).toHaveLength(3))
+    expect(repos()).toBeNull()
+    ;(await valider()).clic(2) // B1 : fin du tour
+    await screen.findByRole('button', { name: 'Agrandir le minuteur' })
+    fireEvent.click(screen.getByRole('button', { name: 'Passer' }))
+    await waitFor(() => expect(repos()).toBeNull())
+    ;(await valider()).clic(0) // A2 : B est terminé, plus rien à enchaîner avant A3
+    await screen.findByRole('button', { name: 'Agrandir le minuteur' })
+    fireEvent.click(screen.getByRole('button', { name: 'Passer' }))
+  })
+
+  it('demande confirmation avant de retirer un exercice commencé', async () => {
+    await seedRoutine('bench-press', sets(2, { type: 'normal', weight: 80, reps: 8 }))
+    open('/workouts')
+    await start()
+    const retirer = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Options' }))
+      fireEvent.click(await screen.findByRole('button', { name: "Retirer l'exercice" }))
+    }
+    fireEvent.click((await screen.findAllByLabelText('Valider la série'))[0])
+    await screen.findByLabelText('Annuler la validation')
+    await retirer()
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Annuler' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    screen.getByLabelText('Annuler la validation')
+
+    await retirer()
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Retirer' }))
+    await screen.findByText('Ajoute ton premier exercice pour commencer.')
+  })
+})
+
 describe('fourchette de reps', () => {
   const range = { min: 8, max: 12 }
 

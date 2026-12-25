@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { HealthToday } from '../components/HealthHistory'
 import { ProfileAvatar, ProfileSwitcher } from '../components/ProfileSwitcher'
+import { NutritionSummary } from '../components/NutritionSummary'
 import { UpdateBanner } from '../components/UpdateBanner'
 import { SolarSigil } from '../components/SolarSigil'
 import { Stagnations } from '../components/Stagnations'
@@ -19,9 +20,8 @@ import { BACKUP_EVERY_DAYS, COPY_EVERY_DAYS, needsBackup } from '../lib/reminder
 import { recentPRs, volumeBetween, weeklyStreak, workoutTotals } from '../lib/stats'
 import type { MuscleGroup } from '../lib/types'
 import { cn, formatClock, plural, formatDate, formatDuration, formatNumber, formatShortDate, fromISODate, startOfWeek, toISODate } from '../lib/utils'
-import { NutritionSummary } from './nutrition/Nutrition'
-import { useStartWorkout } from './workout/Workouts'
 import { sortRoutines } from '../lib/routine-order'
+import { useStartWorkout } from '../lib/start-workout'
 
 const DAY_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 const DAY = 86400000

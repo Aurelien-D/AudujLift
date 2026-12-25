@@ -24,7 +24,12 @@ const entry = (date: string, kcal: number, protein: number): FoodEntry => ({
   nutrients: { kcal, protein, carbs: 0, fat: 0 },
   createdAt: 0,
 })
-const settings = { weeklyWorkoutGoal: 3, goals: { kcal: 2500, protein: 150, carbs: 300, fat: 80, waterMl: 2500 } }
+const settings = {
+  weeklyWorkoutGoal: 3,
+  goals: { kcal: 2500, protein: 150, carbs: 300, fat: 80, waterMl: 2500 },
+  splitGoals: false,
+  restGoals: { kcal: 1800, protein: 80, carbs: 200, fat: 80 },
+}
 
 describe('bilan de la semaine', () => {
   it('agrège la semaine et compare à la précédente', () => {
@@ -61,6 +66,13 @@ describe('bilan de la semaine', () => {
       settings,
     })
     expect(s.tip).toMatch(/^(Dos|Épaules|Quadriceps|Ischios|Fessiers|Biceps) : 0 série/)
+  })
+
+  it('compare aux objectifs moyens quand les jours de repos ont les leurs', () => {
+    const p = { start: monday, workouts: [], exercises, entries: [entry('2026-10-20', 2100, 110)], bodyweights: [] }
+    expect(weekSummary({ ...p, settings }).nutrition).toMatchObject({ kcalGoal: 2500, proteinGoal: 150 })
+    // 3 jours d'entraînement et 4 de repos
+    expect(weekSummary({ ...p, settings: { ...settings, splitGoals: true } }).nutrition).toMatchObject({ kcalGoal: 2100, proteinGoal: 110 })
   })
 
   it('libellés de semaine', () => {

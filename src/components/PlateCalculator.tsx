@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useSettings } from '../lib/hooks'
 import { platesPerSide } from '../lib/stats'
+import { formatNumber } from '../lib/utils'
 import { Field, NumberInput, Sheet } from './ui'
 
 const PLATE_STYLE: Record<number, { h: number; color: string }> = {
@@ -38,7 +39,7 @@ export function PlateCalculator({ open, onClose, initial }: { open: boolean; onC
             className="mx-px flex w-4 items-center justify-center rounded-sm text-[9px] font-bold text-black/80 [writing-mode:vertical-rl]"
             style={{ height: PLATE_STYLE[p]?.h ?? 40, background: PLATE_STYLE[p]?.color ?? '#71717a' }}
           >
-            {p}
+            {formatNumber(p, 2)}
           </div>
         ))}
         <div className="h-3 w-6 rounded-r bg-faint" />
@@ -46,7 +47,7 @@ export function PlateCalculator({ open, onClose, initial }: { open: boolean; onC
       <p className="mt-2 text-center text-sm text-fg-soft">
         {plates.length ? (
           <>
-            De chaque côté : <span className="font-semibold text-accent-soft">{plates.join(' + ')} kg</span>
+            De chaque côté : <span className="font-semibold text-accent-soft">{plates.map((p) => formatNumber(p, 2)).join(' + ')} kg</span>
           </>
         ) : (
           'Barre seule'
@@ -54,8 +55,8 @@ export function PlateCalculator({ open, onClose, initial }: { open: boolean; onC
       </p>
       {remainder > 0 && (
         <p className="mt-1 text-center text-xs text-warn">
-          {remainder} kg ne peuvent pas être chargés avec tes disques ({settings.availablePlates.join(' · ').replaceAll('.', ',')} kg). Tu peux les changer dans Profil →
-          Entraînement.
+          {formatNumber(remainder, 2)} kg ne peuvent pas être chargés avec tes disques ({settings.availablePlates.map((p) => formatNumber(p, 2)).join(' · ')} kg). Tu peux les
+          changer dans Profil → Entraînement.
         </p>
       )}
     </Sheet>

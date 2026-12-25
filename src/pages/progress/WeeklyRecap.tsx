@@ -148,7 +148,7 @@ export default function WeeklyRecap() {
       </Card>
       {n.days > 0 && (
         <p className="mt-2 px-1 text-xs text-muted">
-          Objectifs : {n.kcalGoal} kcal et {n.proteinGoal} g de protéines par jour.
+          Objectifs : {n.kcalGoal} kcal et {n.proteinGoal} g de protéines par jour{settings.splitGoals && ', en moyenne'}.
         </p>
       )}
       <Card className="mt-3 flex items-center justify-between">

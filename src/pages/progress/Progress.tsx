@@ -15,7 +15,7 @@ import { deleteWeight } from '../../lib/health'
 import { MUSCLE_LABELS } from '../../lib/exercises-data'
 import { useDoneWorkouts, useExerciseMap, useExercises, useRankBody, useSettings } from '../../lib/hooks'
 import { muscleSets as countMuscleSets } from '../../lib/insights'
-import { sumNutrients } from '../../lib/nutrition'
+import { averageGoals, sumNutrients } from '../../lib/nutrition'
 import { rankSnapshot } from '../../lib/rank-standards'
 import { RANKS, workoutTotals } from '../../lib/stats'
 import type { MuscleGroup } from '../../lib/types'
@@ -360,6 +360,7 @@ function StatsTab() {
     const n = days.size || 1
     return { days: days.size, kcal: tracked.reduce((a, b) => a + b, 0) / n, protein: all.protein / n }
   }, [entries])
+  const goals = averageGoals(settings)
 
   return (
     <>
@@ -424,7 +425,7 @@ function StatsTab() {
       </Card>
       {nutrition.days > 0 && (
         <p className="mt-2 text-xs text-muted">
-          Objectif : {settings.goals.kcal} kcal et {settings.goals.protein} g de protéines par jour.
+          Objectif : {goals.kcal} kcal et {goals.protein} g de protéines par jour{settings.splitGoals && ', en moyenne'}.
         </p>
       )}
     </>

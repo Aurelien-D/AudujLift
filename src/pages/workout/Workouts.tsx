@@ -11,28 +11,8 @@ import type { Routine } from '../../lib/types'
 import { formatShortDate, uid } from '../../lib/utils'
 import { estimateDurationMin } from '../../lib/progression'
 import { applyFolderOrder, sortRoutines } from '../../lib/routine-order'
-import { startWorkout } from '../../lib/workout'
-import { confirmDelete, confirmDialog } from '../../lib/dialog'
-
-export function useStartWorkout() {
-  const navigate = useNavigate()
-  const active = useActiveWorkout()
-  return async (routine?: Routine) => {
-    // Une seule séance à la fois : on ne peut que reprendre celle qui est ouverte (la terminer ou l'annuler d'abord)
-    if (active) {
-      const resume = await confirmDialog({
-        title: 'Une séance est déjà en cours',
-        message: `Termine ou annule « ${active.name} » avant d'en démarrer une autre.`,
-        confirm: 'Reprendre la séance',
-        cancel: 'Fermer',
-      })
-      if (resume) navigate('/workout/active')
-      return
-    }
-    await startWorkout(routine)
-    navigate('/workout/active')
-  }
-}
+import { useStartWorkout } from '../../lib/start-workout'
+import { confirmDelete } from '../../lib/dialog'
 
 export default function Workouts() {
   const navigate = useNavigate()

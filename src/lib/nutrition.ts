@@ -12,6 +12,12 @@ export const MEAL_TO: Record<Meal, string> = { breakfast: 'au petit-déjeuner', 
 
 export const MEALS: Meal[] = ['breakfast', 'lunch', 'snack', 'dinner']
 
+/** Repas proposé selon l'heure */
+export function defaultMeal(): Meal {
+  const h = new Date().getHours()
+  return h < 11 ? 'breakfast' : h < 15 ? 'lunch' : h < 18 ? 'snack' : 'dinner'
+}
+
 export const ACTIVITY_LABELS: Record<Activity, { label: string; factor: number; hint: string }> = {
   sedentary: { label: 'Sédentaire', factor: 1.2, hint: 'Bureau, peu de marche' },
   light: { label: 'Légèrement actif', factor: 1.375, hint: '1–3 séances / semaine' },
@@ -99,12 +105,16 @@ export function goalsForDay(settings: Pick<Settings, 'goals' | 'splitGoals' | 'r
   return { kcal, protein, carbs, fat }
 }
 
-/** Calories visées en moyenne sur la semaine (objectifs séparés : pondérés par le nombre de séances prévues). */
-export function averageGoalKcal(s: Pick<Settings, 'goals' | 'splitGoals' | 'restGoals' | 'weeklyWorkoutGoal'>): number {
-  if (!s.splitGoals) return s.goals.kcal
-  const training = Math.min(7, Math.max(0, s.weeklyWorkoutGoal)) / 7
-  return Math.round(s.goals.kcal * training + s.restGoals.kcal * (1 - training))
+type GoalSettings = Pick<Settings, 'goals' | 'splitGoals' | 'restGoals' | 'weeklyWorkoutGoal'>
+
+/** Objectifs moyens sur la semaine (objectifs séparés : pondérés par le nombre de séances prévues). À comparer à une moyenne de plusieurs jours. */
+export function averageGoals(s: GoalSettings): MacroGoals {
+  const training = s.splitGoals ? Math.min(7, Math.max(0, s.weeklyWorkoutGoal)) / 7 : 1
+  const mean = (key: keyof MacroGoals) => Math.round(s.goals[key] * training + s.restGoals[key] * (1 - training))
+  return { kcal: mean('kcal'), protein: mean('protein'), carbs: mean('carbs'), fat: mean('fat') }
 }
+
+export const averageGoalKcal = (s: GoalSettings): number => averageGoals(s).kcal
 
 /** Répartit des calories en gardant protéines et lipides, le reste en glucides. */
 export function rebalanceGoals(goals: MacroGoals, kcal: number): MacroGoals {

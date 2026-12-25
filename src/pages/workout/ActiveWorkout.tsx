@@ -206,9 +206,9 @@ export default function ActiveWorkout() {
     setRpeFor(settings.askRpe && (kind === 'weight_reps' || kind === 'bodyweight') && s.type !== 'warmup' ? { ex: we.uid, idx } : null)
 
     const next = nextPending(w, we, idx)
-    // Repos : en superset, uniquement après le dernier exercice du groupe
+    // Repos : en superset, uniquement quand il ne reste rien à enchaîner dans la suite du groupe
     const i = w.exercises.findIndex((e) => e.uid === we.uid)
-    const nextInSuperset = we.supersetId && w.exercises[i + 1]?.supersetId === we.supersetId
+    const nextInSuperset = !!we.supersetId && w.exercises.slice(i + 1).some((e) => e.supersetId === we.supersetId && e.sets.some((x) => !x.done))
     // … et pas après la toute dernière série de la séance : il n'y a plus rien à attendre
     const remaining = w.exercises.some((e) => e.sets.some((x, j) => !x.done && !(e.uid === we.uid && j === idx)))
     if (!nextInSuperset && we.restSec > 0 && remaining) restTimer.start(we.restSec, next ? describe(next, we) : undefined)
@@ -277,6 +277,22 @@ export default function ActiveWorkout() {
       list[i + 1] = { ...next, supersetId: sid }
     }
     update({ exercises: list })
+  }
+
+  const removeExercise = async (we: WorkoutExercise) => {
+    setMenu(null)
+    const validated = we.sets.filter((s) => s.done).length
+    if (
+      validated > 0 &&
+      !(await confirmDialog({
+        title: "Retirer l'exercice ?",
+        message: `${validated} série${validated > 1 ? 's' : ''} déjà validée${validated > 1 ? 's' : ''} ser${validated > 1 ? 'ont effacées' : 'a effacée'}.`,
+        confirm: 'Retirer',
+        danger: true,
+      }))
+    )
+      return
+    setW((cur) => (cur ? { ...cur, exercises: normalizeSupersets(cur.exercises.filter((e) => e.uid !== we.uid)) } : cur))
   }
 
   const finish = async () => {
@@ -665,7 +681,7 @@ export default function ActiveWorkout() {
                 icon: <Trash2 size={20} />,
                 label: "Retirer l'exercice",
                 danger: true,
-                onClick: () => (update({ exercises: normalizeSupersets(w.exercises.filter((e) => e.uid !== menuEx.uid)) }), setMenu(null)),
+                onClick: () => void removeExercise(menuEx),
               },
             ]}
           />

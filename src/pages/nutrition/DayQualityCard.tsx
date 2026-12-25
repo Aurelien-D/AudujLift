@@ -1,10 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
+import { NutriScore } from '../../components/FoodRow'
 import { Card } from '../../components/ui'
 import { db } from '../../lib/db'
-import { dayQuality } from '../../lib/kitchen'
+import { dayQuality, KNOWN_ENOUGH } from '../../lib/kitchen'
 import { cn, formatNumber } from '../../lib/utils'
-import { NutriScore } from './AddFood'
 
 /** Qualité de la journée : fibres, sucres, graisses saturées, sel et Nutri-Score moyen. */
 export function DayQualityCard({ date, kcalGoal }: { date: string; kcalGoal: number }) {
@@ -46,7 +46,7 @@ export function DayQualityCard({ date, kcalGoal }: { date: string; kcalGoal: num
               <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-raised">
                 <div className={cn('h-full rounded-full transition-[width] duration-500', color)} style={{ width: `${Math.min(100, pct * 100)}%` }} />
               </div>
-              {l.coverage < 0.8 && <div className="mt-0.5 text-[11px] text-faint">Valeur partielle : connue pour {Math.round(l.coverage * 100)} % des calories</div>}
+              {l.coverage < KNOWN_ENOUGH && <div className="mt-0.5 text-[11px] text-faint">Valeur partielle : connue pour {Math.round(l.coverage * 100)} % des calories</div>}
             </div>
           )
         })}

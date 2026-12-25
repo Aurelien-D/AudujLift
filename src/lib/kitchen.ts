@@ -14,9 +14,24 @@ export interface RecipeNutrition {
   portionWeight: number
 }
 
+const OPTIONAL = ['sugar', 'fiber', 'saturatedFat', 'salt'] as const
+/** Part des calories dont une valeur doit être connue pour la croire complète */
+export const KNOWN_ENOUGH = 0.8
+
+/** Total des ingrédients. Sucres, fibres, saturés ou sel restent inconnus (et non à zéro) s'ils manquent pour une bonne part du plat. */
+function sumIngredients(list: Nutrients[]): Nutrients {
+  const totals = sumNutrients(list)
+  for (const key of OPTIONAL) {
+    const missing = list.filter((n) => n[key] == null)
+    const known = totals.kcal > 0 ? 1 - missing.reduce((s, n) => s + n.kcal, 0) / totals.kcal : missing.length ? 0 : 1
+    if (known < KNOWN_ENOUGH) delete totals[key]
+  }
+  return totals
+}
+
 /** Valeurs d'une recette : total des ingrédients, ramené à 100 g du plat (cuit si le poids cuit est connu). */
 export function recipeNutrition(ingredients: RecipeIngredient[], portions: number, cookedWeight?: number): RecipeNutrition {
-  const totals = sumNutrients(ingredients.map((i) => scaleNutrients(i.per100, i.quantity)))
+  const totals = sumIngredients(ingredients.map((i) => scaleNutrients(i.per100, i.quantity)))
   const raw = ingredients.reduce((w, i) => w + i.quantity, 0)
   const weight = cookedWeight && cookedWeight > 0 ? cookedWeight : raw
   const per100 = weight > 0 ? scaleNutrients(totals, 10000 / weight) : { ...EMPTY_NUTRIENTS }
@@ -36,23 +51,24 @@ export const shoppingKey = (x: { foodId?: string; name: string }) => x.foodId ??
 
 /**
  * Ajoute des articles à la liste : un article déjà présent et non coché voit sa quantité augmenter,
- * sinon une nouvelle ligne est créée. Renvoie les lignes à enregistrer.
+ * sinon une nouvelle ligne est créée, comme pour une unité différente (des g et des ml ne s'additionnent pas).
+ * Renvoie les lignes à enregistrer.
  */
 export function mergeShopping(existing: ShoppingItem[], additions: { foodId?: string; name: string; quantity?: number; unit?: 'g' | 'ml' }[], now = Date.now()): ShoppingItem[] {
-  const out = new Map<string, ShoppingItem>()
+  const list = [...existing]
+  const changed = new Map<string, ShoppingItem>()
   for (const a of additions) {
     const key = shoppingKey(a)
-    const cur = out.get(key) ?? existing.find((e) => e.key === key && !e.checked)
-    if (cur) {
-      const sameUnit = !cur.unit || !a.unit || cur.unit === a.unit
-      out.set(key, {
-        ...cur,
-        quantity: sameUnit && (cur.quantity != null || a.quantity != null) ? (cur.quantity ?? 0) + (a.quantity ?? 0) : cur.quantity,
-        unit: cur.unit ?? a.unit,
-      })
-    } else out.set(key, { id: uid(), key, name: a.name.trim(), quantity: a.quantity, unit: a.unit, checked: false, createdAt: now })
+    const i = list.findIndex((e) => e.key === key && !e.checked && (!e.unit || !a.unit || e.unit === a.unit))
+    const cur = list[i]
+    const item: ShoppingItem = cur
+      ? { ...cur, quantity: cur.quantity != null || a.quantity != null ? (cur.quantity ?? 0) + (a.quantity ?? 0) : undefined, unit: cur.unit ?? a.unit }
+      : { id: uid(), key, name: a.name.trim(), quantity: a.quantity, unit: a.unit, checked: false, createdAt: now }
+    if (cur) list[i] = item
+    else list.push(item)
+    changed.set(item.id, item)
   }
-  return [...out.values()]
+  return [...changed.values()]
 }
 
 /** « 1,2 kg », « 350 g », « 75 cl » */

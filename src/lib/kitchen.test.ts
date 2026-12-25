@@ -19,6 +19,16 @@ describe('recettes', () => {
     expect(r.portionWeight).toBe(475)
     expect(r.perPortion.kcal).toBeCloseTo(593.75, 5)
   })
+  it('laisse inconnue une valeur que les ingrédients ne donnent pas', () => {
+    const known = { ...pasta, per100: { ...pasta.per100, fiber: 3, salt: 0 } }
+    const r = recipeNutrition([known, beef], 4)
+    expect(r.per100.sugar).toBeUndefined() // aucun ingrédient ne la donne
+    expect(r.per100.fiber).toBeUndefined() // connue pour 74 % des calories seulement
+    // Connue pour presque tout le plat (ici 97 %) : gardée, un ingrédient mineur ne l'efface pas
+    const mostly = recipeNutrition([known, { ...beef, quantity: 40 }], 4)
+    expect(mostly.totals.fiber).toBeCloseTo(15, 5)
+    expect(mostly.totals.salt).toBe(0)
+  })
 })
 
 describe('liste de courses', () => {
@@ -35,6 +45,20 @@ describe('liste de courses', () => {
     const done = mergeShopping([], [{ foodId: 'pates', name: 'Pâtes', quantity: 500, unit: 'g' }]).map((x) => ({ ...x, checked: true }))
     const next = mergeShopping(done, [{ foodId: 'pates', name: 'Pâtes', quantity: 500, unit: 'g' }])
     expect(next[0].id).not.toBe(done[0].id)
+  })
+  it('garde les deux quantités quand les unités diffèrent', () => {
+    const milk = (quantity: number, unit: 'g' | 'ml') => ({ foodId: 'lait', name: 'Lait', quantity, unit })
+    const first = mergeShopping([], [milk(200, 'g')])
+    const both = [...first, ...mergeShopping(first, [milk(500, 'ml')])]
+    expect(both.map((x) => [x.quantity, x.unit])).toEqual([
+      [200, 'g'],
+      [500, 'ml'],
+    ])
+    // Chaque ajout suivant rejoint la ligne de son unité, sans toucher à l'autre
+    expect(mergeShopping(both, [milk(100, 'ml'), milk(50, 'g')]).map((x) => [x.id, x.quantity])).toEqual([
+      [both[1].id, 600],
+      [both[0].id, 250],
+    ])
   })
   it('affiche les quantités lisiblement', () => {
     expect(formatQuantity(1250, 'g')).toBe('1,3 kg')

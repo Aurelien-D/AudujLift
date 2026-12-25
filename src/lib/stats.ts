@@ -375,18 +375,40 @@ export function weeklyStreak(workoutDates: number[], goal: number, now = new Dat
 
 // ---------- Calculateur de disques ----------
 
-/** Disques à mettre de chaque côté de la barre (algorithme glouton). */
+/** Au-delà (kg par côté), aucune barre réelle : on s'en tient au plus simple. */
+const MAX_SIDE = 300
+
+/** Disques à mettre de chaque côté de la barre : la charge la plus proche sans dépasser, avec le moins de disques possible. */
 export function platesPerSide(target: number, bar: number, plates: number[]): { plates: number[]; remainder: number } {
-  let side = (target - bar) / 2
-  const out: number[] = []
-  if (side <= 0) return { plates: out, remainder: Math.max(0, target - bar) }
-  for (const p of [...plates].sort((a, b) => b - a)) {
-    while (side >= p - 1e-9) {
-      out.push(p)
-      side -= p
+  const side = (target - bar) / 2
+  if (side <= 0) return { plates: [], remainder: Math.max(0, target - bar) }
+  const sizes = plates.filter((p) => p > 0).sort((a, b) => b - a)
+  const result = (out: number[]) => ({ plates: out, remainder: Math.round((side - out.reduce((a, p) => a + p, 0)) * 2 * 100) / 100 })
+
+  // Le plus gros disque d'abord : exact dès qu'on a tous les petits
+  const greedy: number[] = []
+  let left = side
+  for (const p of sizes)
+    while (left >= p - 1e-9) {
+      greedy.push(p)
+      left -= p
     }
+  if (left < 1e-9 || side > MAX_SIDE) return result(greedy)
+
+  // Sinon (25 puis rien pour les 5 kg restants, alors que 20 + 10 convient), on essaie toutes les charges, par pas de 0,25 kg
+  const units = Math.floor(side * 4 + 1e-9)
+  const best: (number[] | undefined)[] = [[]]
+  let heaviest: number[] = []
+  for (let u = 1; u <= units; u++) {
+    let load: number[] | undefined
+    for (const p of sizes) {
+      const from = best[u - p * 4]
+      if (from && (!load || from.length + 1 < load.length)) load = [...from, p]
+    }
+    best[u] = load
+    if (load) heaviest = load
   }
-  return { plates: out, remainder: Math.round(side * 2 * 100) / 100 }
+  return result([...heaviest].sort((a, b) => b - a))
 }
 
 // ---------- Tableau de bord ----------

@@ -158,5 +158,10 @@ describe('disques', () => {
   it('répartit la charge de chaque côté', () => {
     expect(platesPerSide(100, 20, [25, 20, 15, 10, 5, 2.5, 1.25])).toEqual({ plates: [25, 15], remainder: 0 })
     expect(platesPerSide(61, 20, [20, 10, 5, 2.5, 1.25]).remainder).toBeCloseTo(1, 5)
+    // Sans petits disques, le plus gros d'abord mène à une impasse : 25 puis plus rien pour 5 kg
+    expect(platesPerSide(80, 20, [25, 20, 15, 10])).toEqual({ plates: [20, 10], remainder: 0 })
+    expect(platesPerSide(100, 20, [25, 15])).toEqual({ plates: [25, 15], remainder: 0 })
+    expect(platesPerSide(80, 20, [25, 20])).toEqual({ plates: [25], remainder: 10 })
+    expect(platesPerSide(60, 20, [])).toEqual({ plates: [], remainder: 40 })
   })
 })

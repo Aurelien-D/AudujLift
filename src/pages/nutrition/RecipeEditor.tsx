@@ -9,7 +9,7 @@ import { ingredientFrom, recipeNutrition } from '../../lib/kitchen'
 import { searchPopularProducts } from '../../lib/offline-products'
 import type { Food, RecipeIngredient } from '../../lib/types'
 import { cn, formatNumber, normalize, uid } from '../../lib/utils'
-import { FoodRow } from './AddFood'
+import { FoodRow } from '../../components/FoodRow'
 import { confirmDelete } from '../../lib/dialog'
 
 export default function RecipeEditor() {

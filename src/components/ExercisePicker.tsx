@@ -2,7 +2,7 @@ import { Camera, Check, Plus, Search, X } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { db } from '../lib/db'
 import { EQUIPMENT_LABELS, exerciseImages, KIND_LABELS, MUSCLE_LABELS } from '../lib/exercises-data'
-import { useExercises } from '../lib/hooks'
+import { useExercises, useSubmit } from '../lib/hooks'
 import type { Equipment, Exercise, ExerciseKind, MuscleGroup } from '../lib/types'
 import { usePhoto } from '../lib/exercise-photos'
 import { filterExercises } from '../lib/exercise-search'
@@ -205,6 +205,7 @@ export function ExerciseForm({
   const [notes, setNotes] = useState(base?.notes ?? '')
   const [photo, setPhoto] = useState<string | undefined>(base?.photo)
   const fileRef = useRef<HTMLInputElement>(null)
+  const [saving, submit] = useSubmit()
 
   const trimmed = name.trim()
   const twin = trimmed && (all ?? []).find((e) => e.id !== exercise?.id && normalize(e.name) === normalize(trimmed))
@@ -304,7 +305,7 @@ export function ExerciseForm({
         <Field label="Notes (réglages machine, consignes…)">
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={inputClass} placeholder="Ex. siège cran 4, dossier incliné à 30°" />
         </Field>
-        <Button variant="primary" size="lg" className="w-full" disabled={!trimmed} onClick={save}>
+        <Button variant="primary" size="lg" className="w-full" disabled={!trimmed || saving} onClick={() => void submit(save)}>
           Enregistrer
         </Button>
       </div>

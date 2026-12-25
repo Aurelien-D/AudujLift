@@ -10,7 +10,7 @@ import { SolarSigil } from '../../components/SolarSigil'
 import { Button, Card, IconButton, NumberInput, Page, Stat } from '../../components/ui'
 import { columnsFor, formatSet, readCol, setLabels, writeCol } from '../../components/workout-parts'
 import { db } from '../../lib/db'
-import { useDoneWorkouts, useExerciseMap, useSettings } from '../../lib/hooks'
+import { useDoneWorkouts, useExerciseMap, useSettings, useSubmit } from '../../lib/hooks'
 import { renderRecap, shareRecap } from '../../lib/recap'
 import { detectPRs, e1rm, weeklyStreak, workoutTotals } from '../../lib/stats'
 import type { Exercise, Workout, WorkoutSet } from '../../lib/types'
@@ -39,6 +39,7 @@ export default function WorkoutDetail() {
   const routine = useLiveQuery(() => (workout?.routineId ? db.routines.get(workout.routineId) : undefined), [workout?.routineId])
   const [edit, setEdit] = useState<Workout | null>(null)
   const [routineSaved, setRoutineSaved] = useState(false)
+  const [savingRoutine, submitRoutine] = useSubmit()
   const [sharing, setSharing] = useState(false)
   const [aiExport, setAiExport] = useState(false)
   // Fenêtre des rangs : une seule fois par séance terminée (pas à chaque retour sur le récap)
@@ -220,7 +221,7 @@ export default function WorkoutDetail() {
       {summary && (
         <>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <Button variant="secondary" onClick={saveAsRoutine} disabled={routineSaved}>
+            <Button variant="secondary" onClick={() => void submitRoutine(saveAsRoutine)} disabled={savingRoutine || routineSaved}>
               {routine ? <Repeat size={18} /> : <Save size={18} />}
               {routineSaved ? 'Enregistré ✓' : routine ? 'Mettre à jour la routine' : 'Créer une routine'}
             </Button>
@@ -309,7 +310,7 @@ export default function WorkoutDetail() {
       {aiExport && <AiExportSheet workout={workout} onClose={() => setAiExport(false)} />}
       {!summary && (
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <Button variant="secondary" onClick={saveAsRoutine} disabled={routineSaved}>
+          <Button variant="secondary" onClick={() => void submitRoutine(saveAsRoutine)} disabled={savingRoutine || routineSaved}>
             <Save size={18} /> {routineSaved ? 'Enregistré ✓' : 'Créer une routine'}
           </Button>
           <Button variant="danger" onClick={remove}>

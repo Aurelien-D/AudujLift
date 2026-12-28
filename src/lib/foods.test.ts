@@ -3,6 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { db } from './db'
 import { lookupBarcode } from './foods'
 
+// 40 000 produits à charger, sans rapport avec ce qui est vérifié ici
+vi.mock('./offline-products', () => ({ findPopularByBarcode: async () => null }))
+
 beforeEach(() => db.foods.clear())
 afterEach(() => vi.unstubAllGlobals())
 

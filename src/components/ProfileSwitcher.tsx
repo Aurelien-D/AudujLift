@@ -1,6 +1,7 @@
 import { Check, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { activeProfileId, createProfile, deleteProfile, listProfiles, switchProfile, type Profile } from '../lib/profiles'
+import { VIEWER } from '../lib/viewer'
 import { cn } from '../lib/utils'
 import { Button, IconButton, inputClass, Sheet } from './ui'
 import { confirmDelete } from '../lib/dialog'
@@ -43,7 +44,7 @@ export function ProfileSwitcher({ open, onClose }: { open: boolean; onClose: () 
               <span className="truncate font-semibold">{p.name}</span>
               {p.id === active && <Check size={18} className="text-accent" />}
             </button>
-            {p.id !== active && (
+            {p.id !== active && !VIEWER && (
               <IconButton aria-label={`Supprimer ${p.name}`} onClick={() => remove(p)} className="text-muted">
                 <Trash2 size={18} />
               </IconButton>
@@ -51,18 +52,20 @@ export function ProfileSwitcher({ open, onClose }: { open: boolean; onClose: () 
           </div>
         ))}
       </div>
-      <form
-        className="mt-4 flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          add()
-        }}
-      >
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Prénom du nouveau profil" className={inputClass} />
-        <Button variant="primary" disabled={!name.trim()} className="shrink-0">
-          <Plus size={18} /> Ajouter
-        </Button>
-      </form>
+      {!VIEWER && (
+        <form
+          className="mt-4 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            add()
+          }}
+        >
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Prénom du nouveau profil" className={inputClass} />
+          <Button variant="primary" disabled={!name.trim()} className="shrink-0">
+            <Plus size={18} /> Ajouter
+          </Button>
+        </form>
+      )}
     </Sheet>
   )
 }

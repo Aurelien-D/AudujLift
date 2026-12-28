@@ -1,8 +1,10 @@
 // Plusieurs profils sur le même appareil : chaque profil a sa propre base IndexedDB,
 // les données des uns ne peuvent donc jamais écraser celles des autres.
+import { noteChange } from './changes'
 import { setSecret } from './secrets'
 import Dexie from 'dexie'
 import { uid } from './utils'
+import { VIEWER, VIEWER_ACTIVE_KEY, VIEWER_PROFILES_KEY, viewerDbName } from './viewer'
 
 export interface Profile {
   id: string
@@ -10,8 +12,8 @@ export interface Profile {
   color: string
 }
 
-const LIST_KEY = 'audujlift.profiles'
-const ACTIVE_KEY = 'audujlift.activeProfile'
+const LIST_KEY = VIEWER ? VIEWER_PROFILES_KEY : 'audujlift.profiles'
+const ACTIVE_KEY = VIEWER ? VIEWER_ACTIVE_KEY : 'audujlift.activeProfile'
 /** Le premier profil réutilise la base d'origine, pour conserver les données existantes. */
 export const DEFAULT_PROFILE_ID = 'default'
 
@@ -50,6 +52,7 @@ export function listProfiles(): Profile[] {
 
 function saveProfiles(list: Profile[]) {
   localStorage.setItem(LIST_KEY, JSON.stringify(list))
+  noteChange()
 }
 
 // Lu une seule fois : la page garde la même base ouverte jusqu'à son rechargement. Relu à chaque appel, il désignerait
@@ -68,6 +71,7 @@ export function activeProfile(): Profile {
 }
 
 export function dbNameFor(profileId: string): string {
+  if (VIEWER) return viewerDbName(profileId)
   return profileId === DEFAULT_PROFILE_ID ? 'audujlift' : `audujlift-${profileId}`
 }
 

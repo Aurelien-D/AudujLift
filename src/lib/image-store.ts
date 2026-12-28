@@ -6,6 +6,8 @@
 export interface StoredImage {
   id: string
   data: string[]
+  /** Copie du téléphone : version déjà téléchargée depuis Drive */
+  hash?: string
 }
 
 export type ImageTable = 'foods' | 'photos'

@@ -7,13 +7,15 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { RestTimerBar } from './components/RestTimerBar'
 import { startAutoBackup } from './lib/auto-backup'
 import { syncDefaultExercises } from './lib/db'
+import { startDriveSync } from './lib/drive-sync'
 import { keepRoutinePhotos } from './lib/exercise-photos'
 import { startHealthSync } from './lib/health'
 import { tidyPhotos } from './lib/photos'
+import { VIEWER } from './lib/viewer'
 import Home from './pages/Home'
 
 // Pages chargées à la demande pour alléger le premier affichage
-const Profile = lazy(() => import('./pages/Profile'))
+const Profile = lazy(() => (VIEWER ? import('./pages/ViewerProfile') : import('./pages/Profile')))
 const loadAddFood = () => import('./pages/nutrition/AddFood')
 const loadNutrition = () => import('./pages/nutrition/Nutrition')
 const loadWorkouts = () => import('./pages/workout/Workouts')
@@ -39,6 +41,8 @@ const RoutineEditor = lazy(() => import('./pages/workout/RoutineEditor'))
 const WorkoutDetail = lazy(() => import('./pages/workout/WorkoutDetail'))
 const Workouts = lazy(loadWorkouts)
 
+const ViewerBar = lazy(() => import('./components/ViewerBar'))
+
 const TABS = ['/', '/workouts', '/nutrition', '/progress', '/profile']
 
 function ScrollToTop() {
@@ -58,6 +62,11 @@ function Shell() {
   return (
     <div data-nav={nav}>
       <ScrollToTop />
+      {VIEWER && (
+        <Suspense fallback={null}>
+          <ViewerBar />
+        </Suspense>
+      )}
       <ErrorBoundary key={pathname}>
         <Suspense fallback={null}>
           <Routes>
@@ -101,21 +110,24 @@ function Shell() {
 
 export default function App() {
   useEffect(() => {
-    void syncDefaultExercises()
+    // Copie du téléphone en lecture seule : rien à compléter ni à ranger dans ses bases
+    if (!VIEWER) void syncDefaultExercises()
     void navigator.storage?.persist?.()
     // Après le démarrage, pour ne pas le ralentir
     const photos = setTimeout(() => void keepRoutinePhotos(), 5000)
-    const thumbs = setTimeout(() => void tidyPhotos().catch(() => {}), 1000)
+    const thumbs = VIEWER ? undefined : setTimeout(() => void tidyPhotos().catch(() => {}), 1000)
     // Écrans les plus ouverts : prêts d'avance, pour passer d'un onglet à l'autre sans écran vide
     const screens = setTimeout(() => void Promise.allSettled([loadWorkouts(), loadNutrition(), loadAddFood()]), 500)
     const stopBackup = __NATIVE__ ? startAutoBackup() : undefined
     const stopHealth = __NATIVE__ ? startHealthSync() : undefined
+    const stopDrive = __NATIVE__ ? startDriveSync() : undefined
     return () => {
       clearTimeout(photos)
       clearTimeout(thumbs)
       clearTimeout(screens)
       stopBackup?.()
       stopHealth?.()
+      stopDrive?.()
     }
   }, [])
   return (

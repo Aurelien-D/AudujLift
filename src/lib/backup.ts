@@ -5,7 +5,7 @@ import { shareNativeFile } from './native-file'
 import { activeProfileId, dbNameFor, listProfiles, putProfile, type Profile } from './profiles'
 import { formatShortDate } from './utils'
 
-const TABLES = [
+export const TABLES = [
   'exercises',
   'routines',
   'workouts',
@@ -23,7 +23,7 @@ const TABLES = [
   'health',
 ] as const
 
-type ProfileData = Partial<Record<(typeof TABLES)[number], unknown[]>>
+export type ProfileData = Partial<Record<(typeof TABLES)[number], unknown[]>>
 
 /** Contenu d'une sauvegarde. Version 1 : un seul profil, sans son nom (`profile` absent). Version 2 : tous les profils. */
 export interface Backup {
@@ -32,7 +32,7 @@ export interface Backup {
 }
 
 /** Ouvre la base d'un profil le temps d'une opération (celle du profil actif reste ouverte). */
-async function withProfileDb<T>(id: string, fn: (d: AudujLiftDB) => Promise<T>): Promise<T> {
+export async function withProfileDb<T>(id: string, fn: (d: AudujLiftDB) => Promise<T>): Promise<T> {
   if (id === activeProfileId()) return fn(db)
   const other = new AudujLiftDB(dbNameFor(id))
   try {
@@ -75,14 +75,14 @@ export async function hasUserData(): Promise<boolean> {
   return false
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+export const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
-function isProfile(v: unknown): v is Profile {
+export function isProfile(v: unknown): v is Profile {
   return isObject(v) && typeof v.id === 'string' && /^[\w-]{1,64}$/.test(v.id) && typeof v.name === 'string' && typeof v.color === 'string'
 }
 
 /** Chaque table présente est une liste de lignes avec leur clé : une ligne invalide arrêterait la restauration en cours de route. */
-function isProfileData(v: unknown): v is ProfileData {
+export function isProfileData(v: unknown): v is ProfileData {
   if (!isObject(v)) return false
   return TABLES.every((t) => {
     const rows = v[t]

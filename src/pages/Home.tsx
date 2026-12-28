@@ -19,6 +19,7 @@ import { estimateDurationMin } from '../lib/progression'
 import { BACKUP_EVERY_DAYS, COPY_EVERY_DAYS, needsBackup } from '../lib/reminders'
 import { recentPRs, volumeBetween, weeklyStreak, workoutTotals } from '../lib/stats'
 import type { MuscleGroup } from '../lib/types'
+import { VIEWER } from '../lib/viewer'
 import { cn, formatClock, plural, formatDate, formatDuration, formatNumber, formatShortDate, fromISODate, startOfWeek, toISODate } from '../lib/utils'
 import { sortRoutines } from '../lib/routine-order'
 import { useStartWorkout } from '../lib/start-workout'
@@ -86,7 +87,8 @@ export default function Home() {
   const today = useToday()
   const oldestData = Math.min(list.at(-1)?.startedAt ?? Infinity, oldestEntry ?? Infinity)
   const autoBackup = autoBackupHealthy(autoState)
-  const backupDue = needsBackup(settings.lastBackupAt, Number.isFinite(oldestData) ? oldestData : undefined, Date.now(), autoBackup ? COPY_EVERY_DAYS : BACKUP_EVERY_DAYS)
+  const backupDue =
+    !VIEWER && needsBackup(settings.lastBackupAt, Number.isFinite(oldestData) ? oldestData : undefined, Date.now(), autoBackup ? COPY_EVERY_DAYS : BACKUP_EVERY_DAYS)
   // Bilan proposé le dimanche soir (semaine en cours) et le lundi (semaine écoulée)
   const day = new Date(now).getDay()
   const recapReady = day === 0 && new Date(now).getHours() >= 17 ? 0 : day === 1 ? 1 : undefined
@@ -114,7 +116,7 @@ export default function Home() {
       {/* Écran large : la séance à gauche, le suivi à droite */}
       <div className="fold:grid fold:grid-cols-2 fold:items-start fold:gap-x-4">
         <div>
-          {!settings.onboarded && (
+          {!settings.onboarded && !VIEWER && (
             <Card className="mb-3 border-accent/30" onClick={() => navigate('/profile')}>
               <div className="flex items-center gap-3">
                 <Sparkles className="shrink-0 text-accent" />

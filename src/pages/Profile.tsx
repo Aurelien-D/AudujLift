@@ -4,6 +4,7 @@ import { ProfileAvatar, ProfileSwitcher } from '../components/ProfileSwitcher'
 import { Button, Card, Chip, Field, inputClass, NumberInput, Page, SectionTitle, Select, Tabs, Toggle } from '../components/ui'
 import { RestSelect } from '../components/workout-parts'
 import { AUTO_BACKUP_FOLDER, AUTO_BACKUP_KEEP, runAutoBackup, setAutoBackup, useAutoBackup } from '../lib/auto-backup'
+import { DriveSendSettings, DriveViewSettings } from '../components/DriveSettings'
 import { HealthSettings } from '../components/HealthSettings'
 import { tidyPhotos } from '../lib/photos'
 import { describeRestore, readBackup, restoreBackup, saveBackupFile } from '../lib/backup'
@@ -406,6 +407,16 @@ export default function Profile() {
             </Collapsed>
           )}
         </Card>
+        <Card className="mt-3">
+          <div className="label mb-2">Google Drive</div>
+          {__NATIVE__ ? (
+            <DriveSendSettings />
+          ) : (
+            <Collapsed summary="Voir ici les données de ton téléphone" action="Ouvrir">
+              <DriveViewSettings />
+            </Collapsed>
+          )}
+        </Card>
         {__NATIVE__ && (
           <Card className="mt-3">
             <div className="label mb-2">Health Connect</div>
@@ -437,8 +448,8 @@ export default function Profile() {
       <Section id="donnees" title="Mes données">
         <Card className="space-y-2">
           <p className="text-sm text-muted">
-            Tes données restent sur cet appareil (aucun compte, aucun serveur). Exporte-les de temps en temps ailleurs (Drive, mail…), et avant de changer de téléphone. Le fichier
-            contient tous les profils.
+            Tes données restent sur cet appareil, sauf si tu actives la copie Google Drive. Exporte-les de temps en temps ailleurs (Drive, mail…), et avant de changer de téléphone.
+            Le fichier contient tous les profils.
           </p>
           {IS_NATIVE && <AutoBackup />}
           <p className="text-xs text-faint">{stored.lastBackupAt ? `Dernier export : ${formatShortDate(stored.lastBackupAt)}` : 'Aucun export pour le moment.'}</p>

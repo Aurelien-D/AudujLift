@@ -2,7 +2,7 @@
 // rangé dans son cache, puis l'installeur Android s'ouvre dessus (plugin natif ApkInstaller).
 import { registerPlugin } from '@capacitor/core'
 import type { AppUpdate } from './app-update'
-import { blobToBase64 } from './native-file'
+import { blobToBase64, clearOldFiles } from './native-file'
 
 interface ApkInstallerPlugin {
   install(options: { path: string }): Promise<{ status: 'installer' | 'permission' }>
@@ -29,18 +29,31 @@ async function downloadApk(url: string, onProgress: (percent?: number) => void):
   return new Blob(chunks, { type: 'application/vnd.android.package-archive' })
 }
 
+/** Version téléchargée en attente de l'autorisation d'installer */
+let waiting: string | undefined
+
+const apkPath = (update: AppUpdate) => `AudujLift-${update.version.replace(/[^\w.-]/g, '')}.apk`
+
+async function install(update: AppUpdate, onStep: (s: InstallStep) => void): Promise<true> {
+  const { status } = await ApkInstaller.install({ path: apkPath(update) })
+  waiting = status === 'permission' ? update.version : undefined
+  onStep({ step: status })
+  return true
+}
+
 /**
  * Télécharge la mise à jour puis ouvre l'installeur Android. Si Android demande d'abord d'autoriser
  * AudujLift à installer des applis, l'écran de réglage s'ouvre : il suffit ensuite de relancer.
  */
 export async function downloadAndInstall(update: AppUpdate, onStep: (s: InstallStep) => void): Promise<void> {
+  // Déjà téléchargée, mais Android demandait d'abord l'autorisation d'installer : inutile de tout retélécharger
+  if (waiting === update.version && (await install(update, onStep).catch(() => false))) return
   onStep({ step: 'download' })
+  await clearOldFiles()
   const blob = await downloadApk(update.url, (percent) => onStep({ step: 'download', percent }))
-  const path = `AudujLift-${update.version.replace(/[^\w.-]/g, '')}.apk`
   const { Filesystem, Directory } = await import('@capacitor/filesystem')
-  await Filesystem.writeFile({ path, data: await blobToBase64(blob), directory: Directory.Cache })
-  const { status } = await ApkInstaller.install({ path })
-  onStep({ step: status })
+  await Filesystem.writeFile({ path: apkPath(update), data: await blobToBase64(blob), directory: Directory.Cache })
+  await install(update, onStep)
 }
 
 /** Texte à afficher pour chaque étape. */

@@ -1,3 +1,4 @@
+import { barcodeForms } from './barcode'
 import { db } from './db'
 import { scaleNutrients } from './nutrition'
 import { fetchProductByBarcode } from './off'
@@ -22,13 +23,14 @@ export type BarcodeLookup = { status: 'found'; food: Food } | { status: 'not_fou
 
 /** Cherche d'abord dans les aliments locaux, puis parmi les produits populaires embarqués, puis dans Open Food Facts. */
 export async function lookupBarcode(barcode: string, signal?: AbortSignal): Promise<BarcodeLookup> {
-  const local = await db.foods.where('barcode').equals(barcode).first()
+  const forms = barcodeForms(barcode)
+  const local = await db.foods.where('barcode').anyOf(forms).first()
   if (local) return { status: 'found', food: local }
   // Base embarquée pas encore téléchargée et réseau coupé : on tente quand même Open Food Facts
-  const popular = await findPopularByBarcode(barcode).catch(() => null)
+  const popular = await findPopularByBarcode(forms[0]).catch(() => null)
   if (popular) return { status: 'found', food: await ensureFood(popular) }
   try {
-    const food = await fetchProductByBarcode(barcode, signal)
+    const food = await fetchProductByBarcode(forms[0], signal)
     if (!food) return { status: 'not_found' }
     return { status: 'found', food: await ensureFood(food) }
   } catch (e) {

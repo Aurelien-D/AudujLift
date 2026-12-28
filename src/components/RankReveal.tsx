@@ -3,7 +3,7 @@ import { ChevronsUp, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { useDoneWorkouts, useExercises, useRankBody } from '../lib/hooks'
+import { useDoneWorkouts, useEscape, useExercises, useRankBody } from '../lib/hooks'
 import { rankChanges, rankSnapshot, standardFor, type RankChange } from '../lib/rank-standards'
 import { bodyRegion, e1rmForLevel, type BodyProfile, type RankResult } from '../lib/stats'
 import type { Workout } from '../lib/types'
@@ -118,6 +118,8 @@ export function RankReveal({ workout, onClose }: { workout: Workout; onClose: ()
       document.body.style.overflow = prev
     }
   }, [])
+
+  useEscape(true, onClose)
 
   // Chargement, ou rien à montrer (aucun exercice classable dans la séance)
   if (!exercises || !all || body === undefined) return null

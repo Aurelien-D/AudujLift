@@ -58,4 +58,13 @@ describe('bodyPrompt', () => {
     expect(p).toContain('16–19 %, 81 kg')
     expect(p).toContain('Dos 3/5')
   })
+  it('une zone non visible la dernière fois n’est pas présentée comme une note de 0', () => {
+    const areas = [
+      { area: 'Dos', score: 0, comment: '' },
+      { area: 'Bras', score: 3, comment: '' },
+    ]
+    const p = bodyPrompt({ sex: 'male', previous: { date: '2026-10-01', bodyFatLow: 16, bodyFatHigh: 19, summary: 'Ok.', areas } })
+    expect(p).toContain('Bras 3/5')
+    expect(p).not.toContain('0/5')
+  })
 })

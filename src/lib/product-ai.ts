@@ -1,6 +1,7 @@
 // Reconnaissance d'un produit emballé sur une photo : Gemini lit la marque, le nom et, s'il est visible, le
 // tableau nutritionnel ; l'appli cherche ensuite le produit dans la base hors ligne et dans Open Food Facts.
-import { askVision } from './plate-ai'
+import { hasValidCheckDigit, normalizeBarcode } from './barcode'
+import { askVision, parseAiJson } from './plate-ai'
 import type { Food, Nutrients } from './types'
 import { normalize } from './utils'
 
@@ -60,7 +61,7 @@ const clean = (s: unknown) => (typeof s === 'string' ? s.trim() : '')
 
 /** Valide et borne la réponse JSON du modèle. */
 export function parseProductResponse(text: string): ProductIdentity {
-  const raw = JSON.parse(text) as Record<string, unknown>
+  const raw = parseAiJson<Record<string, unknown>>(text)
   const barcode = clean(raw.barcode).replace(/\s/g, '')
   return {
     found: raw.found === true && !!(clean(raw.product_name) || clean(raw.brand)),
@@ -68,7 +69,8 @@ export function parseProductResponse(text: string): ProductIdentity {
     name: clean(raw.product_name),
     variant: clean(raw.variant),
     quantity: clean(raw.quantity),
-    barcode: /^\d{8}$|^\d{12,14}$/.test(barcode) ? barcode : '',
+    // Un chiffre mal lu désignerait un autre produit : la clé de contrôle l'écarte
+    barcode: hasValidCheckDigit(barcode) ? normalizeBarcode(barcode) : '',
     per100: { kcal: clamp(raw.kcal_per_100g, 950), protein: clamp(raw.protein_per_100g, 100), carbs: clamp(raw.carbs_per_100g, 100), fat: clamp(raw.fat_per_100g, 100) },
     labelRead: raw.label_read === true,
     note: clean(raw.note),

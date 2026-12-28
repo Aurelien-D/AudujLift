@@ -1,6 +1,6 @@
 // Analyse du physique sur photos par Gemini (vision) : estimation visuelle de la masse grasse, développement
 // musculaire zone par zone, posture, conseils. Ce n'est ni une mesure ni un avis médical.
-import { askVision } from './plate-ai'
+import { askVision, parseAiJson } from './plate-ai'
 import type { BodyAnalysis, BodyAreaNote, Goal, ProgressPhoto, Sex } from './types'
 
 export const BODY_AREAS = ['Épaules', 'Pectoraux', 'Bras', 'Dos', 'Abdominaux', 'Fessiers', 'Cuisses', 'Mollets'] as const
@@ -88,7 +88,8 @@ export function bodyPrompt(ctx: BodyContext): string {
   if (p) {
     lines.push(
       `Analyse précédente du ${p.date} : masse grasse estimée ${p.bodyFatLow}–${p.bodyFatHigh} %${p.weight ? `, ${String(p.weight).replace('.', ',')} kg` : ''}. ${p.summary}`,
-      `Notes par zone : ${p.areas.map((a) => `${a.area} ${a.score}/5`).join(', ')}.`,
+      // 0 veut dire « non visible », pas « très faible »
+      `Notes par zone : ${p.areas.map((a) => `${a.area} ${a.score ? `${a.score}/5` : 'non visible'}`).join(', ')}.`,
     )
   }
   if (ctx.appData) lines.push('', 'Données de mon appli de suivi :', ctx.appData, '')
@@ -102,7 +103,7 @@ const num = (n: unknown, min: number, max: number) => (typeof n === 'number' && 
 
 /** Valide et borne la réponse JSON du modèle. */
 export function parseBodyResponse(json: string): BodyResult {
-  const raw = JSON.parse(json) as Record<string, unknown>
+  const raw = parseAiJson<Record<string, unknown>>(json)
   let low = Math.round(num(raw.body_fat_low, 3, 60))
   let high = Math.round(num(raw.body_fat_high, 3, 60))
   if (low > high) [low, high] = [high, low]

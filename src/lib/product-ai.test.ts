@@ -49,6 +49,16 @@ describe('reconnaissance de produit', () => {
     const r = parseProductResponse(JSON.stringify({ found: true, brand: 'X', product_name: 'Y', barcode: '30334', label_read: false }))
     expect(r.barcode).toBe('')
   })
+  it('écarte un code-barres dont la clé de contrôle est fausse (chiffre mal lu)', () => {
+    const read = (barcode: string) => parseProductResponse(JSON.stringify({ found: true, brand: 'X', product_name: 'Y', barcode, label_read: false })).barcode
+    expect(read('3033490004744')).toBe('')
+    expect(read('3033490004743')).toBe('3033490004743')
+    // Code américain à 12 chiffres : même écriture que dans Open Food Facts
+    expect(read('036000291452')).toBe('0036000291452')
+  })
+  it('réponse illisible : message en français', () => {
+    expect(() => parseProductResponse('{"found": tr')).toThrow('Réponse illisible')
+  })
   it('photo sans produit lisible', () => {
     expect(parseProductResponse(JSON.stringify({ found: true, brand: '', product_name: '', note: 'Image floue' })).found).toBe(false)
   })

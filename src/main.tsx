@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App.tsx'
 import { reloadForNewVersion } from './components/ErrorBoundary'
+import { listenToAndroidBack } from './lib/back'
 import { initSecrets } from './lib/secrets'
 import { consumeStravaRedirect } from './lib/strava'
 import { initTheme } from './lib/theme'
@@ -51,5 +52,7 @@ const start = () =>
       <App />
     </StrictMode>,
   )
-if (__NATIVE__) void initSecrets().finally(start)
-else start()
+if (__NATIVE__) {
+  listenToAndroidBack()
+  void initSecrets().finally(start)
+} else start()

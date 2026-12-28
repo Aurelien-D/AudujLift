@@ -120,9 +120,18 @@ Pour chaque aliment :
 
 note : une phrase courte en français qui signale ce qui est incertain (sauce cachée, portion difficile à juger…). Si l'image ne montre pas de nourriture ou est inexploitable, renvoie une liste vide et explique pourquoi dans note.`
 
+/** Lit le JSON renvoyé par le modèle ; il peut être coupé ou mal formé. */
+export function parseAiJson<T>(text: string): T {
+  try {
+    return JSON.parse(text) as T
+  } catch (e) {
+    throw new Error('Réponse illisible de l’IA : réessaie.', { cause: e })
+  }
+}
+
 /** Valide et borne la réponse JSON du modèle. */
 export function parsePlateResponse(text: string): PlateAnalysis {
-  const raw = JSON.parse(text) as {
+  const raw = parseAiJson<{
     items?: {
       name?: string
       query?: string
@@ -134,7 +143,7 @@ export function parsePlateResponse(text: string): PlateAnalysis {
       fat_per_100g?: number
     }[]
     note?: string
-  }
+  }>(text)
   const clamp = (n: unknown, max: number) => (typeof n === 'number' && Number.isFinite(n) ? Math.min(max, Math.max(0, n)) : 0)
   const items: PlateItem[] = (raw.items ?? [])
     .filter((i) => i.name?.trim() && clamp(i.grams, 3000) > 0)

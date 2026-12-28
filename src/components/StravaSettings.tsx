@@ -75,6 +75,8 @@ export function StravaSettings() {
   const connect = () => {
     const next = { ...(cfg ?? {}), clientId: clientId.trim(), clientSecret: clientSecret.trim() }
     saveStravaConfig(next)
+    // Appli Android : Strava s'ouvre dans le navigateur et cet écran reste ; il doit proposer le champ du code au retour
+    setCfg(next)
     location.href = authorizeUrl(next.clientId)
   }
 

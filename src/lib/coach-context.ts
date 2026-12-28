@@ -46,14 +46,20 @@ function nutritionSection(entries: FoodEntry[], goals: MacroGoals, now: number):
   for (const e of entries) if (e.date >= from && e.date <= toISODate(new Date(now))) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e])
   if (!byDay.size) return ['## Alimentation', `Aucun repas enregistré sur les ${NUTRITION_DAYS} derniers jours.`]
   const days = [...byDay].sort((a, b) => a[0].localeCompare(b[0])).map(([date, list]) => ({ date, total: sumNutrients(list.map((e) => e.nutrients)) }))
-  const avg = (k: 'kcal' | 'protein' | 'carbs' | 'fat') => days.reduce((n, d) => n + d.total[k], 0) / days.length
+  // La journée en cours n'est pas finie : elle ferait baisser la moyenne
+  const today = toISODate(new Date(now))
+  const finished = days.filter((d) => d.date !== today)
+  const counted = finished.length ? finished : days
+  const avg = (k: 'kcal' | 'protein' | 'carbs' | 'fat') => counted.reduce((n, d) => n + d.total[k], 0) / counted.length
   const r = (n: number) => formatNumber(n, 0)
   return [
     `## Alimentation (${NUTRITION_DAYS} derniers jours, ${days.length} jour${days.length > 1 ? 's' : ''} renseigné${days.length > 1 ? 's' : ''})`,
     `Objectifs par jour : ${r(goals.kcal)} kcal, protéines ${r(goals.protein)} g, glucides ${r(goals.carbs)} g, lipides ${r(goals.fat)} g.`,
     `Moyenne des jours renseignés : ${r(avg('kcal'))} kcal, protéines ${r(avg('protein'))} g, glucides ${r(avg('carbs'))} g, lipides ${r(avg('fat'))} g.`,
     'Un jour très en dessous de l’objectif est souvent un jour mal renseigné plutôt qu’un jour de restriction.',
-    ...days.map((d) => `- ${d.date} : ${r(d.total.kcal)} kcal, P ${r(d.total.protein)} g, G ${r(d.total.carbs)} g, L ${r(d.total.fat)} g`),
+    ...days.map(
+      (d) => `- ${d.date}${d.date === today ? ' (journée en cours)' : ''} : ${r(d.total.kcal)} kcal, P ${r(d.total.protein)} g, G ${r(d.total.carbs)} g, L ${r(d.total.fat)} g`,
+    ),
   ]
 }
 

@@ -91,7 +91,12 @@ async function tokenRequest(c: StravaConfig, params: Record<string, string>): Pr
     body: new URLSearchParams({ client_id: c.clientId.trim(), client_secret: c.clientSecret.trim(), ...params }),
   })
   if (!res.ok) {
-    if (res.status === 400 || res.status === 401) throw new Error('Strava refuse la connexion : vérifie le Client ID et le Client Secret.')
+    if (res.status === 400 || res.status === 401)
+      throw new Error(
+        params.grant_type === 'refresh_token'
+          ? 'Strava n’accepte plus la connexion : dans Profil → Strava, déconnecte puis reconnecte ton compte.'
+          : 'Strava refuse la connexion : vérifie le Client ID, le Client Secret et le code (valable quelques minutes).',
+      )
     throw new Error(await errorMessage(res))
   }
   const t = (await res.json()) as { access_token: string; refresh_token: string; expires_at: number; athlete?: { firstname?: string; lastname?: string } }

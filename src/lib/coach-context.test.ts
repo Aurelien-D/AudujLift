@@ -48,6 +48,12 @@ describe('coachContext', () => {
     expect(txt).not.toContain('2026-10-01')
   })
 
+  it('la journée en cours, pas finie, ne fait pas baisser la moyenne', () => {
+    const txt = coachContext({ ...base, workouts: [], entries: [entry('2026-11-30', 2600, 150), entry('2026-12-01', 400, 20)], bodyweights: [], measurements: [] })
+    expect(txt).toMatch(/Moyenne des jours renseignés : 2[\s\u202f\u00a0]?600 kcal, protéines 150 g/)
+    expect(txt).toMatch(/2026-12-01 \(journée en cours\) : 400 kcal/)
+  })
+
   it('résume le poids sur un mois et les mensurations', () => {
     const txt = coachContext({
       ...base,

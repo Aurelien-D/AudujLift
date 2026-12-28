@@ -51,6 +51,20 @@ export function useDayType(date: string): { training: boolean; manual: boolean }
   return { training: count > 0, manual: false }
 }
 
+/** Ferme une fenêtre avec la touche Échap, ou le « Retour » d'Android (voir lib/back.ts). */
+export function useEscape(active: boolean, onClose: () => void) {
+  const close = useRef(onClose)
+  useEffect(() => {
+    close.current = onClose
+  })
+  useEffect(() => {
+    if (!active) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [active])
+}
+
 /** Re-render chaque seconde (chronos). */
 export function useNow(intervalMs = 1000) {
   const [now, setNow] = useState(Date.now())

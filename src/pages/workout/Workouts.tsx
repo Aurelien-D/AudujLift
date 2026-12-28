@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Copy, Dumbbell, History as HistoryIcon, LayoutTemplate, MoreVertical, Pencil, Play, Plus, Share2, Trash2, Users } from 'lucide-react'
+import { Copy, Dumbbell, FileDown, History as HistoryIcon, LayoutTemplate, MoreVertical, Pencil, Play, Plus, Share2, Trash2, Users } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ProgramExportSheet } from '../../components/ProgramExportSheet'
 import { ShareRoutineSheet } from '../../components/ShareRoutine'
 import { SortableList } from '../../components/SortableList'
 import { ActionList, Button, Card, EmptyState, IconButton, Page, SectionTitle, Sheet } from '../../components/ui'
@@ -10,6 +11,7 @@ import { useActiveWorkout, useExerciseMap } from '../../lib/hooks'
 import type { Routine } from '../../lib/types'
 import { formatShortDate, uid } from '../../lib/utils'
 import { estimateDurationMin } from '../../lib/progression'
+import { folderOf } from '../../lib/program-export'
 import { applyFolderOrder, sortRoutines } from '../../lib/routine-order'
 import { useStartWorkout } from '../../lib/start-workout'
 import { confirmDelete } from '../../lib/dialog'
@@ -22,6 +24,8 @@ export default function Workouts() {
   const start = useStartWorkout()
   const [menu, setMenu] = useState<Routine | null>(null)
   const [sharing, setSharing] = useState<Routine | null>(null)
+  /** Export ouvert : tout le programme, ou une routine choisie dans son menu */
+  const [exporting, setExporting] = useState<{ routine?: Routine } | null>(null)
 
   const duplicate = async (r: Routine) => {
     const now = Date.now()
@@ -44,7 +48,7 @@ export default function Workouts() {
 
   const folders = new Map<string, Routine[]>()
   for (const r of routines ?? []) {
-    const k = r.folder?.trim() || 'Mes routines'
+    const k = folderOf(r)
     folders.set(k, [...(folders.get(k) ?? []), r])
   }
 
@@ -52,9 +56,16 @@ export default function Workouts() {
     <Page
       title="Séances"
       actions={
-        <IconButton aria-label="Amis" onClick={() => navigate('/friends')}>
-          <Users size={22} />
-        </IconButton>
+        <>
+          {!!routines?.length && (
+            <IconButton aria-label="Exporter mon programme" onClick={() => setExporting({})}>
+              <FileDown size={22} />
+            </IconButton>
+          )}
+          <IconButton aria-label="Amis" onClick={() => navigate('/friends')}>
+            <Users size={22} />
+          </IconButton>
+        </>
       }
     >
       {active ? (
@@ -148,12 +159,14 @@ export default function Workouts() {
             items={[
               { icon: <Pencil size={20} />, label: 'Modifier', onClick: () => navigate(`/workouts/routine/${menu.id}`) },
               { icon: <Share2 size={20} />, label: 'Partager avec un ami', onClick: () => (setSharing(menu), setMenu(null)) },
+              { icon: <FileDown size={20} />, label: 'Exporter (texte, Excel)', onClick: () => (setExporting({ routine: menu }), setMenu(null)) },
               { icon: <Copy size={20} />, label: 'Dupliquer', onClick: () => duplicate(menu) },
               { icon: <Trash2 size={20} />, label: 'Supprimer', onClick: () => remove(menu), danger: true },
             ]}
           />
         )}
       </Sheet>
+      {exporting && <ProgramExportSheet routines={routines ?? []} routine={exporting.routine} onClose={() => setExporting(null)} />}
       {sharing && <ShareRoutineSheet routine={sharing} onClose={() => setSharing(null)} />}
     </Page>
   )

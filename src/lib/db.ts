@@ -1,7 +1,10 @@
 import Dexie, { type EntityTable } from 'dexie'
+import { noteChange } from './changes'
+import { toast } from './dialog'
 import { DEFAULT_EXERCISES, libraryRowToExercise, type LibraryRow } from './exercises-data'
 import { type StoredImage } from './image-store'
 import { activeProfileId, dbNameFor } from './profiles'
+import { READ_ONLY, VIEWER } from './viewer'
 import type {
   BodyAnalysis,
   BodyWeight,
@@ -63,7 +66,8 @@ export class AudujLiftDB extends Dexie {
   friends!: EntityTable<Friend, 'id'>
   bodyAnalyses!: EntityTable<BodyAnalysis, 'id'>
 
-  constructor(name: string) {
+  /** `readOnly` : copie du téléphone affichée sur un autre appareil, toute écriture est refusée. */
+  constructor(name: string, readOnly = false) {
     super(name)
     this.version(1).stores({
       exercises: 'id, name, muscle, equipment, custom',
@@ -91,14 +95,38 @@ export class AudujLiftDB extends Dexie {
     this.version(6).stores({ images: 'id' })
     // v7 : pas et sommeil de Health Connect (table ajoutée, rien n'est modifié)
     this.version(7).stores({ health: 'date' })
-    this.on('populate', (tx) => {
-      tx.table('exercises').bulkAdd(DEFAULT_EXERCISES)
+    if (!readOnly)
+      this.on('populate', (tx) => {
+        tx.table('exercises').bulkAdd(DEFAULT_EXERCISES)
+      })
+    // Toutes les écritures passent par ici, quel que soit l'écran
+    this.use({
+      stack: 'dbcore',
+      name: 'audujlift',
+      create: (core) => ({
+        ...core,
+        table(tableName) {
+          const table = core.table(tableName)
+          return {
+            ...table,
+            async mutate(req) {
+              if (readOnly) {
+                toast(READ_ONLY)
+                throw new Error(READ_ONLY)
+              }
+              const result = await table.mutate(req)
+              noteChange(tableName)
+              return result
+            },
+          }
+        },
+      }),
     })
   }
 }
 
 /** Base du profil actif */
-export const db = new AudujLiftDB(dbNameFor(activeProfileId()))
+export const db = new AudujLiftDB(dbNameFor(activeProfileId()), VIEWER)
 
 /** Version de la bibliothèque d'exercices : l'incrémenter pour pousser de nouveaux exercices. */
 const LIBRARY_VERSION = '2'

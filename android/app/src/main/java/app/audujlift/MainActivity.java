@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RestTimerPlugin.class);
         registerPlugin(SecretsPlugin.class);
         registerPlugin(HealthPlugin.class);
+        registerPlugin(DriveAuthPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         getOnBackPressedDispatcher()

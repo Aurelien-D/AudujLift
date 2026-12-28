@@ -260,7 +260,9 @@ export function ProgressPhotos() {
             </button>
           ))}
         </div>
-        <p className="mt-3 text-xs text-faint">Les photos restent sur ton téléphone. Même lumière, même distance, même pose : la comparaison n'en sera que plus parlante.</p>
+        <p className="mt-3 text-xs text-faint">
+          Les photos restent sur ton téléphone, sauf si tu actives la copie Google Drive. Même lumière, même distance, même pose : la comparaison n'en sera que plus parlante.
+        </p>
         <input ref={camera} type="file" accept="image/*" capture="user" className="hidden" onChange={onPick(false)} />
         <input ref={gallery} type="file" accept="image/*" multiple aria-label="Photos de la galerie" className="hidden" onChange={onPick(true)} />
       </Card>

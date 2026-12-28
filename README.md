@@ -31,11 +31,13 @@ Application web (PWA installable sur téléphone) de suivi **musculation** et **
 Plusieurs personnes peuvent utiliser l'appli sur le même appareil : avatar en haut de l'accueil (ou Profil → Profil actif) pour **ajouter / changer de profil**. Chaque profil a sa propre base de données (séances, routines, journal, poids, objectifs) : aucun risque d'écraser les données de l'autre. Sur deux téléphones différents, les données sont de toute façon séparées.
 
 ## Données & confidentialité
-Tout est stocké **localement sur l'appareil** (IndexedDB) : pas de compte ni de serveur. **Export/import JSON** de tous les profils depuis l'onglet Profil, pour sauvegarder ou changer de téléphone. L'appli Android enregistre aussi une **sauvegarde automatique** chaque semaine dans `Documents/AudujLift` (les 3 dernières sont gardées). L'appli fonctionne hors connexion (sauf recherche/scan Open Food Facts) ; les photos des exercices de tes routines sont téléchargées d'avance, hors réseau mobile.
+Tout est stocké **localement sur l'appareil** (IndexedDB) : pas de compte ni de serveur (sauf la copie Google Drive, si tu l'actives). **Export/import JSON** de tous les profils depuis l'onglet Profil, pour sauvegarder ou changer de téléphone. L'appli Android enregistre aussi une **sauvegarde automatique** chaque semaine dans `Documents/AudujLift` (les 3 dernières sont gardées). L'appli fonctionne hors connexion (sauf recherche/scan Open Food Facts) ; les photos des exercices de tes routines sont téléchargées d'avance, hors réseau mobile.
 
 Les accès personnels (clé Gemini, Strava, Open Food Facts) ne sont ni dans l'export ni, dans l'appli Android, dans la sauvegarde Google du téléphone : sur un nouveau téléphone, il faut les saisir à nouveau.
 
 **Health Connect** (appli Android, facultatif) : Profil → Health Connect récupère les pas, le sommeil et les pesées des 30 derniers jours, puis à chaque ouverture. Lecture seule, pour un seul profil par téléphone ; une pesée saisie à la main n'est jamais remplacée.
+
+**Google Drive** (facultatif) : l'appli Android envoie une copie de tous les profils, photos comprises si on le souhaite, dans un dossier de ton Google Drive réservé à AudujLift ; le site l'affiche sur un PC, en lecture seule. Dans un seul sens : rien n'est relu depuis Drive par le téléphone. Réglage : [docs/google-drive.md](docs/google-drive.md).
 
 ## Développement
 

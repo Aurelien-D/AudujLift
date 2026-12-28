@@ -30,7 +30,7 @@ const doubleTap = (button: HTMLElement) => {
 const settle = () => new Promise((r) => setTimeout(r, 150))
 
 beforeEach(async () => {
-  await Promise.all([db.workouts.clear(), db.routines.clear(), db.measurements.clear(), db.settings.clear()])
+  await Promise.all([db.workouts.clear(), db.routines.clear(), db.measurements.clear(), db.bodyweights.clear(), db.settings.clear()])
   await saveSettings({ onboarded: true })
 })
 afterEach(cleanup)
@@ -70,4 +70,17 @@ it('enregistre une seule fois les mensurations', async () => {
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull())
   await settle()
   expect(await db.measurements.count()).toBe(1)
+})
+
+it("n'enregistre qu'une pesée par jour, et laisse saisir la suivante", async () => {
+  open('/progress')
+  const weigh = async (kg: string) => {
+    fireEvent.change(await screen.findByLabelText('Poids (kg)'), { target: { value: kg } })
+    doubleTap(screen.getByRole('button', { name: 'OK' }))
+    await settle()
+  }
+  await weigh('80')
+  expect((await db.bodyweights.toArray()).map((e) => e.weight)).toEqual([80])
+  await weigh('79,5')
+  expect((await db.bodyweights.toArray()).map((e) => e.weight)).toEqual([79.5])
 })

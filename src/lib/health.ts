@@ -95,6 +95,14 @@ export async function saveReading(r: HealthReading) {
   })
 }
 
+/** Enregistre une pesée saisie à la main : une seule par jour, même en appuyant deux fois. Elle remplace celle de la balance. */
+export async function saveWeight(date: string, weight: number) {
+  await db.transaction('rw', db.bodyweights, async () => {
+    const existing = await db.bodyweights.where('date').equals(date).first()
+    await db.bodyweights.put({ id: existing?.id ?? uid(), date, weight })
+  })
+}
+
 /** Supprime une pesée. Ce jour-là, celle de la balance ne doit pas revenir à la lecture suivante. */
 export async function deleteWeight(id: string) {
   await db.transaction('rw', db.health, db.bodyweights, async () => {

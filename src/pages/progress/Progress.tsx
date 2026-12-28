@@ -11,7 +11,7 @@ import { RankBadge, RankProgress } from '../../components/RankBadge'
 import { Stagnations } from '../../components/Stagnations'
 import { Button, Card, EmptyState, IconButton, List, NumberInput, Page, SectionTitle, Stat, Tabs } from '../../components/ui'
 import { db } from '../../lib/db'
-import { deleteWeight } from '../../lib/health'
+import { deleteWeight, saveWeight } from '../../lib/health'
 import { MUSCLE_LABELS } from '../../lib/exercises-data'
 import { useDoneWorkouts, useExerciseMap, useExercises, useRankBody, useSettings } from '../../lib/hooks'
 import { muscleSets as countMuscleSets } from '../../lib/insights'
@@ -19,7 +19,7 @@ import { averageGoals, sumNutrients } from '../../lib/nutrition'
 import { rankSnapshot } from '../../lib/rank-standards'
 import { RANKS, workoutTotals } from '../../lib/stats'
 import type { MuscleGroup } from '../../lib/types'
-import { addDays, formatDuration, formatNumber, formatShortDate, fromISODate, startOfWeek, toISODate, uid } from '../../lib/utils'
+import { addDays, formatDuration, formatNumber, formatShortDate, fromISODate, startOfWeek, toISODate } from '../../lib/utils'
 import { confirmDelete } from '../../lib/dialog'
 
 type Tab = 'body' | 'ranks' | 'stats'
@@ -55,8 +55,7 @@ function BodyTab() {
 
   const add = async () => {
     if (!weight) return
-    const existing = await db.bodyweights.where('date').equals(date).first()
-    await db.bodyweights.put({ id: existing?.id ?? uid(), date, weight })
+    await saveWeight(date, weight)
     setWeight(undefined)
   }
 

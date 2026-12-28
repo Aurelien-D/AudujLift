@@ -6,6 +6,7 @@ Application web (PWA installable sur téléphone) de suivi **musculation** et **
 
 ### Musculation
 - **Routines** personnalisées (dossiers, séries cibles, temps de repos, notes, supersets) + **programmes prêts à l'emploi** : Push/Pull/Legs, Haut/Bas, Full Body.
+- **Export du programme** (toutes les routines, un dossier ou une seule, avec ou sans les dernières charges) : texte à envoyer ou à copier, ou tableau pour Excel.
 - **Bibliothèque de 884 exercices en français** avec **photos et consignes d'exécution** (Free Exercise DB, domaine public) : musculation, powerlifting, haltérophilie, pliométrie, cardio, étirements ; filtres par muscle et par matériel ; création d'exercices perso. Types de mesure : poids × reps, poids du corps (+ lest), durée, cardio (distance + durée).
 - **Séance en direct** : chrono, colonne « Précédent » (valeurs de la dernière séance, un tap pour les reprendre), types de séries (échauffement, normale, dégressive, échec), validation d'une série → **minuteur de repos** automatique (±15 s ou durée libre, vibration, son, notification ; dans l'appli Android, le compte à rebours reste visible sur l'écran verrouillé), supersets, remplacement/réorganisation d'exercices, **calculateur de disques**. La séance est sauvegardée en continu (rien n'est perdu si l'appli est fermée).
 - **Fin de séance** : récap (durée, volume, séries), **records personnels battus** 🏆, mise à jour de la routine en un tap.

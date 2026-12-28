@@ -10,6 +10,7 @@ import { describeRestore, readBackup, restoreBackup, saveBackupFile } from '../l
 import { downloadAndInstall, installStepLabel } from '../lib/app-install'
 import { APP_VERSION, checkForUpdate, IS_NATIVE } from '../lib/app-update'
 import { db, saveSettings } from '../lib/db'
+import { saveWeight } from '../lib/health'
 import { alertDialog, confirmDialog, toast } from '../lib/dialog'
 import { nativeRest, type NativeRestStatus } from '../lib/native-rest'
 import { useLatestBodyweight, useSettings } from '../lib/hooks'
@@ -22,7 +23,7 @@ import { stravaConfig } from '../lib/strava'
 import { activeProfile, listProfiles, renameProfile } from '../lib/profiles'
 import { setThemePref, themePref, type ThemePref } from '../lib/theme'
 import type { Activity, Goal, Settings } from '../lib/types'
-import { cn, formatShortDate, toISODate, uid } from '../lib/utils'
+import { cn, formatShortDate, toISODate } from '../lib/utils'
 
 /** Disques proposés dans « Disques disponibles » (kg, un disque = un côté de la barre). */
 const PLATE_CHOICES = [25, 20, 15, 10, 5, 2.5, 1.25, 1, 0.5]
@@ -84,9 +85,7 @@ export default function Profile() {
     pendingWeight.current = undefined
     if (!w || w < 20 || w > 400) return
     if ((await db.bodyweights.orderBy('date').last())?.weight === w) return
-    const today = toISODate()
-    const existing = await db.bodyweights.where('date').equals(today).first()
-    await db.bodyweights.put({ id: existing?.id ?? uid(), date: today, weight: w })
+    await saveWeight(toISODate(), w)
     setSaved(true)
   }, [])
 

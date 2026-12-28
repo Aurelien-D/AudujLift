@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { readFileSync } from 'node:fs'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // BASE_PATH permet de publier sous un sous-dossier (ex. GitHub Pages : /audujlift/)
@@ -13,6 +13,7 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 export default defineConfig({
   base,
   build: { outDir: native ? 'dist-native' : 'dist' },
+  test: { setupFiles: ['src/test-setup.ts'], testTimeout: 30_000 },
   define: { __NATIVE__: JSON.stringify(native), __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),

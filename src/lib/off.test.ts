@@ -21,6 +21,10 @@ describe('conversion Open Food Facts', () => {
     expect(f.per100.kcal).toBeCloseTo(44, 0)
     expect(f.unit).toBe('ml')
   })
+  it('fiche sans énergie : les kcal viennent des macros, pas 0', () => {
+    const f = offToFood({ product_name: 'Thon', nutriments: { proteins_100g: 25, carbohydrates_100g: 0, fat_100g: 10 } })!
+    expect(f.per100.kcal).toBe(190)
+  })
   it('ignore les produits sans nom ou sans valeurs', () => {
     expect(offToFood({ product_name: '', nutriments: { 'energy-kcal_100g': 10 } })).toBeUndefined()
     expect(offToFood({ product_name: 'X', nutriments: {} })).toBeUndefined()

@@ -23,9 +23,25 @@ async function writeInChunks(blob: Blob, path: string, directory: Directory): Pr
   return uri
 }
 
+/**
+ * Efface du cache les anciens fichiers de l'appli (mises à jour installées, sauvegardes et images déjà partagées) : Android
+ * ne le fait que s'il manque de place. Ceux de moins d'une heure restent : une autre appli peut être en train de les lire.
+ */
+export async function clearOldFiles(now = Date.now()): Promise<void> {
+  const { Directory, Filesystem } = await import('@capacitor/filesystem')
+  try {
+    const { files } = await Filesystem.readdir({ path: '', directory: Directory.Cache })
+    const old = files.filter((f) => f.type === 'file' && /audujlift/i.test(f.name) && now - f.mtime > 3600_000)
+    for (const f of old) await Filesystem.deleteFile({ path: f.name, directory: Directory.Cache })
+  } catch {
+    /* simple ménage : on réessaiera la prochaine fois */
+  }
+}
+
 /** Partage un fichier par la feuille de partage Android. Renvoie false si l'utilisateur annule. */
 export async function shareNativeFile(blob: Blob, filename: string, title: string): Promise<boolean> {
   const [{ Directory }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')])
+  await clearOldFiles()
   const uri = await writeInChunks(blob, filename, Directory.Cache)
   try {
     await Share.share({ title, files: [uri], dialogTitle: title })

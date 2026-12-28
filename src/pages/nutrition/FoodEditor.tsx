@@ -10,6 +10,7 @@ import type { Food, Nutrients } from '../../lib/types'
 import { cn, uid } from '../../lib/utils'
 import { nutritionIssues } from '../../lib/nutrition-quality'
 import { confirmDelete } from '../../lib/dialog'
+import { useSubmit } from '../../lib/hooks'
 
 const FIELDS: { key: keyof Nutrients; label: string; indent?: boolean }[] = [
   { key: 'kcal', label: 'Énergie (kcal)' },
@@ -74,6 +75,7 @@ export default function FoodEditor() {
   const [ocrMsg, setOcrMsg] = useState<string | null>(null)
   const [ocrText, setOcrText] = useState<string | null>(null)
   const [filled, setFilled] = useState<Set<string>>(new Set())
+  const [saving, submit] = useSubmit()
 
   useEffect(() => {
     const num = (k: string) => Math.max(0, Number(params.get(k)) || 0)
@@ -159,7 +161,7 @@ export default function FoodEditor() {
   const computedKcal = Math.round(kcalFromMacros(food.per100))
   const valid = food.name.trim() && (food.per100.kcal > 0 || computedKcal > 0)
 
-  const save = async () => {
+  const store = async () => {
     const per100 = { ...food.per100, kcal: food.per100.kcal || computedKcal }
     const saved: Food = { ...food, name: food.name.trim(), brand: food.brand?.trim() || undefined, per100, photos: photos.some(Boolean) ? photos : undefined }
     await saveFood(saved)
@@ -168,6 +170,8 @@ export default function FoodEditor() {
     if (!id && date && meal) navigate(`/nutrition/food/${saved.id}?date=${date}&meal=${meal}`, { replace: true })
     else navigate(-1)
   }
+  // Un second appui reculerait d'un écran de trop
+  const save = () => submit(store)
 
   const remove = async () => {
     if (!(await confirmDelete('Supprimer cet aliment ?', 'Les entrées déjà dans ton journal sont conservées.'))) return
@@ -180,7 +184,7 @@ export default function FoodEditor() {
       back
       title={id ? "Modifier l'aliment" : 'Nouvel aliment'}
       actions={
-        <Button variant="primary" size="sm" disabled={!valid} onClick={save}>
+        <Button variant="primary" size="sm" disabled={!valid || saving} onClick={save}>
           Enregistrer
         </Button>
       }
@@ -285,7 +289,7 @@ export default function FoodEditor() {
         )}
       </Card>
 
-      <Button variant="primary" size="lg" className="mt-4 w-full" disabled={!valid} onClick={save}>
+      <Button variant="primary" size="lg" className="mt-4 w-full" disabled={!valid || saving} onClick={save}>
         Enregistrer l'aliment
       </Button>
       {id && (

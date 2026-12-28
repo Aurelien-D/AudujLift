@@ -67,11 +67,11 @@ export default function FoodDetail() {
       await logFood(food, quantity, date, meal, entry?.id)
       navigate(`/nutrition${date === toISODate() ? '' : `?date=${date}`}`, { replace: true })
     })
-  const removeEntry = async () => {
-    if (!entry) return
-    await db.entries.delete(entry.id)
-    navigate(-1)
-  }
+  const removeEntry = () =>
+    submit(async () => {
+      if (entry) await db.entries.delete(entry.id)
+      navigate(-1)
+    })
 
   // Ciqual (ANSES) fait référence ; les fiches collaboratives et les saisies manuelles sont contrôlées
   const issues = food.source === 'ciqual' || food.recipe ? [] : nutritionIssues(food.per100, food.name)

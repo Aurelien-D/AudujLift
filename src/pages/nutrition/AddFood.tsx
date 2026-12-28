@@ -321,7 +321,8 @@ export default function AddFood() {
         </>
       )}
 
-      <BarcodeScanner open={scan} onClose={() => setScan(false)} onDetected={onDetected} />
+      {/* Démonté à la fermeture : le prochain scan repart de la caméra, pas d'un ancien code saisi à la main */}
+      {scan && <BarcodeScanner open onClose={() => setScan(false)} onDetected={onDetected} />}
       {quick && <QuickAdd date={date} meal={meal} onClose={() => setQuick(false)} onDone={() => navigate(`/nutrition?date=${date}`)} />}
     </Page>
   )

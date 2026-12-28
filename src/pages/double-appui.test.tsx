@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Deux appuis rapides sur le même bouton : le second arrive avant que l'écran ait pu se fermer.
 import 'fake-indexeddb/auto'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '../App'
 import { db, saveSettings } from '../lib/db'
@@ -83,4 +83,16 @@ it("n'enregistre qu'une pesée par jour, et laisse saisir la suivante", async ()
   expect((await db.bodyweights.toArray()).map((e) => e.weight)).toEqual([80])
   await weigh('79,5')
   expect((await db.bodyweights.toArray()).map((e) => e.weight)).toEqual([79.5])
+})
+
+it("n'enregistre l'aliment qu'une fois, et ne recule que d'un écran", async () => {
+  await db.foods.put({ id: 'riz', source: 'custom', name: 'Riz maison', unit: 'g', per100: { kcal: 350, protein: 7, carbs: 78, fat: 1 }, createdAt: 1 })
+  open('/progress')
+  await act(async () => void (location.hash = '#/nutrition'))
+  await act(async () => void (location.hash = '#/nutrition/food/riz/edit'))
+  await screen.findByDisplayValue('Riz maison')
+  doubleTap(screen.getByRole('button', { name: "Enregistrer l'aliment" }))
+  await settle()
+  await settle()
+  expect(location.hash).toBe('#/nutrition')
 })

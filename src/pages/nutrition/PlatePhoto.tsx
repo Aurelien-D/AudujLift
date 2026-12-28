@@ -85,12 +85,13 @@ export default function PlatePhoto() {
     setError(null)
     setRows(null)
     setBusy(true)
-    ctrl.current = new AbortController()
+    ctrl.current?.abort()
+    const c = (ctrl.current = new AbortController())
     try {
       const img = await compressImage(file, 1092, 0.82)
-      if (ctrl.current.signal.aborted) return
+      if (c.signal.aborted) return
       setPhoto(img)
-      const res = await analyzePlate(img, aiKey()!, ctrl.current.signal)
+      const res = await analyzePlate(img, aiKey()!, c.signal)
       setNote(res.note)
       // Valeurs officielles : on cherche chaque aliment dans la table Ciqual
       const next = await Promise.all(
@@ -100,11 +101,12 @@ export default function PlatePhoto() {
           return { id: uid(), item, grams: item.grams, candidates, choice: pickCandidate(candidates, item.per100) }
         }),
       )
+      if (c.signal.aborted) return
       setRows(next)
     } catch (e) {
-      if (!ctrl.current?.signal.aborted) setError((e as Error).message || 'Analyse impossible.')
+      if (!c.signal.aborted) setError((e as Error).message || 'Analyse impossible.')
     } finally {
-      setBusy(false)
+      if (!c.signal.aborted) setBusy(false)
     }
   }
 
@@ -221,7 +223,7 @@ export default function PlatePhoto() {
       )}
 
       {busy && (
-        <Button variant="ghost" className="mt-3 w-full" onClick={() => (ctrl.current?.abort(), setPhoto(null))}>
+        <Button variant="ghost" className="mt-3 w-full" onClick={() => (ctrl.current?.abort(), setBusy(false), setPhoto(null))}>
           Annuler
         </Button>
       )}

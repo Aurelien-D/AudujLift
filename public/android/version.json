@@ -1,4 +1,4 @@
 {
-  "version": "1.3.0",
-  "notes": "Nouveau : exporte ton programme depuis Séances, en texte à envoyer ou en tableau Excel, avec ou sans tes dernières charges. Et un double appui n'enregistre plus deux fois ta pesée."
+  "version": "1.3.1",
+  "notes": "Le bouton Retour d'Android revient à l'écran précédent au lieu de quitter l'appli. Scan plus fiable (calories manquantes, codes mal lus), connexion Strava réparée et analyse du physique plus juste."
 }

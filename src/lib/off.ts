@@ -2,7 +2,7 @@
 // Doc : https://openfoodfacts.github.io/openfoodfacts-server/api/
 import type { Food, Nutrients } from './types'
 import { normalize, timeoutSignal, uid } from './utils'
-import { reconcileEnergy, SALT_PER_SODIUM } from './nutrition-quality'
+import { kcalFromNutrients, reconcileEnergy, SALT_PER_SODIUM } from './nutrition-quality'
 
 const FIELDS = [
   'code',
@@ -44,14 +44,11 @@ export function offNutrients(n: OffProduct['nutriments'] = {}): Nutrients | unde
   const carbs = num(n['carbohydrates_100g'])
   const fat = num(n['fat_100g'])
   // kcal et kJ contradictoires sur la fiche : on garde la valeur cohérente avec les macros
-  const kcal = reconcileEnergy(num(n['energy-kcal_100g']), num(n['energy-kj_100g']) ?? num(n['energy_100g']), {
-    protein: protein ?? 0,
-    carbs: carbs ?? 0,
-    fat: fat ?? 0,
-    fiber: num(n['fiber_100g']),
-  })
+  const macros = { protein: protein ?? 0, carbs: carbs ?? 0, fat: fat ?? 0, fiber: num(n['fiber_100g']) }
+  const kcal = reconcileEnergy(num(n['energy-kcal_100g']), num(n['energy-kj_100g']) ?? num(n['energy_100g']), macros)
   if (kcal == null && protein == null && carbs == null && fat == null) return undefined
-  const out: Nutrients = { kcal: kcal ?? 0, protein: protein ?? 0, carbs: carbs ?? 0, fat: fat ?? 0 }
+  // Fiche sans énergie : calculée depuis les macros, plutôt que 0 kcal dans le journal
+  const out: Nutrients = { kcal: kcal ?? Math.round(kcalFromNutrients(macros)), protein: protein ?? 0, carbs: carbs ?? 0, fat: fat ?? 0 }
   const sugar = num(n['sugars_100g'])
   const fiber = num(n['fiber_100g'])
   const sat = num(n['saturated-fat_100g'])

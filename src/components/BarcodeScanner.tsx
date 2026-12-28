@@ -90,7 +90,11 @@ export function BarcodeScanner({ open, onClose, onDetected }: { open: boolean; o
         }
       } catch (e) {
         const err = e as Error
-        setError(err.name === 'NotAllowedError' ? 'Accès à la caméra refusé. Autorise-le dans les réglages du navigateur.' : err.message || 'Caméra indisponible')
+        setError(
+          err.name === 'NotAllowedError'
+            ? `Accès à la caméra refusé. Autorise-le dans les réglages ${__NATIVE__ ? 'Android de l’appli' : 'du navigateur'}.`
+            : err.message || 'Caméra indisponible',
+        )
       }
     })()
 

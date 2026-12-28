@@ -1,7 +1,7 @@
 import { Minimize2 } from 'lucide-react'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useActiveWorkout, useNow } from '../lib/hooks'
+import { useActiveWorkout, useEscape, useNow } from '../lib/hooks'
 import { restTimer, useRestTimer } from '../lib/restTimer'
 import { cn, formatClock } from '../lib/utils'
 
@@ -62,6 +62,7 @@ function Rest({ raised, aboveWorkoutBar, endAt, total, next }: { raised: boolean
   const now = useNow(250)
   const active = useActiveWorkout()
   const [expanded, setExpanded] = useState(false)
+  useEscape(expanded, () => setExpanded(false))
   const remaining = Math.max(0, (endAt - now) / 1000)
   const pct = total ? Math.min(1, remaining / total) : 0
 
